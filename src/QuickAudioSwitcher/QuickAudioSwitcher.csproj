@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>QuickAudioSwitcher</RootNamespace>
+    <AssemblyName>QuickAudioSwitcher</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Platforms>x64;AnyCPU</Platforms>
+
+    <!-- Version/Company/Copyright come from Directory.Build.props -->
+    <Description>Keyboard-first audio controller and per-app volume manager for Windows 10/11</Description>
+
+    <!-- MSIX Packaging -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <GenerateAppInstallerFile>false</GenerateAppInstallerFile>
+    <AppxAutoIncrementPackageRevision>true</AppxAutoIncrementPackageRevision>
+    <AppxBundle>Never</AppxBundle>
+    <AppxBundlePlatforms>x64</AppxBundlePlatforms>
+
+    <!-- PublishReadyToRun for faster cold start -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+
+    <!-- Self-contained is set at publish time by build/package.ps1 (the Tests project references this exe,
+         so it cannot be self-contained at build time). Never ship a framework-dependent MSIX. -->
+    <!-- Only ship framework satellite resources for languages the app supports -->
+    <SatelliteResourceLanguages>en;vi</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+
+  <!-- MSIX Package Assets -->
+  <ItemGroup>
+    <Content Include="Assets\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
+    <PackageReference Include="WPF-UI" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QuickAudioSwitcher.Core\QuickAudioSwitcher.Core.csproj" />
+  </ItemGroup>
+
+</Project>

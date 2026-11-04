@@ -1,0 +1,108 @@
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.Resources;
+using System.Threading;
+using QuickAudioSwitcher.Core.Services;
+
+namespace QuickAudioSwitcher.Localization
+{
+    /// <summary>
+    /// App-wide string lookup with live language switching.
+    ///
+    /// Strings live in Localization/Strings.resx (English, the default and fallback) and Strings.vi.resx.
+    /// XAML binds through <see cref="TrExtension"/> (<c>{loc:Tr Key}</c>), code calls <see cref="Get"/> /
+    /// <see cref="Format"/>. Changing <see cref="SetLanguage"/> re-renders every bound string immediately.
+    /// </summary>
+    public sealed class Loc : INotifyPropertyChanged
+    {
+        public const string System = "System";
+        public const string English = "en-US";
+        public const string Vietnamese = "vi-VN";
+
+        public static Loc Instance { get; } = new();
+
+        private static readonly ResourceManager Resources =
+            new("QuickAudioSwitcher.Localization.Strings", typeof(Loc).Assembly);
+
+        private CultureInfo _culture = CultureInfo.GetCultureInfo(English);
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public event EventHandler? LanguageChanged;
+
+        private Loc() { }
+
+        public CultureInfo Culture => _culture;
+
+        /// <summary>Indexer used by XAML bindings: <c>Binding [Key]</c>.</summary>
+        public string this[string key] => Get(key);
+
+        /// <summary>
+        /// Resolves a language setting ("System", "en-US", "vi-VN") to a supported culture.
+        /// "System" follows the Windows display language: Vietnamese if Windows is Vietnamese, otherwise English.
+        /// </summary>
+        public static CultureInfo Resolve(string? setting)
+        {
+            if (string.Equals(setting, Vietnamese, StringComparison.OrdinalIgnoreCase))
+                return CultureInfo.GetCultureInfo(Vietnamese);
+            if (string.Equals(setting, English, StringComparison.OrdinalIgnoreCase))
+                return CultureInfo.GetCultureInfo(English);
+
+            var ui = CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "vi" ||
+                     CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "vi";
+            return CultureInfo.GetCultureInfo(ui ? Vietnamese : English);
+        }
+
+        public void SetLanguage(string? setting)
+        {
+            var culture = Resolve(setting);
+            if (Equals(culture, _culture) && Equals(Thread.CurrentThread.CurrentUICulture, culture)) return;
+
+            _culture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
+            Thread.CurrentThread.CurrentUICulture = culture;
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+            LanguageChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public static string Get(string key)
+        {
+            try
+            {
+                return Resources.GetString(key, Instance._culture) ?? Missing(key);
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+                return Missing(key);
+            }
+        }
+
+        public static string Format(string key, params object?[] args)
+        {
+            try
+            {
+                return string.Format(Instance._culture, Get(key), args);
+            }
+            catch (FormatException ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+                return Get(key);
+            }
+        }
+
+        /// <summary>Binds a dependency property of a control created in code to a localized string (live updates).</summary>
+        public static void Bind(global::System.Windows.DependencyObject target, global::System.Windows.DependencyProperty property, string key)
+        {
+            global::System.Windows.Data.BindingOperations.SetBinding(target, property,
+                new global::System.Windows.Data.Binding($"[{key}]") { Source = Instance, Mode = global::System.Windows.Data.BindingMode.OneWay });
+        }
+
+        private static string Missing(string key)
+        {
+            DiagnosticLogger.Instance.LogWarning($"[Loc] Missing string: {key}");
+            return key;
+        }
+    }
+}

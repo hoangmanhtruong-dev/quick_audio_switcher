@@ -1,0 +1,84 @@
+<Window x:Class="QuickAudioSwitcher.Views.MicStatusPillWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:QuickAudioSwitcher.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MicStatusPillViewModel}"
+        Title="QuickAudioSwitcher Mic Pill"
+        SizeToContent="WidthAndHeight"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Visibility="Collapsed"
+        MouseLeftButtonDown="OnMouseLeftButtonDown">
+
+    <!-- Always-on-top status pill shown over games and meetings. It keeps strong red/green status
+         colors in every theme (it must be readable on any background), but uses Fluent icons/type. -->
+    <Border x:Name="PillContainer"
+            Margin="8"
+            CornerRadius="{StaticResource Radius.Pill}"
+            Height="32"
+            Padding="10,0,14,0"
+            BorderThickness="1"
+            Background="{Binding BackgroundColorBrush}"
+            BorderBrush="{Binding BorderColorBrush}"
+            Cursor="{Binding CursorStyle}"
+            SnapsToDevicePixels="True"
+            AutomationProperties.Name="{Binding Label}">
+
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.4"/>
+        </Border.Effect>
+
+        <Border.ContextMenu>
+            <ContextMenu x:Name="PillContextMenu">
+                <MenuItem Header="{Binding ClickThroughMenuText}" Click="OnToggleClickThroughClick"/>
+                <MenuItem Header="{loc:Tr MicPill_ResetPosition}" Click="OnResetPositionClick"/>
+                <Separator/>
+                <MenuItem Header="{loc:Tr MicPill_Hide}" Click="OnHidePillClick"/>
+                <MenuItem Header="{loc:Tr MicPill_OpenSettings}" Click="OnOpenSettingsClick"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{Binding DotColorBrush}"
+                     Margin="0,0,8,0" VerticalAlignment="Center"/>
+
+            <ui:SymbolIcon FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="White">
+                <ui:SymbolIcon.Style>
+                    <Style TargetType="ui:SymbolIcon">
+                        <Setter Property="Symbol" Value="Mic24"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                <Setter Property="Symbol" Value="MicOff24"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:SymbolIcon.Style>
+            </ui:SymbolIcon>
+
+            <TextBlock x:Name="StatusLabel"
+                       Text="{Binding Label}"
+                       Foreground="White"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="220"/>
+
+            <ui:SymbolIcon Symbol="CursorClick24" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"
+                           Foreground="#B3FFFFFF" ToolTip="{loc:Tr MicPill_ClickThroughActive}"
+                           Visibility="{Binding IsClickThrough, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </StackPanel>
+    </Border>
+</Window>

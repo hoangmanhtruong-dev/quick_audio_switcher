@@ -1,0 +1,859 @@
+using QuickAudioSwitcher.Localization;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using QuickAudioSwitcher.Core.Interop;
+using QuickAudioSwitcher.Core.Models;
+using QuickAudioSwitcher.Core.Services;
+using QuickAudioSwitcher.Services;
+using QuickAudioSwitcher.ViewModels;
+using QuickAudioSwitcher.Views;
+
+namespace QuickAudioSwitcher
+{
+    public partial class App : Application
+    {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool AttachConsole(int dwProcessId);
+        private const int ATTACH_PARENT_PROCESS = -1;
+        private const string EventWakeupName = "QuickAudioSwitcher_ShowFlyout_Event";
+
+        private static Mutex? _singleInstanceMutex;
+        private static bool _ownsMutex;
+        private static EventWaitHandle? _wakeupEvent;
+        private static CancellationTokenSource? _cts;
+        private static Thread? _wakeupThread;
+
+        private NamedPipeIpcServer? _ipcServer;
+        private IpcCommandHandler? _ipcCommandHandler;
+        private UriSchemeRegistrar? _uriSchemeRegistrar;
+
+        private SettingsManager _settingsManager = null!;
+        public static AppSettings Settings { get; private set; } = new();
+
+        private AudioDeviceService _deviceService = null!;
+        private AudioSessionService _sessionService = null!;
+        private AudioRoutingService _routingService = null!;
+        private ProfileManager _profileManager = null!;
+        private AutoSwitchRuleEngine? _ruleEngine;
+        private ForegroundWatcher? _foregroundWatcher;
+        private MicrophoneWatcher? _microphoneWatcher;
+        private AudioChimeService? _chimeService;
+        private KeyboardHookService? _keyboardHookService;
+        private PushToTalkService? _pttService;
+        private SessionLockWatcher? _sessionLockWatcher;
+        private MicStatusPillViewModel? _micPillViewModel;
+        private MicStatusPillWindow? _micPillWindow;
+        private SettingsWindow? _settingsWindow;
+        private SmartDuckingEngine? _smartDuckingEngine;
+        private InputHookService _inputHook = null!;
+        private ILicenseService _licenseService = null!;
+        private StoreReviewService? _reviewService;
+        private BluetoothBatteryService? _batteryService;
+        private SpatialAudioService? _spatialAudioService;
+        private System.Windows.Threading.DispatcherTimer? _nightModeTimer;
+        private readonly DeviceSwapHistory _swapHistory = new();
+        private DeviceConnectAutoSwitcher? _connectAutoSwitcher;
+        private FocusModeController? _focusMode;
+        private bool _crashNoticeShown;
+
+        private OsdOverlayWindow _osdOverlay = null!;
+        private OsdNotificationService _osdService = null!;
+        private FlyoutWindow _flyout = null!;
+        private TrayManager _trayManager = null!;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            string mutexName = IpcConstants.GetUserScopedMutexName();
+            bool isOnlyInstance;
+
+            try
+            {
+                _singleInstanceMutex = new Mutex(true, mutexName, out isOnlyInstance);
+            }
+            catch (AbandonedMutexException)
+            {
+                // Previous instance crashed or was killed; safely acquire ownership
+                isOnlyInstance = true;
+            }
+
+            _ownsMutex = isOnlyInstance;
+
+            if (!isOnlyInstance)
+            {
+                // Secondary instance fast-path exit (<150 ms turnaround, zero WPF UI loaded)
+                ExecuteSecondaryInstanceFastPath(e);
+                Shutdown(Environment.ExitCode);
+                return;
+            }
+
+            AttachConsole(ATTACH_PARENT_PROCESS);
+            // Core strings (hotkey errors, "System sounds") resolve through the app localizer.
+            QuickAudioSwitcher.Core.CoreText.Resolver = key => Loc.Get(key);
+            Loc.Instance.SetLanguage(Loc.System); // refined below once settings are loaded
+            Console.WriteLine("\n========================================================");
+            Console.WriteLine(Loc.Get("App_ConsoleRunning"));
+            Console.WriteLine("========================================================");
+            Console.WriteLine(Loc.Get("App_ConsoleFlyout"));
+            Console.WriteLine(Loc.Get("App_ConsoleScroll"));
+            Console.WriteLine(Loc.Get("App_ConsoleMic"));
+            Console.WriteLine(Loc.Get("App_ConsolePlayback"));
+            Console.WriteLine(Loc.Get("App_ConsoleCapture"));
+            Console.WriteLine(Loc.Get("App_ConsoleTray"));
+            Console.WriteLine("========================================================\n");
+
+            base.OnStartup(e);
+            DiagnosticLogger.Instance.LogInfo("Quick Audio Switcher started.");
+
+            // 0. Anti-Crash Guard: Bắt toàn bộ Unhandled Exception và ghi log an toàn
+            DispatcherUnhandledException += (s, args) =>
+            {
+                DiagnosticLogger.Instance.LogError("DispatcherUnhandledException caught by CrashGuard", args.Exception);
+                args.Handled = true; // keep the tray app alive
+                // Tell the user once per session instead of failing silently.
+                if (!_crashNoticeShown && _osdService != null)
+                {
+                    _crashNoticeShown = true;
+                    try { _osdService.ShowInfo(Loc.Get("Osd_UnexpectedError"), Wpf.Ui.Controls.SymbolRegular.ErrorCircle24); }
+                    catch (Exception notifyEx) { DiagnosticLogger.Instance.LogSwallowed(notifyEx); }
+                }
+            };
+
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+            {
+                if (args.ExceptionObject is Exception ex)
+                {
+                    DiagnosticLogger.Instance.LogError("AppDomain.UnhandledException caught by CrashGuard", ex);
+                }
+            };
+
+            TaskScheduler.UnobservedTaskException += (s, args) =>
+            {
+                DiagnosticLogger.Instance.LogError("TaskScheduler.UnobservedTaskException caught by CrashGuard", args.Exception);
+                args.SetObserved(); // Đánh dấu đã quan sát để không làm sập tiến trình
+            };
+
+            try
+            {
+                // 1. Khởi tạo cấu hình & Dịch vụ Bản quyền (IAP)
+                _settingsManager = new SettingsManager();
+                Settings = _settingsManager.CurrentSettings;
+                if (SettingsMigrator.Migrate(Settings))
+                {
+                    _settingsManager.SaveSettings(Settings);
+                }
+                Loc.Instance.SetLanguage(Settings.General.Language);
+                QuickAudioSwitcher.Services.ThemeManager.ApplyTheme(Settings.General.Theme);
+
+                // Ensure initial default audio profiles for end users
+                if (Settings.Profiles == null || Settings.Profiles.Count == 0)
+                {
+                    Settings.Profiles =
+                    [
+                        new AudioProfile { Id = "profile_gaming", Name = Loc.Get("Profile_DefaultGaming"), Icon = "Headset", IsDefault = true },
+                        new AudioProfile { Id = "profile_media", Name = Loc.Get("Profile_DefaultMedia"), Icon = "Speaker", IsDefault = false }
+                    ];
+                    _settingsManager.SaveSettings(Settings);
+                }
+
+                if (StoreLicenseService.IsRunningPackaged())
+                {
+                    _licenseService = new StoreLicenseService(settingsManager: _settingsManager);
+                }
+                else
+                {
+                    // Unpackaged (developer) runs have no Store license. QAS_DEV_LICENSE=pro unlocks Pro for local
+                    // testing; it cannot affect Store builds because those always take the packaged branch above.
+                    bool devPro = string.Equals(Environment.GetEnvironmentVariable("QAS_DEV_LICENSE"), "pro", StringComparison.OrdinalIgnoreCase);
+                    _licenseService = new MockLicenseService(devPro ? LicenseStatus.ProLifetime : LicenseStatus.Free);
+                    DiagnosticLogger.Instance.LogInfo($"[License] Unpackaged run, mock license: {(devPro ? "Pro (QAS_DEV_LICENSE)" : "Free")}");
+                }
+                _ = _licenseService.InitializeAsync();
+                _reviewService = new StoreReviewService(_settingsManager);
+                _batteryService = new BluetoothBatteryService();
+                _batteryService.StartMonitoring(TimeSpan.FromSeconds(30));
+                _spatialAudioService = new SpatialAudioService();
+
+                // 2. Khởi tạo dịch vụ Core Audio & Routing
+                _deviceService = new AudioDeviceService(_settingsManager, batteryService: _batteryService);
+                _sessionService = new AudioSessionService(_deviceService, _settingsManager);
+                _routingService = new AudioRoutingService(
+                    sessionService: _sessionService,
+                    deviceService: _deviceService,
+                    settingsManager: _settingsManager,
+                    licenseService: _licenseService);
+                _profileManager = new ProfileManager(
+                    _settingsManager,
+                    _deviceService,
+                    _sessionService,
+                    _routingService,
+                    licenseService: _licenseService);
+
+                // 3. Khởi tạo giao diện OSD và Flyout
+                _osdOverlay = new OsdOverlayWindow(Settings);
+                _osdService = new OsdNotificationService(_osdOverlay);
+
+                // Pro: follow newly connected headphones/speakers and return when they disconnect
+                _connectAutoSwitcher = new DeviceConnectAutoSwitcher(_deviceService, _settingsManager, _licenseService,
+                    dispatch: action => Dispatcher.BeginInvoke(action));
+                _connectAutoSwitcher.Switched += (s, ev) =>
+                {
+                    string verb = Loc.Get(ev.Connected ? "Osd_AutoConnected" : "Osd_AutoReturned");
+                    Dispatcher.BeginInvoke(() => _osdService.ShowDeviceSwitch($"{verb}: {ev.Device.DisplayName}", true));
+                };
+                _connectAutoSwitcher.Start();
+
+                _flyout = new FlyoutWindow(_deviceService, _sessionService, _routingService, _licenseService, Settings, _spatialAudioService);
+
+                // 4. Khởi tạo Khay hệ thống
+                _trayManager = new TrayManager(_flyout, _deviceService, _osdService, Settings, _profileManager);
+
+                // Lắng nghe sự kiện chuyển Profile để hiển thị OSD
+                _profileManager.ActiveProfileChanged += (s, activeProfile) =>
+                {
+                    if (activeProfile != null)
+                    {
+                        Dispatcher.BeginInvoke(() => _osdService.ShowProfileSwitch(activeProfile));
+                        _reviewService?.RecordAction();
+                    }
+                };
+
+                // 5. Khởi tạo Auto-Switch Rule Engine & Watchers
+                _foregroundWatcher = new ForegroundWatcher();
+                _microphoneWatcher = new MicrophoneWatcher(_deviceService);
+                _microphoneWatcher.Start();
+
+                _ruleEngine = new AutoSwitchRuleEngine(
+                    profileManager: _profileManager,
+                    settingsManager: _settingsManager,
+                    duckingCoordinator: new AudioDuckingCoordinator(_sessionService),
+                    cooldownFilter: new CooldownFilter(),
+                    foregroundWatcher: _foregroundWatcher,
+                    microphoneWatcher: _microphoneWatcher,
+                    audioSessionService: _sessionService,
+                    initialRules: Settings.AutoSwitchRules,
+                    licenseService: _licenseService);
+
+                _ruleEngine.Start();
+
+                // 5.1 Khởi tạo Audio Chimes, PTT & Session Lock Watcher (Milestone 2)
+                _chimeService = new AudioChimeService(_settingsManager);
+                _keyboardHookService = new KeyboardHookService();
+                _pttService = new PushToTalkService(_deviceService, _keyboardHookService, Settings.Hotkeys.PushToTalk, _chimeService);
+                if (Settings.Hotkeys.PushToTalk.Enabled)
+                {
+                    _pttService.Start();
+                }
+
+                _sessionLockWatcher = new SessionLockWatcher(_deviceService, _settingsManager, _pttService);
+                _sessionLockWatcher.Start();
+
+                // 5.2 Khởi tạo Mic Status Pill Widget (Milestone 2)
+                _micPillViewModel = new MicStatusPillViewModel(_deviceService, _microphoneWatcher, _settingsManager, pttService: _pttService);
+                _micPillWindow = new MicStatusPillWindow(_micPillViewModel);
+                _micPillWindow.OpenSettingsRequested += (s, ev) => ShowSettings(SettingsTab.General);
+                if (Settings.Osd.ShowMicStatusPill)
+                {
+                    _micPillWindow.Show();
+                }
+
+                _flyout.OpenSettingsRequested += (s, ev) => ShowSettings(SettingsTab.General);
+                _trayManager.OpenSettingsRequested += (s, ev) => ShowSettings(SettingsTab.General);
+
+                // 5.3 Khởi tạo Smart Real-Time Audio Ducking Engine (Milestone 3)
+                _smartDuckingEngine = new SmartDuckingEngine(_sessionService, _settingsManager, licenseService: _licenseService);
+                _smartDuckingEngine.Start();
+
+                // 6. Khởi tạo Input Hook & Phím tắt
+                _inputHook = new InputHookService(
+                    hotkeyService: new GlobalHotkeyService(Settings.Hotkeys),
+                    mouseHookService: new MouseHookService(Settings.Hotkeys.FocusedAppVolumeScroll),
+                    windowResolver: new ForegroundWindowResolver(),
+                    sessionService: _sessionService);
+
+                // Đăng ký các sự kiện phím tắt (Non-blocking BeginInvoke chống AppHangB1)
+                _inputHook.FlyoutShortcutTriggered += (s, ev) =>
+                {
+                    Dispatcher.BeginInvoke(() => _flyout.ToggleVisibility());
+                };
+
+                _inputHook.CyclePlaybackShortcutTriggered += (s, ev) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        CyclePlaybackDevice();
+                        _reviewService?.RecordAction();
+                    });
+                };
+
+                // Pro focus mode: mute everything except the foreground app (press again to restore)
+                _focusMode = new FocusModeController(_sessionService, new ForegroundWindowResolver(), _licenseService);
+                _inputHook.FocusModeShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ToggleFocusMode);
+
+                // "Alt+Tab for audio": flip back to the previously used playback device.
+                _swapHistory.Record(_deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia)?.Id);
+                _deviceService.DefaultDeviceChanged += (s, ev) =>
+                {
+                    if (ev.Role != ERole.eMultimedia) return;
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (_deviceService.GetActiveDevices(EDataFlow.eRender).Any(d => string.Equals(d.Id, ev.DeviceId, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            _swapHistory.Record(ev.DeviceId);
+                        }
+                    });
+                };
+                _inputHook.SwapPlaybackShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(SwapToPreviousOutput);
+
+                _inputHook.CycleCaptureShortcutTriggered += (s, ev) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        var captures = _deviceService.GetActiveDevices(EDataFlow.eCapture);
+                        if (captures.Count > 1)
+                        {
+                            var current = _deviceService.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)
+                                       ?? _deviceService.GetDefaultDevice(EDataFlow.eCapture, ERole.eConsole);
+                            int nextIndex = 0;
+                            if (current != null)
+                            {
+                                int idx = captures.ToList().FindIndex(d => d.Id == current.Id);
+                                nextIndex = (idx + 1) % captures.Count;
+                            }
+                            var next = captures[nextIndex];
+                            _deviceService.SetDefaultDevice(next.Id, ERole.eCommunications);
+                            _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
+                            _osdService.ShowDeviceSwitch(next.DisplayName, false);
+                        }
+                        else if (captures.Count == 1)
+                        {
+                            _osdService.ShowDeviceSwitch(captures[0].DisplayName, false);
+                        }
+                        _reviewService?.RecordAction();
+                    });
+                };
+
+                _inputHook.MicMuteShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ToggleMicMute);
+
+                // Pro command palette: type to switch device / profile / run an action
+                _inputHook.CommandPaletteShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowCommandPalette);
+
+                _inputHook.ActiveWindowScrollTriggered += (s, ev) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        // Điều chỉnh âm lượng riêng của ứng dụng đang active
+                        float deltaPercent = (float)(ev.DeltaWheels * Settings.General.VolumeStepPercent) / 100.0f;
+                        _sessionService.AdjustSessionVolumeByProcessId(ev.ProcessId, deltaPercent);
+
+                        var session = _sessionService.GetSessionByProcessId(ev.ProcessId);
+                        if (session != null)
+                        {
+                            int pct = AudioMath.AmplitudeToPercent(session.Volume);
+                            if (Settings.General.NightMode.IsNightTime() && pct > Settings.General.NightMode.NightMaxVolumePercent)
+                            {
+                                float deltaToCap = (float)(Settings.General.NightMode.NightMaxVolumePercent - pct) / 100.0f;
+                                _sessionService.AdjustSessionVolumeByProcessId(ev.ProcessId, deltaToCap);
+                                pct = Settings.General.NightMode.NightMaxVolumePercent;
+                                _osdService.ShowVolume(Loc.Format("Osd_SafeHearing", session.DisplayName), pct, session.IsMuted);
+                            }
+                            else
+                            {
+                                _osdService.ShowVolume(session.DisplayName, pct, session.IsMuted);
+                            }
+                        }
+                        _reviewService?.RecordAction();
+                    });
+                };
+
+                // Kích hoạt hooks
+                _inputHook.Initialize();
+
+                // Lắng nghe tín hiệu đánh thức từ instance thứ 2 (nếu người dùng bấm mở lại app)
+                _cts = new CancellationTokenSource();
+                _wakeupEvent = new EventWaitHandle(false, EventResetMode.AutoReset, EventWakeupName);
+                _wakeupThread = new Thread(() =>
+                {
+                    try
+                    {
+                        while (!_cts.Token.IsCancellationRequested)
+                        {
+                            if (_wakeupEvent.WaitOne(500))
+                            {
+                                Dispatcher.BeginInvoke(() => _flyout.ShowFlyout());
+                            }
+                        }
+                    }
+                    catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
+                })
+                {
+                    IsBackground = true,
+                    Name = "QAS-WakeupListener"
+                };
+                _wakeupThread.Start();
+
+                // 7. Khởi tạo IPC Command Handler & Server (Tất cả callback chuyển sang BeginInvoke)
+                _ipcCommandHandler = new IpcCommandHandler(
+                    deviceService: _deviceService,
+                    profileManager: _profileManager,
+                    sessionService: _sessionService,
+                    onOsdDeviceSwitch: (name, isRender) => Dispatcher.BeginInvoke(() => _osdService.ShowDeviceSwitch(name, isRender)),
+                    onOsdVolume: (name, pct, isMuted) => Dispatcher.BeginInvoke(() => _osdService.ShowVolume(name, pct, isMuted)),
+                    onOsdMicMute: (isMuted) => Dispatcher.BeginInvoke(() =>
+                    {
+                        if (isMuted) _chimeService?.PlayMicMutedChime();
+                        else _chimeService?.PlayMicUnmutedChime();
+                        _osdService.ShowMicMute(isMuted);
+                    }),
+                    onShowFlyout: () => Dispatcher.BeginInvoke(() => _flyout.ShowFlyout()),
+                    onShowSettings: () => Dispatcher.BeginInvoke(() => ShowSettings(SettingsTab.General))
+                );
+
+                _ipcServer = new NamedPipeIpcServer(IpcConstants.GetUserScopedPipeName());
+                _ipcServer.Start(req => _ipcCommandHandler.HandleAsync(req));
+
+                // 8. Đăng ký URI scheme qas:// trong HKCU (Zero UAC)
+                _uriSchemeRegistrar = new UriSchemeRegistrar();
+                _uriSchemeRegistrar.EnsureRegistered();
+
+                // 9. Nếu Primary instance được khởi chạy cùng tham số CLI, thực thi tham số đó
+                if (e.Args.Length > 0)
+                {
+                    _ = System.Threading.Tasks.Task.Run(async () =>
+                    {
+                        var parser = new CommandLineParser();
+                        var command = parser.Parse(e.Args);
+                        if (command is not InvalidCommand and not HelpCommand and not VersionCommand)
+                        {
+                            var request = command.ToIpcRequest();
+                            await _ipcCommandHandler.HandleAsync(request);
+                        }
+                    });
+                }
+
+                // 10. Khởi động Timer theo dõi và thực thi Night Mode an toàn
+                // Runs on the UI thread like every other audio call (COM device objects are not thread-agile here).
+                _nightModeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+                _nightModeTimer.Tick += (_, _) =>
+                {
+                    try
+                    {
+                        if (Settings?.General?.NightMode != null && Settings.General.NightMode.IsNightTime())
+                        {
+                            var dev = _deviceService?.GetDefaultDevice(EDataFlow.eRender);
+                            if (dev != null)
+                            {
+                                int cur = AudioMath.AmplitudeToPercent(dev.MasterVolume);
+                                if (cur > Settings.General.NightMode.NightMaxVolumePercent)
+                                {
+                                    _deviceService?.SetMasterVolume(dev.Id, AudioMath.PercentToAmplitude(Settings.General.NightMode.NightMaxVolumePercent));
+                                    _trayManager?.UpdateDynamicTrayIcon();
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        DiagnosticLogger.Instance.LogError("[NightMode] Volume cap tick failed", ex);
+                    }
+                };
+                _nightModeTimer.Start();
+
+                bool isExplicitlyMinimized = e.Args != null && e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
+                if (!Settings.General.HasCompletedOnboarding && !isExplicitlyMinimized)
+                {
+                    // First run: language/theme/shortcuts/autostart welcome instead of the "ready" toast.
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        var onboarding = new OnboardingWindow(_settingsManager);
+                        onboarding.Closed += (_, _) => _flyout.ShowFlyout();
+                        onboarding.Show();
+                        onboarding.Activate();
+                    });
+                }
+                else
+                {
+                    _osdService.ShowInfo(Loc.Get("Osd_Ready"), Wpf.Ui.Controls.SymbolRegular.Headphones24);
+
+                    // Start minimized or open the flyout according to StartMinimized
+                    if (!isExplicitlyMinimized && !Settings.General.StartMinimized)
+                    {
+                        Dispatcher.BeginInvoke(() => _flyout.ShowFlyout());
+                    }
+                }
+
+                // Tự động kiểm tra bản cập nhật mới khi khởi chạy (nếu được bật)
+                if (Settings.General.AutoCheckUpdates)
+                {
+                    _ = System.Threading.Tasks.Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await System.Threading.Tasks.Task.Delay(3000);
+                            if (StoreLicenseService.IsRunningPackaged())
+                            {
+                                var context = global::Windows.Services.Store.StoreContext.GetDefault();
+                                var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
+                                if (updates != null && updates.Count > 0)
+                                {
+                                    _ = Dispatcher.BeginInvoke(() =>
+                                    {
+                                        _osdService?.ShowInfo(Loc.Format("Osd_UpdatesAvailable", updates.Count), Wpf.Ui.Controls.SymbolRegular.ArrowDownload24);
+                                    });
+                                }
+                                else
+                                {
+                                    DiagnosticLogger.Instance.LogInfo("[AutoCheckUpdates] Already on the latest Store version.");
+                                }
+                            }
+                            else
+                            {
+                                DiagnosticLogger.Instance.LogInfo($"[AutoCheckUpdates] Running unpackaged v{QuickAudioSwitcher.Core.AppInfo.Version}; Store update check skipped.");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            DiagnosticLogger.Instance.LogError("[AutoCheckUpdates] Update check failed", ex);
+                        }
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("Startup failed", ex);
+                MessageBox.Show(Loc.Format("App_StartupError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown();
+            }
+        }
+
+        private void ExecuteSecondaryInstanceFastPath(StartupEventArgs e)
+        {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+
+            if (e.Args == null || e.Args.Length == 0)
+            {
+                Console.WriteLine(Loc.Get("App_ConsoleAlreadyRunning"));
+                try
+                {
+                    var client = new NamedPipeIpcClient(IpcConstants.GetUserScopedPipeName());
+                    var resp = client.SendCommand(new IpcRequest("flyout"), TimeSpan.FromMilliseconds(IpcConstants.FastConnectTimeoutMs));
+                    if (!resp.Success)
+                    {
+                        if (EventWaitHandle.TryOpenExisting(EventWakeupName, out var handle))
+                        {
+                            handle.Set();
+                        }
+                    }
+                }
+                catch (System.Exception swallowedEx5)
+                {
+                    QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx5);
+                    try
+                    {
+                        if (EventWaitHandle.TryOpenExisting(EventWakeupName, out var handle))
+                        {
+                            handle.Set();
+                        }
+                    }
+                    catch (System.Exception swallowedEx2) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx2); }
+                }
+                Environment.ExitCode = 0;
+            }
+            else
+            {
+                var parser = new CommandLineParser();
+                var command = parser.Parse(e.Args);
+
+                if (command is InvalidCommand inv)
+                {
+                    Console.Error.WriteLine($"\n[Quick Audio Switcher Error] {inv.ErrorMessage}");
+                    if (!string.IsNullOrWhiteSpace(inv.Usage))
+                    {
+                        Console.Error.WriteLine(inv.Usage);
+                    }
+                    Environment.ExitCode = 1;
+                }
+                else if (command is HelpCommand help)
+                {
+                    Console.WriteLine(parser.GetHelpText(help.Topic));
+                    Environment.ExitCode = 0;
+                }
+                else if (command is VersionCommand)
+                {
+                    Console.WriteLine(parser.GetVersionText());
+                    Environment.ExitCode = 0;
+                }
+                else
+                {
+                    var request = command.ToIpcRequest();
+                    var client = new NamedPipeIpcClient(IpcConstants.GetUserScopedPipeName());
+                    try
+                    {
+                        var response = client.SendCommand(request, TimeSpan.FromMilliseconds(IpcConstants.DefaultClientTimeoutMs));
+                        if (response.Success)
+                        {
+                            Console.WriteLine($"[Quick Audio Switcher] {response.Message}");
+                            Environment.ExitCode = response.ExitCode;
+                        }
+                        else
+                        {
+                            Console.Error.WriteLine($"\n[Quick Audio Switcher Error] {response.Message}");
+                            Environment.ExitCode = response.ExitCode != 0 ? response.ExitCode : 1;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"\n[Quick Audio Switcher Error] Failed to connect to running instance: {ex.Message}");
+                        Environment.ExitCode = 1;
+                    }
+                }
+            }
+
+            _singleInstanceMutex?.Dispose();
+            _singleInstanceMutex = null;
+
+            Current.Shutdown(Environment.ExitCode);
+        }
+
+        /// <summary>Pro focus mode toggle with OSD feedback.</summary>
+        private void ToggleFocusMode()
+        {
+            var (result, kept, _) = _focusMode.Toggle();
+            string message = result switch
+            {
+                FocusModeController.Result.Enabled when !string.IsNullOrWhiteSpace(kept) => Loc.Format("Osd_FocusOnKeeping", kept),
+                FocusModeController.Result.Enabled => Loc.Get("Osd_FocusOn"),
+                FocusModeController.Result.Disabled => Loc.Get("Osd_FocusOff"),
+                _ => Loc.Format("Osd_ProOnly", Loc.Get("Settings_FocusTitle")),
+            };
+            _osdService.ShowInfo(message, result == FocusModeController.Result.Enabled
+                ? Wpf.Ui.Controls.SymbolRegular.SpeakerMute24
+                : Wpf.Ui.Controls.SymbolRegular.Speaker224);
+            if (result != FocusModeController.Result.NotAllowed) _reviewService?.RecordAction();
+        }
+
+        /// <summary>Flip to the previously used playback device (falls back to next device).</summary>
+        private void SwapToPreviousOutput()
+        {
+            var renders = _deviceService.GetActiveDevices(EDataFlow.eRender);
+            var current = _deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
+            string? previousId = _swapHistory.GetPrevious(current?.Id, renders.Select(d => d.Id));
+            var target = previousId == null ? null : renders.FirstOrDefault(d => string.Equals(d.Id, previousId, StringComparison.OrdinalIgnoreCase));
+            if (target == null)
+            {
+                CyclePlaybackDevice(); // nothing used before yet: behave like "next device"
+            }
+            else
+            {
+                _deviceService.SetDefaultDevice(target.Id, ERole.eMultimedia);
+                _deviceService.SetDefaultDevice(target.Id, ERole.eConsole);
+                _swapHistory.Record(target.Id);
+                _osdService.ShowDeviceSwitch(target.DisplayName, true);
+            }
+            _reviewService?.RecordAction();
+        }
+
+        /// <summary>Mute/unmute the default microphone with chime and OSD.</summary>
+        private void ToggleMicMute()
+        {
+            bool isMuted = _deviceService.ToggleDefaultMicMute();
+            if (isMuted)
+                _chimeService?.PlayMicMutedChime();
+            else
+                _chimeService?.PlayMicUnmutedChime();
+
+            _osdService.ShowMicMute(isMuted);
+            _reviewService?.RecordAction();
+        }
+
+        private CommandPaletteWindow? _commandPalette;
+
+        /// <summary>Opens the command palette (Pro). Items are rebuilt each time so they match current devices/profiles.</summary>
+        private void ShowCommandPalette()
+        {
+            if (_licenseService != null && !_licenseService.IsPro)
+            {
+                _osdService.ShowInfo(Loc.Format("Osd_ProOnly", Loc.Get("Settings_PaletteTitle")), Wpf.Ui.Controls.SymbolRegular.Premium24);
+                return;
+            }
+            if (_commandPalette != null)
+            {
+                _commandPalette.Activate();
+                return;
+            }
+
+            var items = new List<CommandPaletteItem>();
+            string current = Loc.Get("Palette_Current");
+
+            var defaultOut = _deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia)?.Id;
+            foreach (var d in _deviceService.GetActiveDevices(EDataFlow.eRender).Where(d => !d.IsHidden))
+            {
+                var dev = d;
+                bool isCurrent = string.Equals(dev.Id, defaultOut, StringComparison.OrdinalIgnoreCase);
+                items.Add(new CommandPaletteItem(
+                    Loc.Format("Palette_OutputTo", dev.DisplayName),
+                    Loc.Get("Palette_KindOutput") + (isCurrent ? $" · {current}" : ""),
+                    dev.IsBluetooth ? Wpf.Ui.Controls.SymbolRegular.Headphones24 : Wpf.Ui.Controls.SymbolRegular.Speaker224,
+                    () =>
+                    {
+                        _deviceService.SetDefaultDevice(dev.Id, ERole.eMultimedia);
+                        _deviceService.SetDefaultDevice(dev.Id, ERole.eConsole);
+                        _osdService.ShowDeviceSwitch(dev.DisplayName, true);
+                    }, Loc.Get("Palette_KeywordsOutput")));
+            }
+
+            var defaultMic = _deviceService.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)?.Id;
+            foreach (var d in _deviceService.GetActiveDevices(EDataFlow.eCapture).Where(d => !d.IsHidden))
+            {
+                var dev = d;
+                bool isCurrent = string.Equals(dev.Id, defaultMic, StringComparison.OrdinalIgnoreCase);
+                items.Add(new CommandPaletteItem(
+                    Loc.Format("Palette_MicTo", dev.DisplayName),
+                    Loc.Get("Palette_KindMic") + (isCurrent ? $" · {current}" : ""),
+                    Wpf.Ui.Controls.SymbolRegular.Mic24,
+                    () =>
+                    {
+                        _deviceService.SetDefaultDevice(dev.Id, ERole.eCommunications);
+                        _deviceService.SetDefaultDevice(dev.Id, ERole.eConsole);
+                        _osdService.ShowDeviceSwitch(dev.DisplayName, false);
+                    }, Loc.Get("Palette_KeywordsMic")));
+            }
+
+            foreach (var p in _profileManager.Profiles)
+            {
+                var profile = p;
+                items.Add(new CommandPaletteItem(
+                    Loc.Format("Palette_Profile", profile.Name), Loc.Get("Palette_KindProfile"),
+                    Wpf.Ui.Controls.SymbolRegular.Flash24,
+                    () => _profileManager.ActivateProfile(profile.Id)));
+            }
+
+            string action = Loc.Get("Palette_KindAction");
+            items.Add(new CommandPaletteItem(Loc.Get("Tray_ToggleMic"), action, Wpf.Ui.Controls.SymbolRegular.MicOff24, ToggleMicMute));
+            items.Add(new CommandPaletteItem(Loc.Get("Settings_SwapTitle"), action, Wpf.Ui.Controls.SymbolRegular.ArrowSwap24, SwapToPreviousOutput));
+            items.Add(new CommandPaletteItem(Loc.Get("Settings_FocusTitle"), action, Wpf.Ui.Controls.SymbolRegular.SpeakerMute24, ToggleFocusMode));
+            items.Add(new CommandPaletteItem(Loc.Get("Tray_Open"), action, Wpf.Ui.Controls.SymbolRegular.Window24, () => _flyout.ShowFlyout()));
+            items.Add(new CommandPaletteItem(Loc.Get("Tray_Settings").TrimEnd('.', '…'), action, Wpf.Ui.Controls.SymbolRegular.Settings24, () => ShowSettings(SettingsTab.General)));
+
+            _commandPalette = new CommandPaletteWindow(new CommandPaletteViewModel(items));
+            _commandPalette.Closed += (_, _) => _commandPalette = null;
+            _commandPalette.Show();
+            _reviewService?.RecordAction();
+        }
+
+        /// <summary>Make the next active playback device the default (or the next profile when there is only one device).</summary>
+        private void CyclePlaybackDevice()
+        {
+            var renders = _deviceService.GetActiveDevices(EDataFlow.eRender);
+            if (renders.Count > 1)
+            {
+                var current = _deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia)
+                           ?? _deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eConsole);
+                int nextIndex = 0;
+                if (current != null)
+                {
+                    int idx = renders.ToList().FindIndex(d => d.Id == current.Id);
+                    nextIndex = (idx + 1) % renders.Count;
+                }
+                var next = renders[nextIndex];
+                _deviceService.SetDefaultDevice(next.Id, ERole.eMultimedia);
+                _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
+                _osdService.ShowDeviceSwitch(next.DisplayName, true);
+            }
+            else if (renders.Count == 1)
+            {
+                _osdService.ShowDeviceSwitch(renders[0].DisplayName, true);
+            }
+            else if (_profileManager.Profiles.Count > 0)
+            {
+                _profileManager.ActivateNextProfile();
+            }
+        }
+
+        public static void ShowSettings(SettingsTab tab = SettingsTab.General)
+        {
+            if (Current is App app)
+            {
+                app.ShowSettingsInternal(tab);
+            }
+        }
+
+        public void ShowSettingsInternal(SettingsTab tab = SettingsTab.General)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    if (_settingsWindow == null || !_settingsWindow.IsLoaded)
+                    {
+                        DiagnosticLogger.Instance.LogInfo($"[ShowSettingsInternal] Creating new SettingsWindow for tab={tab}");
+                        _settingsWindow = new SettingsWindow(_settingsManager, _deviceService, _profileManager, _ruleEngine!, _licenseService);
+                        _settingsWindow.Closed += (s, ev) => _settingsWindow = null;
+                        _settingsWindow.SelectTab(tab);
+                        _settingsWindow.Show();
+                        _settingsWindow.BringToFront();
+                    }
+                    else
+                    {
+                        DiagnosticLogger.Instance.LogInfo($"[ShowSettingsInternal] Bringing existing SettingsWindow to front for tab={tab}");
+                        _settingsWindow.SelectTab(tab);
+                        _settingsWindow.BringToFront();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticLogger.Instance.LogError("Could not open Settings", ex);
+                    MessageBox.Show(Loc.Format("App_OpenSettingsError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            });
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _ipcServer?.Dispose();
+            _ipcServer = null;
+
+            _cts?.Cancel();
+            _wakeupEvent?.Dispose();
+
+            _micPillWindow?.Close();
+            _micPillViewModel?.Dispose();
+            _sessionLockWatcher?.Dispose();
+            _pttService?.Dispose();
+            _chimeService?.Dispose();
+            _smartDuckingEngine?.Dispose();
+            _nightModeTimer?.Stop();
+            _nightModeTimer = null;
+
+            _inputHook?.Dispose();
+            _ruleEngine?.Dispose();
+            _foregroundWatcher?.Dispose();
+            _microphoneWatcher?.Dispose();
+            _trayManager?.Dispose();
+            _sessionService?.Dispose();
+            _routingService?.Dispose();
+            _deviceService?.Dispose();
+            _batteryService?.Dispose();
+            _connectAutoSwitcher?.Dispose();
+
+            if (_ownsMutex && _singleInstanceMutex != null)
+            {
+                try
+                {
+                    _singleInstanceMutex.ReleaseMutex();
+                }
+                catch (System.Exception swallowedEx3) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx3); }
+                try
+                {
+                    _singleInstanceMutex.Dispose();
+                }
+                catch (System.Exception swallowedEx4) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx4); }
+                _singleInstanceMutex = null;
+            }
+
+            base.OnExit(e);
+        }
+    }
+}

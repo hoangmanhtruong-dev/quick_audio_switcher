@@ -1,0 +1,64 @@
+<Window x:Class="QuickAudioSwitcher.Views.OsdOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="QuickAudioSwitcher OSD"
+        Width="344" SizeToContent="Height" MinHeight="88"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False">
+
+    <!-- Windows 11 style volume/device OSD: icon, title, value and a progress track. -->
+    <Border x:Name="RootBorder"
+            Margin="12"
+            CornerRadius="{StaticResource Radius.Surface}"
+            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+            BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+            BorderThickness="1"
+            Padding="16,10,18,12"
+            Opacity="0">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.3"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ui:SymbolIcon x:Name="Icon" Grid.Column="0" Symbol="Speaker224" FontSize="24"
+                           VerticalAlignment="Center" Margin="0,0,14,0"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+
+            <Grid Grid.Column="1" VerticalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TitleText" Grid.Row="0" Grid.Column="0" Text="Volume"
+                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,8,6"/>
+                <TextBlock x:Name="ValueText" Grid.Row="0" Grid.Column="1" Text="65%"
+                           FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                           TextTrimming="CharacterEllipsis" MaxWidth="190" Margin="0,0,0,6"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+
+                <Border x:Name="ProgressTrack" Grid.Row="1" Grid.ColumnSpan="2" CornerRadius="2" Height="4" ClipToBounds="True"
+                        Background="{DynamicResource ControlStrongFillColorDisabledBrush}">
+                    <ProgressBar x:Name="VolumeProgress" Height="4" MinHeight="4" Minimum="0" Maximum="100" Value="65"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

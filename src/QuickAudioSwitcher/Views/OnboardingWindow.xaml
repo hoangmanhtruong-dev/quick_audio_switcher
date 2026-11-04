@@ -1,0 +1,149 @@
+<Window x:Class="QuickAudioSwitcher.Views.OnboardingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
+        Title="Quick Audio Switcher"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="True"
+        Icon="pack://application:,,,/QuickAudioSwitcher;component/app.ico">
+
+    <Window.Resources>
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="StepText" TargetType="TextBlock" BasedOn="{StaticResource QasCaption}">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="0,6,0,20"/>
+        </Style>
+        <Style x:Key="ShortcutChip" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Dot" TargetType="Ellipse">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Fill" Value="{DynamicResource ControlStrongFillColorDisabledBrush}"/>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder" Margin="16" CornerRadius="{StaticResource Radius.Surface}"
+            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+            BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1"
+            MouseLeftButtonDown="OnDragWindow">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Color="#000000" Opacity="0.3"/>
+        </Border.Effect>
+
+        <Grid Margin="36,32,36,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <ui:SymbolIcon Grid.Row="0" Symbol="Headphones24" Filled="True" FontSize="40" HorizontalAlignment="Left" Margin="0,0,0,16"
+                           Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+
+            <!-- Step 1: language + theme -->
+            <StackPanel x:Name="Step1" Grid.Row="1">
+                <TextBlock Text="{loc:Tr Onboarding_WelcomeTitle}" Style="{StaticResource StepTitle}"/>
+                <TextBlock Text="{loc:Tr Onboarding_WelcomeText}" Style="{StaticResource StepText}"/>
+
+                <ui:CardControl Margin="0,0,0,4" Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="LocalLanguage24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Settings_024}" FontSize="14" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <ComboBox x:Name="CmbLanguage" Width="190" SelectedValuePath="Tag" SelectionChanged="OnLanguageChanged"
+                              AutomationProperties.Name="{loc:Tr Settings_024}">
+                        <ComboBoxItem Content="{loc:Tr Lang_System}" Tag="System"/>
+                        <ComboBoxItem Content="English" Tag="en-US"/>
+                        <ComboBoxItem Content="Tiếng Việt" Tag="vi-VN"/>
+                    </ComboBox>
+                </ui:CardControl>
+                <ui:CardControl Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="DarkTheme24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Settings_019}" FontSize="14" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <ComboBox x:Name="CmbTheme" Width="190" SelectedValuePath="Tag" SelectionChanged="OnThemeChanged"
+                              AutomationProperties.Name="{loc:Tr Settings_019}">
+                        <ComboBoxItem Content="{loc:Tr Settings_021}" Tag="System"/>
+                        <ComboBoxItem Content="{loc:Tr Settings_022}" Tag="Dark"/>
+                        <ComboBoxItem Content="{loc:Tr Settings_023}" Tag="Light"/>
+                    </ComboBox>
+                </ui:CardControl>
+                <TextBlock Text="{loc:Tr Onboarding_ChangeLater}" Style="{StaticResource QasCaption}" Margin="4,10,0,0"/>
+            </StackPanel>
+
+            <!-- Step 2: the three shortcuts worth remembering -->
+            <StackPanel x:Name="Step2" Grid.Row="1" Visibility="Collapsed">
+                <TextBlock Text="{loc:Tr Onboarding_KeysTitle}" Style="{StaticResource StepTitle}"/>
+                <TextBlock Text="{loc:Tr Onboarding_KeysText}" Style="{StaticResource StepText}"/>
+
+                <ui:CardControl Margin="0,0,0,4" Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="Window24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Onboarding_KeyFlyout}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <Border Style="{StaticResource ShortcutChip}"><TextBlock x:Name="TxtKeyFlyout" FontSize="13" FontWeight="SemiBold"/></Border>
+                </ui:CardControl>
+                <ui:CardControl Margin="0,0,0,4" Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorClick24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Onboarding_KeyScroll}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <Border Style="{StaticResource ShortcutChip}"><TextBlock Text="{loc:Tr Settings_084}" FontSize="13" FontWeight="SemiBold"/></Border>
+                </ui:CardControl>
+                <ui:CardControl Margin="0,0,0,4" Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="MicOff24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Onboarding_KeyMic}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <Border Style="{StaticResource ShortcutChip}"><TextBlock x:Name="TxtKeyMic" FontSize="13" FontWeight="SemiBold"/></Border>
+                </ui:CardControl>
+                <ui:CardControl Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="Speaker224"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header><TextBlock Text="{loc:Tr Onboarding_KeyCycle}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/></ui:CardControl.Header>
+                    <Border Style="{StaticResource ShortcutChip}"><TextBlock x:Name="TxtKeyCycle" FontSize="13" FontWeight="SemiBold"/></Border>
+                </ui:CardControl>
+                <TextBlock Text="{loc:Tr Onboarding_TrayHint}" Style="{StaticResource QasCaption}" Margin="4,10,0,0"/>
+            </StackPanel>
+
+            <!-- Step 3: autostart -->
+            <StackPanel x:Name="Step3" Grid.Row="1" Visibility="Collapsed">
+                <TextBlock Text="{loc:Tr Onboarding_ReadyTitle}" Style="{StaticResource StepTitle}"/>
+                <TextBlock Text="{loc:Tr Onboarding_ReadyText}" Style="{StaticResource StepText}"/>
+
+                <ui:CardControl Padding="16,12">
+                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="Power24"/></ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr Settings_012}" FontSize="14" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="{loc:Tr Settings_013}" Style="{StaticResource QasCaption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch x:Name="ChkStartWithWindows" IsChecked="True" AutomationProperties.Name="{loc:Tr Settings_012}"/>
+                </ui:CardControl>
+            </StackPanel>
+
+            <!-- Footer: progress dots + navigation -->
+            <Grid Grid.Row="2" Margin="0,28,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="Dot1" Style="{StaticResource Dot}"/>
+                    <Ellipse x:Name="Dot2" Style="{StaticResource Dot}"/>
+                    <Ellipse x:Name="Dot3" Style="{StaticResource Dot}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button x:Name="BtnBack" Content="{loc:Tr Onboarding_Back}" Appearance="Secondary" Margin="0,0,8,0" Click="OnBack"/>
+                    <ui:Button x:Name="BtnNext" Content="{loc:Tr Onboarding_Next}" Appearance="Primary" MinWidth="110" Click="OnNext"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

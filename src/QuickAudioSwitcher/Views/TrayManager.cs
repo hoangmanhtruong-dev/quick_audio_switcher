@@ -1,0 +1,397 @@
+using System;
+using System.Drawing;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using Hardcodet.Wpf.TaskbarNotification;
+using QuickAudioSwitcher.Core.Interop;
+using QuickAudioSwitcher.Core.Models;
+using QuickAudioSwitcher.Core.Services;
+using QuickAudioSwitcher.Localization;
+using QuickAudioSwitcher.Services;
+
+namespace QuickAudioSwitcher.Views
+{
+    public class TrayManager : IDisposable
+    {
+        private readonly TaskbarIcon _trayIcon;
+        private readonly FlyoutWindow _flyout;
+        private readonly IAudioDeviceService _deviceService;
+        private readonly IOsdNotificationService _osdService;
+        private readonly AppSettings _settings;
+        private readonly IProfileManager? _profileManager;
+        private readonly MenuItem _profilesMenuItem;
+
+        private Icon? _currentDynamicIcon;
+        private int _lastRenderedVolume = -1;
+        private bool _lastRenderedMasterMute;
+        private bool _lastRenderedMicMute;
+        private long _lastDynamicIconUpdateTicks;
+        private readonly object _iconLock = new();
+
+        private uint _taskbarCreatedMsg;
+        private HwndSource? _hwndSource;
+        private bool _disposed;
+
+        public event EventHandler? OpenSettingsRequested;
+
+        public TrayManager(
+            FlyoutWindow flyout,
+            IAudioDeviceService deviceService,
+            IOsdNotificationService osdService,
+            AppSettings settings,
+            IProfileManager? profileManager = null)
+        {
+            _flyout = flyout ?? throw new ArgumentNullException(nameof(flyout));
+            _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
+            _osdService = osdService ?? throw new ArgumentNullException(nameof(osdService));
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _profileManager = profileManager;
+
+            TaskbarIcon? resourceIcon = null;
+            try
+            {
+                if (Application.Current != null)
+                {
+                    resourceIcon = Application.Current.FindResource("AppTaskbarIcon") as TaskbarIcon;
+                }
+            }
+            catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
+
+            _trayIcon = resourceIcon ?? new TaskbarIcon
+            {
+                ToolTipText = Loc.Get("Tray_Tooltip"),
+                Icon = SystemIcons.Application
+            };
+
+            _trayIcon.Visibility = Visibility.Visible;
+
+            // Sự kiện chuột trên Tray Icon
+            _trayIcon.TrayLeftMouseDown += (s, e) => _flyout.ToggleVisibility();
+            _trayIcon.TrayMiddleMouseDown += OnTrayMiddleClick;
+            _trayIcon.PreviewMouseWheel += OnTrayPreviewMouseWheel;
+            _trayIcon.DoubleClickCommand = new RelayCommand(_ => OnTrayDoubleClick());
+
+            // Menu ngữ cảnh
+            var contextMenu = new ContextMenu();
+            var openItem = new MenuItem();
+            Loc.Bind(openItem, HeaderedItemsControl.HeaderProperty, "Tray_Open");
+            openItem.Click += (s, e) => _flyout.ShowFlyout();
+            contextMenu.Items.Add(openItem);
+
+            var muteItem = new MenuItem();
+            Loc.Bind(muteItem, HeaderedItemsControl.HeaderProperty, "Tray_ToggleMic");
+            muteItem.Click += (s, e) =>
+            {
+                _deviceService.ToggleDefaultMicMute();
+                var mic = _deviceService.GetDefaultDevice(EDataFlow.eCapture);
+                _osdService.ShowMicMute(mic?.IsMuted ?? true);
+            };
+            contextMenu.Items.Add(muteItem);
+
+            // Submenu Hồ sơ âm thanh (Profiles)
+            _profilesMenuItem = new MenuItem();
+            Loc.Bind(_profilesMenuItem, HeaderedItemsControl.HeaderProperty, "Tray_Profiles");
+            _profilesMenuItem.SubmenuOpened += (s, e) => PopulateProfilesMenu();
+            contextMenu.Items.Add(_profilesMenuItem);
+
+            PopulateProfilesMenu();
+
+            if (_profileManager != null)
+            {
+                _profileManager.ActiveProfileChanged += OnActiveProfileChanged;
+            }
+
+            contextMenu.Items.Add(new Separator());
+
+            var settingsItem = new MenuItem();
+            Loc.Bind(settingsItem, HeaderedItemsControl.HeaderProperty, "Tray_Settings");
+            settingsItem.Click += (s, e) =>
+            {
+                OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
+                App.ShowSettings();
+            };
+            contextMenu.Items.Add(settingsItem);
+
+            var exitItem = new MenuItem();
+            Loc.Bind(exitItem, HeaderedItemsControl.HeaderProperty, "Tray_Exit");
+            exitItem.Click += (s, e) => Application.Current?.Shutdown();
+            contextMenu.Items.Add(exitItem);
+
+            _trayIcon.ContextMenu = contextMenu;
+
+            // Đăng ký TaskbarIcon vào Application Resources để WPF quản lý vòng đời và hiển thị trên Windows 11
+            try
+            {
+                if (Application.Current != null)
+                {
+                    Application.Current.Resources["QAS_TaskbarIcon"] = _trayIcon;
+                }
+            }
+            catch (System.Exception swallowedEx2) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx2); }
+
+            // Explorer crash recovery
+            RegisterExplorerRecovery();
+
+            // Đăng ký theo dõi sự kiện âm lượng & thiết bị để cập nhật Dynamic Tray Icon
+            _deviceService.DeviceVolumeChanged += OnDeviceVolumeChanged;
+            _deviceService.DefaultDeviceChanged += OnDefaultDeviceChanged;
+            _deviceService.DevicesChanged += OnDevicesChanged;
+
+            UpdateDynamicTrayIcon();
+        }
+
+        private void RegisterExplorerRecovery()
+        {
+            _taskbarCreatedMsg = Win32Native.RegisterWindowMessage("TaskbarCreated");
+            if (_hwndSource == null)
+            {
+                var parameters = new HwndSourceParameters("QAS_TrayMsgListener")
+                {
+                    WindowStyle = 0
+                };
+                _hwndSource = new HwndSource(parameters);
+                _hwndSource.AddHook(WndProc);
+            }
+        }
+
+        private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+        {
+            if (msg == (int)_taskbarCreatedMsg)
+            {
+                // Explorer vừa khởi động lại, tái tạo tray icon
+                _trayIcon.Visibility = Visibility.Visible;
+                handled = true;
+            }
+            return nint.Zero;
+        }
+
+        private void OnTrayMiddleClick(object sender, RoutedEventArgs e)
+        {
+            _deviceService.ToggleDefaultMicMute();
+            var mic = _deviceService.GetDefaultDevice(EDataFlow.eCapture);
+            bool isMuted = mic?.IsMuted ?? false;
+            _osdService.ShowMicMute(isMuted);
+        }
+
+        private void OnTrayDoubleClick()
+        {
+            var renders = _deviceService.GetActiveDevices(EDataFlow.eRender);
+            if (renders.Count >= 2)
+            {
+                var currentDefault = _deviceService.GetDefaultDevice(EDataFlow.eRender);
+                var nextDevice = renders.FirstOrDefault(d => d.Id != currentDefault?.Id) ?? renders[0];
+                _deviceService.SetDefaultDevice(nextDevice.Id, ERole.eMultimedia);
+                _deviceService.SetDefaultDevice(nextDevice.Id, ERole.eConsole);
+                _osdService.ShowDeviceSwitch(nextDevice.DisplayName, true);
+            }
+        }
+
+        public void PopulateProfilesMenu()
+        {
+            if (!_trayIcon.Dispatcher.CheckAccess())
+            {
+                _trayIcon.Dispatcher.BeginInvoke(PopulateProfilesMenu);
+                return;
+            }
+
+            _profilesMenuItem.Items.Clear();
+            var profiles = _profileManager?.Profiles ?? [];
+
+            if (profiles.Count == 0)
+            {
+                _profilesMenuItem.Items.Add(new MenuItem
+                {
+                    Header = Loc.Get("Tray_NoProfiles"),
+                    IsEnabled = false
+                });
+                return;
+            }
+
+            string? activeId = _profileManager?.ActiveProfile?.Id;
+            foreach (var profile in profiles)
+            {
+                if (profile == null) continue;
+                string displayName = profile.Name?.Replace("_", "__") ?? "(Unnamed)";
+                string pid = profile.Id ?? string.Empty;
+
+                var item = new MenuItem
+                {
+                    Header = displayName,
+                    IsCheckable = true,
+                    IsChecked = !string.IsNullOrEmpty(pid) && string.Equals(pid, activeId, StringComparison.OrdinalIgnoreCase),
+                    Tag = pid
+                };
+                item.Click += (s, e) =>
+                {
+                    if (!string.IsNullOrEmpty(pid))
+                    {
+                        _profileManager?.ActivateProfile(pid);
+                    }
+                };
+                _profilesMenuItem.Items.Add(item);
+            }
+        }
+
+        private void OnActiveProfileChanged(object? sender, AudioProfile? activeProfile)
+        {
+            _trayIcon.Dispatcher.InvokeAsync(() =>
+            {
+                string? activeId = activeProfile?.Id;
+                foreach (var obj in _profilesMenuItem.Items)
+                {
+                    if (obj is MenuItem item && item.Tag is string pid)
+                    {
+                        item.IsChecked = string.Equals(pid, activeId, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            });
+        }
+
+        private void OnDeviceVolumeChanged(object? sender, (string DeviceId, float Volume, bool IsMuted) e)
+        {
+            UpdateDynamicTrayIcon();
+        }
+
+        private void OnDefaultDeviceChanged(object? sender, (string DeviceId, ERole Role) e)
+        {
+            UpdateDynamicTrayIcon();
+        }
+
+        private void OnDevicesChanged(object? sender, EventArgs e)
+        {
+            UpdateDynamicTrayIcon();
+        }
+
+        private void OnTrayPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Delta == 0) return;
+
+            var defaultDev = _deviceService.GetDefaultDevice(EDataFlow.eRender);
+            if (defaultDev == null) return;
+
+            int step = _settings.General.VolumeStepPercent > 0 ? _settings.General.VolumeStepPercent : 2;
+            int currentVol = (int)Math.Round(defaultDev.MasterVolume * 100f);
+            int newVol = e.Delta > 0 ? Math.Min(100, currentVol + step) : Math.Max(0, currentVol - step);
+
+            _deviceService.SetMasterVolume(defaultDev.Id, (float)newVol / 100f);
+            _osdService.ShowVolume(defaultDev.DisplayName, newVol, defaultDev.IsMuted);
+            UpdateDynamicTrayIcon();
+        }
+
+        public void UpdateDynamicTrayIcon()
+        {
+            if (!_settings.General.EnableDynamicTrayIcon)
+            {
+                _trayIcon.Dispatcher.BeginInvoke(() =>
+                {
+                    if (_trayIcon.IconSource == null)
+                    {
+                        _trayIcon.Icon = null;
+                        _trayIcon.IconSource = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/QuickAudioSwitcher;component/app.ico"));
+                    }
+                });
+                return;
+            }
+
+            long now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _lastDynamicIconUpdateTicks) < 66)
+            {
+                // Throttle dynamic tray icon updates to max 15 FPS
+                return;
+            }
+            Interlocked.Exchange(ref _lastDynamicIconUpdateTicks, now);
+
+            var defaultRender = _deviceService.GetDefaultDevice(EDataFlow.eRender);
+            var defaultCapture = _deviceService.GetDefaultDevice(EDataFlow.eCapture);
+
+            int volumePercent = defaultRender != null ? AudioMath.AmplitudeToPercent(defaultRender.MasterVolume) : 0;
+            bool isMasterMuted = defaultRender?.IsMuted ?? false;
+            bool isMicMuted = defaultCapture?.IsMuted ?? false;
+
+            lock (_iconLock)
+            {
+                if (_currentDynamicIcon != null &&
+                    volumePercent == _lastRenderedVolume &&
+                    isMasterMuted == _lastRenderedMasterMute &&
+                    isMicMuted == _lastRenderedMicMute)
+                {
+                    return;
+                }
+
+                _lastRenderedVolume = volumePercent;
+                _lastRenderedMasterMute = isMasterMuted;
+                _lastRenderedMicMute = isMicMuted;
+            }
+
+            try
+            {
+                var newIcon = DynamicTrayIconRenderer.Render(
+                    volumePercent,
+                    isMasterMuted,
+                    isMicMuted,
+                    _settings.General.ShowMicMuteBadgeOnTray);
+
+                Icon? oldIcon = null;
+                lock (_iconLock)
+                {
+                    oldIcon = _currentDynamicIcon;
+                    _currentDynamicIcon = newIcon;
+                }
+
+                _trayIcon.Dispatcher.BeginInvoke(() =>
+                {
+                    _trayIcon.IconSource = null;
+                    _trayIcon.Icon = newIcon;
+                    string renderName = defaultRender?.DisplayName ?? Loc.Get("Common_Speakers");
+                    string micStatus = Loc.Get(isMicMuted ? "Common_Muted" : "Common_On");
+                    string volText = isMasterMuted ? Loc.Get("Common_Muted") : $"{volumePercent}%";
+                    _trayIcon.ToolTipText = Loc.Format("Tray_StatusTooltip", renderName, volText, micStatus);
+
+                    // Safely dispose old icon after new icon is assigned in UI
+                    oldIcon?.Dispose();
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[TrayManager] Error updating dynamic icon: {ex.Message}");
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            _deviceService.DeviceVolumeChanged -= OnDeviceVolumeChanged;
+            _deviceService.DefaultDeviceChanged -= OnDefaultDeviceChanged;
+            _deviceService.DevicesChanged -= OnDevicesChanged;
+
+            if (_profileManager != null)
+            {
+                _profileManager.ActiveProfileChanged -= OnActiveProfileChanged;
+            }
+
+            lock (_iconLock)
+            {
+                _currentDynamicIcon?.Dispose();
+                _currentDynamicIcon = null;
+            }
+
+            _hwndSource?.RemoveHook(WndProc);
+            _hwndSource?.Dispose();
+            _trayIcon.Dispose();
+        }
+
+        private class RelayCommand : ICommand
+        {
+            private readonly Action<object?> _execute;
+            public RelayCommand(Action<object?> execute) => _execute = execute;
+            public bool CanExecute(object? parameter) => true;
+            public void Execute(object? parameter) => _execute(parameter);
+            public event EventHandler? CanExecuteChanged { add { } remove { } }
+        }
+    }
+}

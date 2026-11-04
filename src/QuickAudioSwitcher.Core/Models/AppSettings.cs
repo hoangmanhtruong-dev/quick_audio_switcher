@@ -1,0 +1,503 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
+
+namespace QuickAudioSwitcher.Core.Models
+{
+    public class AppSettings
+    {
+        public string SchemaVersion { get; set; } = QuickAudioSwitcher.Core.Services.SettingsMigrator.CurrentSchemaVersion;
+        public GeneralSettings General { get; set; } = new();
+        public OsdSettings Osd { get; set; } = new();
+        public DevicesSettings Devices { get; set; } = new();
+        public HotkeysSettings Hotkeys { get; set; } = new();
+        public List<AudioProfile> Profiles { get; set; } = [];
+        public List<AutoSwitchRule> AutoSwitchRules { get; set; } = [];
+        public Dictionary<string, AppMemoryEntry> PerAppMemory { get; set; } = [];
+        public SmartDuckingSettings SmartDucking { get; set; } = new();
+        public LicenseSettings License { get; set; } = new();
+
+        private AutomationSettings _automation = new();
+        [JsonIgnore]
+        public AutomationSettings Automation
+        {
+            get
+            {
+                _automation.Rules = AutoSwitchRules;
+                return _automation;
+            }
+            set
+            {
+                _automation = value ?? new();
+                if (value?.Rules != null)
+                {
+                    AutoSwitchRules = value.Rules;
+                }
+            }
+        }
+    }
+
+    public class AutomationSettings
+    {
+        public bool Enabled { get; set; } = true;
+        public List<AutoSwitchRule> Rules { get; set; } = [];
+    }
+
+    public class LicenseSettings
+    {
+        public bool IsTrialStarted { get; set; } = false;
+        public DateTime? TrialStartDateUtc { get; set; } = null;
+        public int TrialDurationDays { get; set; } = 7;
+        public int SuccessfulActionsCount { get; set; } = 0;
+        public bool HasPromptedStoreReview { get; set; } = false;
+        /// <summary>First time this install ran; used to delay the review prompt until the user has lived with the app.</summary>
+        public DateTime? FirstRunUtc { get; set; } = null;
+    }
+
+    public class SmartDuckingSettings
+    {
+        private List<string> _voiceChatAppNames = ["discord", "zoom", "teams", "slack", "meet", "skype", "webrtc"];
+        private List<string> _targetAppNames = [];
+        private int _duckedVolumePercent = 20;
+        private float _voiceThreshold = 0.03f;
+        private int _fadeOutDurationMs = 200;
+        private int _silenceCooldownMs = 2000;
+        private int _fadeInDurationMs = 500;
+
+        public bool Enabled { get; set; } = false;
+
+        public List<string> VoiceChatAppNames
+        {
+            get => _voiceChatAppNames;
+            set => _voiceChatAppNames = value ?? ["discord", "zoom", "teams", "slack", "meet", "skype", "webrtc"];
+        }
+
+        public List<string> TargetAppNames
+        {
+            get => _targetAppNames;
+            set => _targetAppNames = value ?? [];
+        }
+
+        public int DuckedVolumePercent
+        {
+            get => _duckedVolumePercent;
+            set => _duckedVolumePercent = Math.Clamp(value, 0, 100);
+        }
+
+        public float VoiceThreshold
+        {
+            get => _voiceThreshold;
+            set => _voiceThreshold = float.IsNaN(value) ? 0.03f : Math.Clamp(value, 0.001f, 1.0f);
+        }
+
+        public int FadeOutDurationMs
+        {
+            get => _fadeOutDurationMs;
+            set => _fadeOutDurationMs = Math.Max(0, value);
+        }
+
+        public int SilenceCooldownMs
+        {
+            get => _silenceCooldownMs;
+            set => _silenceCooldownMs = Math.Max(0, value);
+        }
+
+        public int FadeInDurationMs
+        {
+            get => _fadeInDurationMs;
+            set => _fadeInDurationMs = Math.Max(0, value);
+        }
+    }
+
+    public class GeneralSettings
+    {
+        /// <summary>First-run welcome (language, theme, key shortcuts, autostart) has been shown.</summary>
+        public bool HasCompletedOnboarding { get; set; } = false;
+        public bool StartWithWindows { get; set; } = true;
+        public bool StartMinimized { get; set; } = true;
+        public bool AutoCheckUpdates { get; set; } = true;
+        public bool RunElevatedCompanion { get; set; } = false;
+        public string Language { get; set; } = "System";
+        public string Theme { get; set; } = "System";
+        public int VolumeStepPercent { get; set; } = 2;
+        public double LogarithmicCurveExponent { get; set; } = 2.0;
+        public bool PreventAutoHijack { get; set; } = false;
+        public bool EnableBluetoothHfpMitigation { get; set; } = true;
+        public string? PreferredCaptureDeviceId { get; set; } = null;
+        public bool AutoMuteOnLock { get; set; } = true;
+        public bool RestoreMicOnUnlock { get; set; } = true;
+        public bool PlayChimeOnMuteToggle { get; set; } = true;
+        public bool EnableDynamicTrayIcon { get; set; } = true;
+        public bool ShowMicMuteBadgeOnTray { get; set; } = true;
+        public bool EnableFluentAudioGlow { get; set; } = true;
+        public bool PauseGlowOnBatterySaver { get; set; } = true;
+        public bool IsFlyoutCompactMode { get; set; } = false;
+        public bool EnableSpatialAudioToggle { get; set; } = true;
+        public NightModeSettings NightMode { get; set; } = new();
+    }
+
+    public class NightModeSettings
+    {
+        public bool Enabled { get; set; } = false;
+        public int StartHour { get; set; } = 23;
+        public int EndHour { get; set; } = 6;
+        public int NightMaxVolumePercent { get; set; } = 60;
+        public bool AutoSwitchToHeadphones { get; set; } = true;
+
+        public bool IsNightTime()
+        {
+            if (!Enabled) return false;
+            int currentHour = DateTime.Now.Hour;
+            if (StartHour > EndHour)
+            {
+                // Overnight span (e.g. 23 to 6)
+                return currentHour >= StartHour || currentHour < EndHour;
+            }
+            return currentHour >= StartHour && currentHour < EndHour;
+        }
+    }
+
+    public class OsdSettings
+    {
+        public bool Enabled { get; set; } = true;
+        public string Position { get; set; } = "TopLeft";
+        public int MonitorIndex { get; set; } = 0;
+        public int DurationMs { get; set; } = 1500;
+        public bool SuppressInFullscreenExclusive { get; set; } = true;
+        public bool PlayAudioCueOnSwitch { get; set; } = true;
+        public bool ShowMicStatusPill { get; set; } = true;
+        public Point2D MicPillPosition { get; set; } = new(1820, 40);
+        public bool MicPillClickThrough { get; set; } = false;
+        public int SafeHearingLimitPercent { get; set; } = 80;
+    }
+
+    public record Point2D(int X, int Y);
+
+    public class DevicesSettings
+    {
+        public List<string> FavoriteRenderDeviceIds { get; set; } = [];
+        public List<string> FavoriteCaptureDeviceIds { get; set; } = [];
+        public List<string> HiddenDeviceIds { get; set; } = [];
+        public Dictionary<string, DeviceMetadata> DeviceMetadata { get; set; } = [];
+
+        /// <summary>Pro: switch to newly connected playback devices and return to the previous one when they disconnect.</summary>
+        public bool AutoSwitchOnConnect { get; set; } = true;
+
+        private List<string> _blockedAutoHijackDeviceIds = [];
+        public List<string> BlockedAutoHijackDeviceIds
+        {
+            get => _blockedAutoHijackDeviceIds;
+            set => _blockedAutoHijackDeviceIds = value ?? [];
+        }
+
+        private List<string> _blockedAutoHijackPatterns = [];
+        public List<string> BlockedAutoHijackPatterns
+        {
+            get => _blockedAutoHijackPatterns;
+            set => _blockedAutoHijackPatterns = value ?? [];
+        }
+    }
+
+    public class DeviceMetadata
+    {
+        public string CustomAlias { get; set; } = "";
+        public string CustomIcon { get; set; } = "Speaker";
+        public bool PreventAutoHijack { get; set; } = false;
+    }
+
+    public class HotkeysSettings
+    {
+        public HotkeyBinding OpenFlyout { get; set; } = new(["Win", "Alt"], "V", true);
+        public HotkeyBinding CycleOutputDevices { get; set; } = new(["Ctrl", "Alt"], "Q", true);
+        public HotkeyBinding CycleInputDevices { get; set; } = new(["Ctrl", "Alt"], "W", true);
+        public HotkeyBinding ToggleGlobalMicMute { get; set; } = new(["Alt"], "M", true);
+        /// <summary>Flip between the current and the previously used playback device ("Alt+Tab for audio").</summary>
+        public HotkeyBinding SwapPreviousPlayback { get; set; } = new(["Ctrl", "Alt"], "D", true);
+        /// <summary>Pro: mute every app except the one in front; press again to restore.</summary>
+        public HotkeyBinding FocusMode { get; set; } = new(["Ctrl", "Alt"], "F", true);
+        /// <summary>Pro: type-to-switch command palette.</summary>
+        public HotkeyBinding CommandPalette { get; set; } = new(["Ctrl", "Alt"], "P", true);
+        public PushToTalkSettings PushToTalk { get; set; } = new();
+        public FocusedAppVolumeScrollSettings FocusedAppVolumeScroll { get; set; } = new();
+        public HotkeyBinding FocusedAppMute { get; set; } = new(["Ctrl", "Alt"], "M", true);
+        public HotkeyBinding FocusedAppRouteNextDevice { get; set; } = new(["Ctrl", "Alt"], "S", true);
+        public List<PinnedAppShortcut> PinnedAppShortcuts { get; set; } = [];
+
+        [JsonIgnore]
+        public HotkeyBinding CyclePlaybackDevice
+        {
+            get => CycleOutputDevices;
+            set => CycleOutputDevices = value;
+        }
+
+        [JsonIgnore]
+        public HotkeyBinding CycleCaptureDevice
+        {
+            get => CycleInputDevices;
+            set => CycleInputDevices = value;
+        }
+
+        [JsonIgnore]
+        public HotkeyBinding ToggleMicMute
+        {
+            get => ToggleGlobalMicMute;
+            set => ToggleGlobalMicMute = value;
+        }
+    }
+
+    public record HotkeyBinding(List<string> Modifiers, string Key, bool Enabled)
+    {
+        public override string ToString() => Modifiers != null && Modifiers.Count > 0
+            ? $"{string.Join(" + ", Modifiers)} + {Key}"
+            : Key;
+    }
+
+    public class PushToTalkSettings
+    {
+        public bool Enabled { get; set; } = false;
+        public string TriggerKey { get; set; } = "Capital";
+        public string Mode { get; set; } = "RawInput";
+        public bool SuppressKey { get; set; } = true;
+        public bool PlayChime { get; set; } = true;
+    }
+
+    public class FocusedAppVolumeScrollSettings
+    {
+        public bool Enabled { get; set; } = true;
+        public List<string> Modifiers { get; set; } = ["Alt"];
+        public bool UseMouseWheel { get; set; } = true;
+        public bool SuppressAltMenuBar { get; set; } = true;
+    }
+
+    public class PinnedAppShortcut
+    {
+        public string ProcessName { get; set; } = "";
+        public HotkeyBinding VolumeUp { get; set; } = new(["Ctrl", "Alt"], "Up", true);
+        public HotkeyBinding VolumeDown { get; set; } = new(["Ctrl", "Alt"], "Down", true);
+        public HotkeyBinding ToggleMute { get; set; } = new(["Ctrl", "Alt"], "Right", true);
+    }
+
+    public class AudioProfile
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Icon { get; set; } = "Speaker";
+        public string RenderDeviceId { get; set; } = "";
+        public string CaptureDeviceId { get; set; } = "";
+        public int DefaultOutputVolume { get; set; } = 70;
+        public int DefaultMicVolume { get; set; } = 90;
+        public bool ForceMicUnmute { get; set; } = true;
+        public bool IsPlaybackMuted { get; set; } = false;
+        public Dictionary<string, int> AppVolumeOverrides { get; set; } = [];
+        public Dictionary<string, bool> AppMuteOverrides { get; set; } = [];
+        public Dictionary<string, string> AppRoutingOverrides { get; set; } = [];
+        public HotkeyBinding? Hotkey { get; set; }
+        public bool IsDefault { get; set; } = false;
+
+        // Semantic aliases for Phase 2 API consistency
+        [JsonIgnore]
+        public string PlaybackDeviceId
+        {
+            get => RenderDeviceId;
+            set => RenderDeviceId = value;
+        }
+
+        [JsonIgnore]
+        public int PlaybackVolume
+        {
+            get => DefaultOutputVolume;
+            set => DefaultOutputVolume = value;
+        }
+
+        [JsonIgnore]
+        public int CaptureVolume
+        {
+            get => DefaultMicVolume;
+            set => DefaultMicVolume = value;
+        }
+
+        [JsonIgnore]
+        public bool IsCaptureMuted
+        {
+            get => !ForceMicUnmute;
+            set => ForceMicUnmute = !value;
+        }
+
+        [JsonIgnore]
+        public string DefaultRenderDeviceId
+        {
+            get => RenderDeviceId;
+            set => RenderDeviceId = value;
+        }
+
+        [JsonIgnore]
+        public string DefaultCaptureDeviceId
+        {
+            get => CaptureDeviceId;
+            set => CaptureDeviceId = value;
+        }
+
+        [JsonIgnore]
+        public string Description { get; set; } = "";
+
+        [JsonIgnore]
+        public int MasterRenderVolume
+        {
+            get => DefaultOutputVolume;
+            set => DefaultOutputVolume = value;
+        }
+
+        [JsonIgnore]
+        public int MasterCaptureVolume
+        {
+            get => DefaultMicVolume;
+            set => DefaultMicVolume = value;
+        }
+    }
+
+    public enum AutoSwitchTriggerType
+    {
+        ProcessLaunch = 0,
+        ForegroundFocus = 1,
+        MicActive = 2,
+        /// <summary>Active every day between Triggers.TimeStartHour and Triggers.TimeEndHour (may wrap midnight).</summary>
+        TimeOfDay = 3
+    }
+
+    public class AutoSwitchRule
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public bool Enabled { get; set; } = true;
+        public int Priority { get; set; } = 1;
+        public RuleTriggers Triggers { get; set; } = new();
+        public RuleActions Actions { get; set; } = new();
+        public RuleRevert RevertOnExit { get; set; } = new();
+
+        // Semantic convenience aliases for Phase 2 API consistency
+        [JsonIgnore]
+        public bool IsEnabled
+        {
+            get => Enabled;
+            set => Enabled = value;
+        }
+
+        [JsonIgnore]
+        public string ProcessName
+        {
+            get => Triggers.ProcessNames.FirstOrDefault() ?? string.Empty;
+            set
+            {
+                Triggers.ProcessNames.Clear();
+                if (!string.IsNullOrWhiteSpace(value))
+                    Triggers.ProcessNames.Add(value.Trim());
+            }
+        }
+
+        [JsonIgnore]
+        public AutoSwitchTriggerType TriggerType
+        {
+            get => Triggers.TriggerOnMicActive
+                ? AutoSwitchTriggerType.MicActive
+                : Triggers.UseTimeWindow
+                    ? AutoSwitchTriggerType.TimeOfDay
+                    : AutoSwitchTriggerType.ForegroundFocus;
+            set
+            {
+                Triggers.TriggerOnMicActive = (value == AutoSwitchTriggerType.MicActive);
+                Triggers.UseTimeWindow = (value == AutoSwitchTriggerType.TimeOfDay);
+            }
+        }
+
+        [JsonIgnore]
+        public string TargetProfileId
+        {
+            get => Actions.ApplyProfileId;
+            set => Actions.ApplyProfileId = value;
+        }
+
+        [JsonIgnore]
+        public bool DuckBackgroundApps
+        {
+            get => Actions.DuckOtherApps != null && Actions.DuckOtherApps.Count > 0;
+            set
+            {
+                if (!value && Actions.DuckOtherApps != null) Actions.DuckOtherApps.Clear();
+            }
+        }
+
+        [JsonIgnore]
+        public int DuckingVolumeReductionPercent
+        {
+            get => Actions.DuckOtherApps.FirstOrDefault()?.TargetVolumePercent ?? 20;
+            set
+            {
+                if (Actions.DuckOtherApps.Count > 0)
+                {
+                    var first = Actions.DuckOtherApps[0];
+                    Actions.DuckOtherApps[0] = new AppDuckingSetting(first.ProcessName, value);
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public List<string> TargetProcesses
+        {
+            get => Triggers.ProcessNames;
+            set => Triggers.ProcessNames = value ?? [];
+        }
+
+        [JsonIgnore]
+        public bool EnableCooldown
+        {
+            get => RevertOnExit.Enabled;
+            set => RevertOnExit.Enabled = value;
+        }
+
+        [JsonIgnore]
+        public double CooldownSeconds
+        {
+            get => RevertOnExit.CooldownSeconds;
+            set => RevertOnExit.CooldownSeconds = (int)Math.Round(value);
+        }
+    }
+
+    public class RuleTriggers
+    {
+        public List<string> ProcessNames { get; set; } = [];
+        public bool TriggerOnMicActive { get; set; } = false;
+
+        /// <summary>Time-of-day trigger: active from TimeStartHour (inclusive) to TimeEndHour (exclusive), every day.</summary>
+        public bool UseTimeWindow { get; set; } = false;
+        public int TimeStartHour { get; set; } = 9;
+        public int TimeEndHour { get; set; } = 18;
+
+        /// <summary>True when <paramref name="now"/> falls inside the window. Start == End means all day.</summary>
+        public bool IsInTimeWindow(DateTime now)
+        {
+            int start = Math.Clamp(TimeStartHour, 0, 23);
+            int end = Math.Clamp(TimeEndHour, 0, 23);
+            int hour = now.Hour;
+            if (start == end) return true;
+            return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+        }
+    }
+
+    public class RuleActions
+    {
+        public string ApplyProfileId { get; set; } = "";
+        public List<AppDuckingSetting> DuckOtherApps { get; set; } = [];
+    }
+
+    public record AppDuckingSetting(string ProcessName, int TargetVolumePercent);
+
+    public class RuleRevert
+    {
+        public bool Enabled { get; set; } = true;
+        public int CooldownSeconds { get; set; } = 5;
+        public string FallbackProfileId { get; set; } = "previous";
+    }
+
+    public record AppMemoryEntry(int LastVolumePercent, string PreferredRenderDeviceId);
+}

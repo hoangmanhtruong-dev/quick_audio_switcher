@@ -1,0 +1,310 @@
+<Window x:Class="QuickAudioSwitcher.Views.FlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
+        Title="Quick Audio Switcher"
+        Width="404" MaxHeight="640" SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="True"
+        Deactivated="OnWindowDeactivated">
+
+    <Window.Resources>
+        <!-- Device row: radio + icon + name (+battery) + level + mute. The default device is highlighted
+             with the accent stroke and (for outputs) reveals its volume slider and live level meter. -->
+        <Style x:Key="IconButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="Appearance" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="7"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="DeviceCard" TargetType="Border" BasedOn="{StaticResource QasCard}">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding IsDefaultConsole}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DeviceGlyph" TargetType="ui:SymbolIcon">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Margin" Value="2,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDefaultConsole}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <Setter Property="Filled" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="LevelText" TargetType="TextBlock" BasedOn="{StaticResource QasCaption}">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="8,0,2,0"/>
+            <Setter Property="MinWidth" Value="36"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSilent}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Thin live level meter drawn under a slider -->
+        <Style x:Key="LevelMeter" TargetType="ProgressBar">
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="Height" Value="3"/>
+            <Setter Property="MinHeight" Value="3"/>
+            <Setter Property="Margin" Value="8,0,8,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+
+        <DataTemplate x:Key="BatteryChip">
+            <Border Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                    VerticalAlignment="Center" ToolTip="{loc:Tr Flyout_Battery}"
+                    Visibility="{Binding HasBatteryInfo, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Battery524" FontSize="12" Margin="0,0,3,0" Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
+                    <TextBlock Text="{Binding BatteryText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Outer margin leaves room for the drop shadow -->
+    <Border x:Name="Surface" Margin="12" CornerRadius="{StaticResource Radius.Surface}"
+            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+            BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.28"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="16,12,8,4">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="Headphones24" Filled="True" FontSize="20" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <TextBlock Text="Quick Audio Switcher" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                    <Border Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding IsPro, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="PRO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button Style="{StaticResource IconButton}" Click="OnPinClick" ToolTip="{Binding PinTooltip}" AutomationProperties.Name="{Binding PinTooltip}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding PinSymbol}" FontSize="16"/></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource IconButton}" Click="OnSpatialAudioClick" ToolTip="{Binding SpatialAudioStatusText}" AutomationProperties.Name="{Binding SpatialAudioStatusText}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="SoundWaveCircle24" FontSize="16"/></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource IconButton}" Click="OnCompactModeClick" ToolTip="{Binding CompactModeTooltip}" AutomationProperties.Name="{Binding CompactModeTooltip}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding CompactModeSymbol}" FontSize="16"/></ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource IconButton}" Click="OnSettingsClick" ToolTip="{loc:Tr Common_Settings}" AutomationProperties.Name="{loc:Tr Common_Settings}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="Settings24" FontSize="16"/></ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,0,12,4">
+                <StackPanel>
+                    <!-- Output devices -->
+                    <TextBlock Text="{loc:Tr Flyout_Output}" Style="{StaticResource QasEyebrow}"/>
+                    <ItemsControl x:Name="OutputDevicesList" ItemsSource="{Binding OutputDevices}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource DeviceCard}" MouseLeftButtonUp="OnDeviceCardClicked">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <RadioButton Grid.Column="0" IsChecked="{Binding IsDefaultConsole, Mode=OneWay}" GroupName="OutputGroup"
+                                                         MinWidth="0" Padding="0" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                         Click="OnOutputDeviceSelected" Tag="{Binding Id}"
+                                                         AutomationProperties.Name="{Binding DisplayName}"/>
+                                            <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Symbol}" Style="{StaticResource DeviceGlyph}"/>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="14" TextTrimming="CharacterEllipsis" MaxWidth="200"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                           ToolTip="{Binding DisplayName}"/>
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource BatteryChip}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="3" Text="{Binding MasterVolumePercentText}" Style="{StaticResource LevelText}"/>
+                                            <ui:Button Grid.Column="4" Style="{StaticResource IconButton}" Click="OnDeviceMuteClick" Tag="{Binding Id}"
+                                                       ToolTip="{loc:Tr Flyout_ToggleMute}" AutomationProperties.Name="{loc:Tr Flyout_ToggleMute}">
+                                                <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding MuteSymbol}" FontSize="16"/></ui:Button.Icon>
+                                            </ui:Button>
+                                        </Grid>
+
+                                        <!-- Volume + live level for the active output -->
+                                        <StackPanel Margin="30,4,40,2"
+                                                    Visibility="{Binding IsDefaultConsole, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Slider Minimum="0" Maximum="100" Value="{Binding MasterVolumePercent, Mode=TwoWay}"
+                                                    IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5"
+                                                    ValueChanged="OnMasterSliderValueChanged" Tag="{Binding Id}"
+                                                    AutomationProperties.Name="{Binding DisplayName}"/>
+                                            <ProgressBar Value="{Binding PeakValue, Mode=OneWay}" Style="{StaticResource LevelMeter}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Input devices -->
+                    <TextBlock Text="{loc:Tr Flyout_Input}" Style="{StaticResource QasEyebrow}"/>
+                    <ItemsControl x:Name="InputDevicesList" ItemsSource="{Binding InputDevices}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource DeviceCard}" MouseLeftButtonUp="OnDeviceCardClicked">
+                                    <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <RadioButton Grid.Column="0" IsChecked="{Binding IsDefaultConsole, Mode=OneWay}" GroupName="InputGroup"
+                                                     MinWidth="0" Padding="0" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                     Click="OnInputDeviceSelected" Tag="{Binding Id}"
+                                                     AutomationProperties.Name="{Binding DisplayName}"/>
+                                        <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Symbol}" Style="{StaticResource DeviceGlyph}"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="14" TextTrimming="CharacterEllipsis" MaxWidth="200"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                       ToolTip="{Binding DisplayName}"/>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource BatteryChip}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="3" Text="{Binding MasterVolumePercentText}" Style="{StaticResource LevelText}"/>
+                                        <ui:Button Grid.Column="4" Style="{StaticResource IconButton}" Click="OnDeviceMuteClick" Tag="{Binding Id}"
+                                                   ToolTip="{loc:Tr Flyout_ToggleMute}" AutomationProperties.Name="{loc:Tr Flyout_ToggleMute}">
+                                            <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding MuteSymbol}" FontSize="16"/></ui:Button.Icon>
+                                        </ui:Button>
+                                    </Grid>
+                                    <!-- Live mic level for the active microphone (Windows reports it while an app is recording) -->
+                                    <ProgressBar Margin="38,6,48,0" Value="{Binding PeakValue, Mode=OneWay}" Style="{StaticResource LevelMeter}"
+                                                 Visibility="{Binding IsDefaultConsole, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Per-app mixer (hidden in compact mode) -->
+                    <StackPanel Visibility="{Binding ShowApplicationsSection, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid>
+                            <TextBlock Text="{loc:Tr Flyout_Apps}" Style="{StaticResource QasEyebrow}"/>
+                            <TextBlock x:Name="ActiveAppsCountText" Text="{Binding ActiveAppsCountText}" Style="{StaticResource QasCaption}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,6"/>
+                        </Grid>
+
+                        <TextBlock Text="{loc:Tr Flyout_NoApps}" Style="{StaticResource QasCaption}" Margin="4,0,4,8"
+                                   Visibility="{Binding HasNoSessions, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                        <ItemsControl x:Name="AudioSessionsList" ItemsSource="{Binding Sessions}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource QasCard}">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding DisplayName}"
+                                                       FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="2,0,0,2"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" ToolTip="{Binding DisplayName}"/>
+                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding VolumePercentText}" Style="{StaticResource LevelText}"/>
+
+                                            <ui:Button Grid.Row="1" Grid.Column="0" Style="{StaticResource IconButton}" Click="OnSessionMuteClick"
+                                                       Tag="{Binding GroupKey}" ToolTip="{loc:Tr Flyout_ToggleMute}" AutomationProperties.Name="{loc:Tr Flyout_ToggleMute}">
+                                                <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding MuteSymbol}" FontSize="16"/></ui:Button.Icon>
+                                            </ui:Button>
+                                            <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="2,0,8,0">
+                                                <Slider Minimum="0" Maximum="100" Value="{Binding VolumePercent, Mode=TwoWay}"
+                                                        IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5"
+                                                        ValueChanged="OnSessionSliderValueChanged" Tag="{Binding GroupKey}"
+                                                        AutomationProperties.Name="{Binding DisplayName}"/>
+                                                <ProgressBar Value="{Binding PeakValue, Mode=OneWay}" Style="{StaticResource LevelMeter}"/>
+                                            </StackPanel>
+                                            <ComboBox Grid.Row="1" Grid.Column="2" Width="132" VerticalAlignment="Center"
+                                                      Visibility="{Binding CanRoute, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                      ItemsSource="{Binding AvailablePlaybackDevices}"
+                                                      SelectedItem="{Binding SelectedPlaybackDevice, Mode=TwoWay}"
+                                                      ToolTip="{Binding CurrentRouteTooltip}"
+                                                      AutomationProperties.Name="{loc:Tr Flyout_AppOutputTooltip}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="160"/>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+
+                                            <!-- Routing failure is shown instead of silently snapping back to "Default" -->
+                                            <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="2,4,0,0" FontSize="12" TextWrapping="Wrap"
+                                                       Text="{loc:Tr Flyout_RouteFailed}" ToolTip="{Binding RoutingErrorMessage}"
+                                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                       Visibility="{Binding HasRoutingError, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer: Pro upsell for free users -->
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                    Padding="16,8,12,10" Visibility="{Binding ShowProUpsell, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid>
+                    <TextBlock Text="{loc:Tr Flyout_ProPitch}" Style="{StaticResource QasCaption}" TextWrapping="Wrap" MaxWidth="220" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:Button HorizontalAlignment="Right" Appearance="Primary" Padding="12,5" Click="OnUnlockProClick"
+                               Content="{loc:Tr Flyout_UnlockPro}">
+                        <ui:Button.Icon><ui:SymbolIcon Symbol="Premium24" FontSize="14"/></ui:Button.Icon>
+                    </ui:Button>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

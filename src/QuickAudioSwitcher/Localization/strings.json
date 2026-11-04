@@ -1,0 +1,1530 @@
+{
+ "Common_Settings": {
+  "en": "Settings",
+  "vi": "Cài đặt"
+ },
+ "Common_Speakers": {
+  "en": "Speakers",
+  "vi": "Loa"
+ },
+ "Common_Microphone": {
+  "en": "Microphone",
+  "vi": "Microphone"
+ },
+ "Common_Muted": {
+  "en": "Muted",
+  "vi": "Đã tắt tiếng"
+ },
+ "Common_On": {
+  "en": "On",
+  "vi": "Đang bật"
+ },
+ "Common_Error": {
+  "en": "Error",
+  "vi": "Lỗi"
+ },
+ "Common_SystemDefault": {
+  "en": "System default",
+  "vi": "Mặc định hệ thống"
+ },
+ "Lang_System": {
+  "en": "Same as Windows",
+  "vi": "Theo Windows"
+ },
+ "Lang_English": {
+  "en": "English",
+  "vi": "English"
+ },
+ "Lang_Vietnamese": {
+  "en": "Tiếng Việt",
+  "vi": "Tiếng Việt"
+ },
+ "Tray_Tooltip": {
+  "en": "Quick Audio Switcher (click to open)",
+  "vi": "Quick Audio Switcher (Nhấp để mở bảng điều khiển)"
+ },
+ "Tray_StatusTooltip": {
+  "en": "QAS: {0} ({1})\nMic: {2}",
+  "vi": "QAS: {0} ({1})\nMicro: {2}"
+ },
+ "Tray_Open": {
+  "en": "Open control panel",
+  "vi": "Mở bảng điều khiển"
+ },
+ "Tray_ToggleMic": {
+  "en": "Mute / unmute microphone",
+  "vi": "Tắt/Bật Micro"
+ },
+ "Tray_Profiles": {
+  "en": "Audio profiles",
+  "vi": "Hồ sơ âm thanh (Profiles)"
+ },
+ "Tray_NoProfiles": {
+  "en": "(No profiles yet)",
+  "vi": "(Chưa có hồ sơ nào)"
+ },
+ "Tray_Settings": {
+  "en": "Settings & automation...",
+  "vi": "Cài đặt & Tự động hóa..."
+ },
+ "Tray_Exit": {
+  "en": "Exit Quick Audio Switcher",
+  "vi": "Thoát Quick Audio Switcher"
+ },
+ "Osd_Playback": {
+  "en": "Playback device",
+  "vi": "Loa phát (Playback)"
+ },
+ "Osd_Capture": {
+  "en": "Recording device",
+  "vi": "Micro thu (Capture)"
+ },
+ "Osd_MicMuted": {
+  "en": "MUTED",
+  "vi": "ĐÃ TẮT TIẾNG"
+ },
+ "Osd_MicLive": {
+  "en": "ON",
+  "vi": "ĐANG BẬT"
+ },
+ "Osd_Profile": {
+  "en": "Audio profile",
+  "vi": "Hồ sơ âm thanh (Profile)"
+ },
+ "Osd_Ready": {
+  "en": "Ready · Win + Alt + V opens the control panel",
+  "vi": "Sẵn sàng · Win + Alt + V để mở bảng điều khiển"
+ },
+ "Osd_UpdatesAvailable": {
+  "en": "{0} update(s) available in Microsoft Store",
+  "vi": "Có {0} bản cập nhật mới trên Microsoft Store!"
+ },
+ "Osd_SafeHearing": {
+  "en": "{0} 🌙 (Safe hearing)",
+  "vi": "{0} 🌙 (Bảo vệ thính giác)"
+ },
+ "Osd_UnexpectedError": {
+  "en": "Something went wrong. Details were saved to the log.",
+  "vi": "Đã xảy ra lỗi. Chi tiết đã được ghi vào file log."
+ },
+ "Flyout_ExpandTooltip": {
+  "en": "Switch to full mode (with app mixer)",
+  "vi": "Chuyển sang chế độ Mở rộng (Đầy đủ Mixer)"
+ },
+ "Flyout_CompactTooltip": {
+  "en": "Switch to compact mode (devices only)",
+  "vi": "Chuyển sang chế độ Siêu gọn (Chỉ gồm Loa/Mic)"
+ },
+ "Flyout_SpatialOn": {
+  "en": "Spatial [ON]",
+  "vi": "Sonic [BẬT]"
+ },
+ "Flyout_SpatialOff": {
+  "en": "Spatial [OFF]",
+  "vi": "Spatial [TẮT]"
+ },
+ "Flyout_UnpinTooltip": {
+  "en": "Unpin (closes when it loses focus)",
+  "vi": "Bỏ ghim (Cửa sổ tự đóng khi mất tiêu điểm)"
+ },
+ "Flyout_PinTooltip": {
+  "en": "Pin on top",
+  "vi": "Ghim cửa sổ luôn nổi trên cùng (Topmost)"
+ },
+ "Routing_DefaultShort": {
+  "en": "(Default)",
+  "vi": "(Mặc định)"
+ },
+ "Routing_DefaultOption": {
+  "en": "Default",
+  "vi": "Mặc định"
+ },
+ "Routing_RoutedTo": {
+  "en": "Output: {0}",
+  "vi": "Định tuyến: {0}"
+ },
+ "Routing_SystemDefault": {
+  "en": "Output: system default",
+  "vi": "Định tuyến: Mặc định hệ thống (System Default)"
+ },
+ "MicPill_DisableClickThrough": {
+  "en": "Disable click-through (allow dragging)",
+  "vi": "Tắt chế độ Click-Through (Mở khóa kéo thả)"
+ },
+ "MicPill_EnableClickThrough": {
+  "en": "Enable click-through (game mode)",
+  "vi": "Bật chế độ Click-Through (Game Mode)"
+ },
+ "MicPill_ResetPosition": {
+  "en": "Reset position (top right)",
+  "vi": "Đặt lại vị trí (Góc trên phải)"
+ },
+ "MicPill_Hide": {
+  "en": "Hide this widget",
+  "vi": "Ẩn Widget này"
+ },
+ "MicPill_OpenSettings": {
+  "en": "Open audio settings...",
+  "vi": "Mở Cài đặt âm thanh..."
+ },
+ "MicPill_ClickThroughActive": {
+  "en": "Click-through is on (game mode)",
+  "vi": "Chế độ click-through đang bật (Game Mode)"
+ },
+ "Pro_Title": {
+  "en": "QAS Pro",
+  "vi": "QAS Pro"
+ },
+ "Pro_PurchaseSuccess": {
+  "en": "Thank you! Quick Audio Switcher Pro is now unlocked.",
+  "vi": "Chúc mừng bạn đã nâng cấp Quick Audio Switcher Pro thành công!"
+ },
+ "Pro_RestoreSuccess": {
+  "en": "Your Quick Audio Switcher Pro license has been restored.",
+  "vi": "Đã khôi phục thành công bản quyền Quick Audio Switcher Pro!"
+ },
+ "Pro_RestoreNotFound": {
+  "en": "No Pro purchase was found for this Microsoft account.",
+  "vi": "Không tìm thấy giấy phép Pro đã mua trên tài khoản Microsoft Store này."
+ },
+ "Pro_RestoreTitle": {
+  "en": "Restore purchase",
+  "vi": "Khôi phục bản quyền"
+ },
+ "Pro_PurchaseFailed": {
+  "en": "The purchase could not be completed: {0}",
+  "vi": "Giao dịch không thành công: {0}"
+ },
+ "Pro_PurchaseFailedTitle": {
+  "en": "Purchase failed",
+  "vi": "Lỗi thanh toán"
+ },
+ "Pro_StoreUnavailable": {
+  "en": "Microsoft Store is not available in this build.",
+  "vi": "Microsoft Store không khả dụng ở bản này."
+ },
+ "Pro_UpgradeTitle": {
+  "en": "Upgrade successful",
+  "vi": "Nâng cấp thành công"
+ },
+ "Trial_Active": {
+  "en": "Pro trial active · {0} days left",
+  "vi": "Đang dùng thử Pro · còn {0} ngày"
+ },
+ "Trial_Expired": {
+  "en": "Your 7-day trial has ended",
+  "vi": "Đã hết 7 ngày dùng thử"
+ },
+ "Trial_StartedMessage": {
+  "en": "Your 7-day free trial of all Pro features has started.",
+  "vi": "Chúc mừng! Bạn đã kích hoạt thành công 7 ngày dùng thử miễn phí toàn bộ tính năng Pro của Quick Audio Switcher."
+ },
+ "Trial_StartedTitle": {
+  "en": "Trial started",
+  "vi": "Kích hoạt dùng thử thành công"
+ },
+ "App_StartupError": {
+  "en": "Quick Audio Switcher could not start: {0}",
+  "vi": "Lỗi khởi tạo Quick Audio Switcher: {0}"
+ },
+ "App_OpenSettingsError": {
+  "en": "Could not open Settings:\n{0}\n\nDetails are in the log file:\n%LOCALAPPDATA%\\QuickAudioSwitcher\\logs\\diagnostic.log",
+  "vi": "Không thể mở Cài đặt:\n{0}\n\nChi tiết xem tại file log:\n%LOCALAPPDATA%\\QuickAudioSwitcher\\logs\\diagnostic.log"
+ },
+ "App_ConsoleRunning": {
+  "en": " Quick Audio Switcher (QAS) is running in the background",
+  "vi": " Quick Audio Switcher (QAS) — Đang chạy ngầm"
+ },
+ "App_ConsoleFlyout": {
+  "en": " • Win + Alt + V      : Open the control panel",
+  "vi": " • Bấm Win + Alt + V : Mở bảng điều khiển Flyout"
+ },
+ "App_ConsoleScroll": {
+  "en": " • Hold Alt + scroll : Change the volume of the app under the cursor",
+  "vi": " • Giữ Alt + Lăn chuột: Chỉnh âm lượng app đang active"
+ },
+ "App_ConsoleMic": {
+  "en": " • Alt + M            : Mute / unmute microphone",
+  "vi": " • Bấm Alt + M       : Tắt / Bật nhanh Micro"
+ },
+ "App_ConsolePlayback": {
+  "en": " • Ctrl + Alt + Q     : Next playback device",
+  "vi": " • Bấm Ctrl + Alt + Q: Đổi Loa phát (Playback)"
+ },
+ "App_ConsoleCapture": {
+  "en": " • Ctrl + Alt + W     : Next microphone",
+  "vi": " • Bấm Ctrl + Alt + W: Đổi Mic thu (Capture)"
+ },
+ "App_ConsoleTray": {
+  "en": " • The icon is in the taskbar notification area (click ^ if hidden)",
+  "vi": " • Icon nằm tại Khay hệ thống Taskbar (bấm ^ nếu bị ẩn)"
+ },
+ "App_ConsoleAlreadyRunning": {
+  "en": "\n[Quick Audio Switcher] Already running. Opening the control panel...",
+  "vi": "\n[Quick Audio Switcher] Ứng dụng đã đang chạy! Đang gửi tín hiệu mở giao diện Flyout..."
+ },
+ "Profile_DefaultGaming": {
+  "en": "🎮 Gaming & Streaming",
+  "vi": "🎮 Gaming & Streaming"
+ },
+ "Profile_DefaultMedia": {
+  "en": "🎬 Movies & Entertainment",
+  "vi": "🎬 Phim ảnh & Giải trí"
+ },
+ "Core_SystemSounds": {
+  "en": "System sounds",
+  "vi": "Âm thanh hệ thống"
+ },
+ "Hotkey_NeedsModifier": {
+  "en": "Letter and number keys need at least one modifier (Ctrl, Alt or Win).",
+  "vi": "Phím ký tự/số cần có ít nhất một phím bổ trợ (Ctrl, Alt, hoặc Win)."
+ },
+ "Hotkey_ShiftOnly": {
+  "en": "Shift alone cannot be used as the modifier for a regular key.",
+  "vi": "Phím Shift đơn lẻ không thể dùng làm phím bổ trợ cho ký tự thông thường."
+ },
+ "Hotkey_ConflictReserved": {
+  "en": "Hotkey '{0}' conflicts with a Windows reserved shortcut.",
+  "vi": "Phím tắt '{0}' trùng với phím tắt dành riêng của Windows."
+ },
+ "Hotkey_ConflictExisting": {
+  "en": "Hotkey '{0}' conflicts with an existing assignment.",
+  "vi": "Phím tắt '{0}' đã được gán cho chức năng khác."
+ },
+ "Hotkey_NotAssigned": {
+  "en": "Not set",
+  "vi": "Chưa gán"
+ },
+ "Hotkey_RecordingPrompt": {
+  "en": "Press a key combination (Esc to cancel)...",
+  "vi": "Bấm tổ hợp phím (Esc để hủy)..."
+ },
+ "SettingsVm_StartupOn": {
+  "en": "Start with Windows: on",
+  "vi": "Đã bật tự khởi động cùng Windows"
+ },
+ "SettingsVm_StartupOff": {
+  "en": "Start with Windows: off",
+  "vi": "Đã tắt tự khởi động cùng Windows"
+ },
+ "SettingsVm_MinimizedOn": {
+  "en": "Will start minimized to the notification area",
+  "vi": "Đã bật: Thu nhỏ vào khay hệ thống khi khởi chạy"
+ },
+ "SettingsVm_MinimizedOff": {
+  "en": "Will open the control panel at startup",
+  "vi": "Đã tắt: Tự động bung Flyout khi ứng dụng khởi chạy"
+ },
+ "SettingsVm_ThemeLight": {
+  "en": "Light",
+  "vi": "Giao diện Sáng (Light)"
+ },
+ "SettingsVm_ThemeDark": {
+  "en": "Dark",
+  "vi": "Giao diện Tối (Dark)"
+ },
+ "SettingsVm_ThemeSystem": {
+  "en": "Same as Windows",
+  "vi": "Theo hệ thống Windows"
+ },
+ "SettingsVm_ThemeApplied": {
+  "en": "Theme: {0}",
+  "vi": "Đã áp dụng xem trước chủ đề: {0}"
+ },
+ "SettingsVm_LanguageApplied": {
+  "en": "Language: {0}",
+  "vi": "Đã chọn ngôn ngữ: {0}"
+ },
+ "SettingsVm_OsdTopLeft": {
+  "en": "Top left",
+  "vi": "Góc trên bên trái"
+ },
+ "SettingsVm_OsdTopRight": {
+  "en": "Top right",
+  "vi": "Góc trên bên phải"
+ },
+ "SettingsVm_OsdBottomCenter": {
+  "en": "Bottom center",
+  "vi": "Góc dưới ở giữa"
+ },
+ "SettingsVm_OsdBottomRight": {
+  "en": "Bottom right",
+  "vi": "Góc dưới bên phải"
+ },
+ "SettingsVm_OsdTopCenter": {
+  "en": "Top center (default)",
+  "vi": "Góc trên ở giữa (Mặc định)"
+ },
+ "SettingsVm_OsdPositionApplied": {
+  "en": "On-screen display position: {0}",
+  "vi": "Đã đặt vị trí thanh OSD: {0}"
+ },
+ "SettingsVm_OsdOn": {
+  "en": "On-screen display: on",
+  "vi": "Đã bật thanh OSD nổi"
+ },
+ "SettingsVm_OsdOff": {
+  "en": "On-screen display: off",
+  "vi": "Đã tắt thanh OSD nổi"
+ },
+ "SettingsVm_UpdatesOn": {
+  "en": "Will check for updates at startup",
+  "vi": "Đã bật: Tự động kiểm tra bản cập nhật khi khởi chạy"
+ },
+ "SettingsVm_UpdatesOff": {
+  "en": "Automatic update check: off",
+  "vi": "Đã tắt tự động kiểm tra bản cập nhật"
+ },
+ "SettingsVm_NightHours": {
+  "en": "From {0:D2}:00 to {1:D2}:00",
+  "vi": "Từ {0:D2}:00 đến {1:D2}:00"
+ },
+ "SettingsVm_ProfileDescriptionDefault": {
+  "en": "Audio configuration",
+  "vi": "Cấu hình âm thanh"
+ },
+ "SettingsVm_Priority": {
+  "en": "Priority #{0}",
+  "vi": "Ưu tiên #{0}"
+ },
+ "SettingsVm_ErrProfileName": {
+  "en": "Profile name cannot be empty.",
+  "vi": "Tên Profile không được để trống."
+ },
+ "SettingsVm_ErrPlayback": {
+  "en": "Please choose a playback device.",
+  "vi": "Vui lòng chọn thiết bị phát (Playback)."
+ },
+ "SettingsVm_ErrRuleName": {
+  "en": "Rule name cannot be empty.",
+  "vi": "Tên quy tắc không được để trống."
+ },
+ "SettingsVm_ErrRuleProfile": {
+  "en": "Please choose the profile to apply.",
+  "vi": "Vui lòng chọn Profile mục tiêu."
+ },
+ "SettingsVm_ErrRuleProcess": {
+  "en": "Enter at least one process name (e.g. cs2.exe).",
+  "vi": "Vui lòng nhập ít nhất một tên tiến trình (vd: cs2.exe)."
+ },
+ "SettingsVm_TriggerFocus": {
+  "en": "Active window: {0}",
+  "vi": "Cửa sổ active: {0}"
+ },
+ "SettingsVm_TriggerLaunch": {
+  "en": "Process starts: {0}",
+  "vi": "Khởi chạy tiến trình: {0}"
+ },
+ "SettingsVm_TriggerMic": {
+  "en": "When the microphone starts recording",
+  "vi": "Khi Microphone bắt đầu thu âm"
+ },
+ "SettingsVm_TriggerAuto": {
+  "en": "Automatic",
+  "vi": "Kích hoạt tự động"
+ },
+ "SettingsVm_NewProfileName": {
+  "en": "Audio profile #{0}",
+  "vi": "Hồ sơ Âm thanh #{0}"
+ },
+ "SettingsVm_CopySuffix": {
+  "en": "{0} (copy)",
+  "vi": "{0} (Bản sao)"
+ },
+ "SettingsVm_ProfileCloned": {
+  "en": "Created copy '{0}'",
+  "vi": "Đã tạo bản sao '{0}'!"
+ },
+ "SettingsVm_CannotDeleteLastProfile": {
+  "en": "You can't delete the only remaining profile.",
+  "vi": "Không thể xóa Profile duy nhất còn lại!"
+ },
+ "SettingsVm_ProfileDeleted": {
+  "en": "Profile deleted.",
+  "vi": "Đã xóa Profile."
+ },
+ "SettingsVm_ProfileActivated": {
+  "en": "✓ Profile activated in {0} ms",
+  "vi": "✓ Kích hoạt Profile thành công trong {0} ms!"
+ },
+ "SettingsVm_ProfileActivateFailed": {
+  "en": "Could not activate the profile.",
+  "vi": "Kích hoạt Profile thất bại."
+ },
+ "SettingsVm_ProfileCreated": {
+  "en": "Profile created.",
+  "vi": "Đã tạo Profile mới!"
+ },
+ "SettingsVm_ProfileUpdated": {
+  "en": "Profile updated.",
+  "vi": "Đã cập nhật Profile!"
+ },
+ "SettingsVm_NeedProfileForRule": {
+  "en": "Create a profile before creating a rule.",
+  "vi": "Cần tạo ít nhất một Profile trước khi tạo Quy tắc!"
+ },
+ "SettingsVm_NewRuleName": {
+  "en": "Rule #{0}",
+  "vi": "Quy tắc #{0}"
+ },
+ "SettingsVm_RuleDeleted": {
+  "en": "Rule deleted.",
+  "vi": "Đã xóa quy tắc."
+ },
+ "SettingsVm_RuleCreated": {
+  "en": "Rule created.",
+  "vi": "Đã tạo quy tắc mới!"
+ },
+ "SettingsVm_RuleUpdated": {
+  "en": "Rule updated.",
+  "vi": "Đã cập nhật quy tắc!"
+ },
+ "SettingsVm_LicenseTrial": {
+  "en": "Pro trial ({0} days left)",
+  "vi": "Bản Pro (Dùng thử - Còn {0} ngày)"
+ },
+ "SettingsVm_LicensePro": {
+  "en": "QAS Pro (lifetime)",
+  "vi": "Bản QAS Pro (Trọn đời)"
+ },
+ "SettingsVm_LicenseFree": {
+  "en": "Free edition",
+  "vi": "Bản Tiêu chuẩn (Miễn phí)"
+ },
+ "SettingsVm_RestoreOk": {
+  "en": "QAS Pro license restored.",
+  "vi": "Đã khôi phục thành công bản quyền QAS Pro!"
+ },
+ "SettingsVm_RestoreNone": {
+  "en": "No Pro purchase found on this account.",
+  "vi": "Không tìm thấy giao dịch Pro nào trên tài khoản này."
+ },
+ "SettingsVm_Saved": {
+  "en": "All settings saved and applied ✓",
+  "vi": "Đã lưu và áp dụng toàn bộ cài đặt thành công! ✓"
+ },
+ "SettingsVm_SaveError": {
+  "en": "Could not save settings: {0}",
+  "vi": "Lỗi lưu cấu hình: {0}"
+ },
+ "SettingsVm_Discarded": {
+  "en": "Unsaved changes discarded.",
+  "vi": "Đã hủy các thay đổi chưa lưu."
+ },
+ "SettingsVm_ResetConfirm": {
+  "en": "Reset all settings to their defaults?\nYour hotkeys and audio profiles will be reset. Your Pro license is kept.",
+  "vi": "Bạn có chắc chắn muốn khôi phục toàn bộ cài đặt về trạng thái mặc định ban đầu không?\nCác cấu hình phím tắt và hồ sơ âm thanh tùy chỉnh sẽ được thiết lập lại. Bản quyền Pro được giữ nguyên."
+ },
+ "SettingsVm_ResetTitle": {
+  "en": "Reset settings",
+  "vi": "Khôi phục cài đặt gốc"
+ },
+ "SettingsVm_ResetDone": {
+  "en": "All settings were reset to defaults ✓",
+  "vi": "Đã khôi phục toàn bộ cài đặt về mặc định thành công! ✓"
+ },
+ "SettingsWin_UnsavedPrompt": {
+  "en": "You have unsaved changes.\nSave them before closing?",
+  "vi": "Bạn có những thay đổi cài đặt chưa được lưu.\nBạn có muốn lưu các thay đổi này trước khi đóng không?"
+ },
+ "SettingsWin_UnsavedTitle": {
+  "en": "Close Settings",
+  "vi": "Xác nhận đóng Cài đặt"
+ },
+ "Settings_001": {
+  "en": "Settings & automation",
+  "vi": "Cài đặt & tự động hóa"
+ },
+ "Settings_002": {
+  "en": "• Auto-switch speakers per app",
+  "vi": "• Tự động chuyển loa theo ứng dụng"
+ },
+ "Settings_003": {
+  "en": "• Hijack guard & smart ducking",
+  "vi": "• Chống cướp âm lượng & Smart Ducking"
+ },
+ "Settings_004": {
+  "en": "Unlock Pro",
+  "vi": "Mở khóa Pro"
+ },
+ "Settings_005": {
+  "en": "General",
+  "vi": "Cài đặt chung"
+ },
+ "Settings_006": {
+  "en": "Hotkeys",
+  "vi": "Phím tắt"
+ },
+ "Settings_007": {
+  "en": "Devices",
+  "vi": "Thiết bị"
+ },
+ "Settings_008": {
+  "en": "Profiles & rules",
+  "vi": "Hồ sơ & quy tắc"
+ },
+ "Settings_009": {
+  "en": "General",
+  "vi": "Cài đặt chung"
+ },
+ "Settings_010": {
+  "en": "Startup, appearance and the on-screen display.",
+  "vi": "Tùy chỉnh khởi động hệ thống, giao diện chủ đề và hiển thị thanh OSD nổi."
+ },
+ "Settings_011": {
+  "en": "Startup",
+  "vi": "Khởi động"
+ },
+ "Settings_012": {
+  "en": "Start with Windows",
+  "vi": "Khởi động ngầm cùng Windows"
+ },
+ "Settings_013": {
+  "en": "Launch automatically when you sign in to Windows.",
+  "vi": "Tự động khởi chạy ứng dụng khi đăng nhập vào hệ thống Windows."
+ },
+ "Settings_014": {
+  "en": "Start minimized to the notification area",
+  "vi": "Khởi động thu nhỏ vào khay hệ thống"
+ },
+ "Settings_015": {
+  "en": "Stay in the notification area at launch; turn off to open the control panel right away.",
+  "vi": "Mặc định ẩn xuống khay Taskbar; tắt nếu bạn muốn tự động bung Flyout ngay khi mở app."
+ },
+ "Settings_016": {
+  "en": "Check for updates automatically",
+  "vi": "Tự động kiểm tra bản cập nhật mới"
+ },
+ "Settings_017": {
+  "en": "Check Microsoft Store for a newer version in the background after startup.",
+  "vi": "Tự động truy vấn phiên bản mới từ Microsoft Store trong nền sau khi khởi động."
+ },
+ "Settings_018": {
+  "en": "Appearance & language",
+  "vi": "Giao diện & ngôn ngữ"
+ },
+ "Settings_019": {
+  "en": "Theme",
+  "vi": "Chủ đề"
+ },
+ "Settings_020": {
+  "en": "Preview instantly: dark, light or same as Windows.",
+  "vi": "Xem trước giao diện ngay tức thì khi chọn: Tối, Sáng hoặc Đồng bộ theo Windows."
+ },
+ "Settings_021": {
+  "en": "Same as Windows",
+  "vi": "Theo hệ thống"
+ },
+ "Settings_022": {
+  "en": "Dark",
+  "vi": "Giao diện Tối"
+ },
+ "Settings_023": {
+  "en": "Light",
+  "vi": "Giao diện Sáng"
+ },
+ "Settings_024": {
+  "en": "Language",
+  "vi": "Ngôn ngữ"
+ },
+ "Settings_025": {
+  "en": "Language used throughout the app. Changes apply immediately.",
+  "vi": "Ngôn ngữ hiển thị trong toàn bộ ứng dụng. Áp dụng ngay lập tức."
+ },
+ "Settings_026": {
+  "en": "Tiếng Việt",
+  "vi": "Tiếng Việt"
+ },
+ "Settings_027": {
+  "en": "On-screen display",
+  "vi": "Thanh thông báo nổi (OSD)"
+ },
+ "Settings_028": {
+  "en": "Show the on-screen display when volume or device changes",
+  "vi": "Bật thanh OSD nổi khi đổi âm lượng hoặc nguồn phát"
+ },
+ "Settings_029": {
+  "en": "A small overlay that shows volume and microphone changes instantly.",
+  "vi": "Hiển thị thanh nổi mượt mà trên màn hình để theo dõi âm lượng và micro tức thì."
+ },
+ "Settings_030": {
+  "en": "Position",
+  "vi": "Vị trí hiển thị"
+ },
+ "Settings_031": {
+  "en": "Where the overlay appears on your screen.",
+  "vi": "Lựa chọn vị trí xuất hiện thanh thông báo trên màn hình máy tính."
+ },
+ "Settings_032": {
+  "en": "Top center (default)",
+  "vi": "Góc trên ở giữa (Mặc định)"
+ },
+ "Settings_033": {
+  "en": "Top left",
+  "vi": "Góc trên bên trái"
+ },
+ "Settings_034": {
+  "en": "Top right",
+  "vi": "Góc trên bên phải"
+ },
+ "Settings_035": {
+  "en": "Bottom center",
+  "vi": "Góc dưới ở giữa"
+ },
+ "Settings_036": {
+  "en": "Bottom right",
+  "vi": "Góc dưới bên phải"
+ },
+ "Settings_037": {
+  "en": "On-screen display duration",
+  "vi": "Thời gian hiển thị thanh OSD"
+ },
+ "Settings_038": {
+  "en": "How long the overlay stays visible before fading out.",
+  "vi": "Thời lượng thông báo nổi trên màn hình trước khi tự động mờ dần."
+ },
+ "Settings_039": {
+  "en": "Volume control (Alt + scroll)",
+  "vi": "Điều chỉnh âm lượng (Alt + lăn chuột)"
+ },
+ "Settings_040": {
+  "en": "Volume step per scroll notch",
+  "vi": "Bước nhảy âm lượng mỗi khấc con lăn"
+ },
+ "Settings_041": {
+  "en": "How much the volume changes when you hold Alt and scroll over an app window.",
+  "vi": "Mức thay đổi âm lượng khi giữ phím Alt và lăn chuột trên cửa sổ ứng dụng."
+ },
+ "Settings_042": {
+  "en": "Don't open the app's menu bar when Alt is released",
+  "vi": "Chặn kích hoạt thanh Menu khi nhả phím Alt"
+ },
+ "Settings_043": {
+  "en": "Stops Windows from activating the window's menu bar after you hold Alt and scroll to change volume.",
+  "vi": "Ngăn Windows kích hoạt Menu Bar của cửa sổ đang dùng khi bạn giữ Alt và lăn chuột chỉnh âm lượng."
+ },
+ "Settings_044": {
+  "en": "Show the volume % on the taskbar icon",
+  "vi": "Hiển thị số % âm lượng trực tiếp trên icon Taskbar"
+ },
+ "Settings_045": {
+  "en": "Draws the volume level directly on the notification area icon.",
+  "vi": "Vẽ số mức âm lượng và vạch mức trực tiếp trên biểu tượng khay hệ thống."
+ },
+ "Settings_046": {
+  "en": "Show a red dot when the microphone is muted",
+  "vi": "Hiện chấm đỏ cảnh báo khi Micro bị tắt tiếng"
+ },
+ "Settings_047": {
+  "en": "Adds a red dot to the taskbar icon as a reminder that your mic is muted.",
+  "vi": "Hiển thị chấm đỏ nổi bật trên icon Taskbar để nhắc bạn Micro đang bị khóa âm."
+ },
+ "Settings_048": {
+  "en": "Audio glow effect",
+  "vi": "Hiệu ứng phát sáng sóng âm (Audio Glow)"
+ },
+ "Settings_049": {
+  "en": "An animated glow in the control panel that follows the actual sound level.",
+  "vi": "Hiển thị ánh sáng hào quang chuyển động theo cường độ âm thanh thực tế trên Flyout."
+ },
+ "Settings_050": {
+  "en": "Pause effects in battery saver",
+  "vi": "Tự động tạm dừng hiệu ứng khi bật Tiết kiệm pin"
+ },
+ "Settings_051": {
+  "en": "Reduces animations when Windows switches to battery saver.",
+  "vi": "Tự động giảm đồ họa khi máy tính chuyển sang chế độ Battery Saver để tiết kiệm pin tối đa."
+ },
+ "Settings_052": {
+  "en": "Night mode & hearing protection",
+  "vi": "Chế độ ban đêm & bảo vệ thính giác"
+ },
+ "Settings_053": {
+  "en": "Turn on Night Mode automatically at night",
+  "vi": "Tự động kích hoạt Night Mode vào ban đêm"
+ },
+ "Settings_054": {
+  "en": "Caps the maximum volume late at night to protect your hearing and avoid disturbing others.",
+  "vi": "Giới hạn âm lượng tối đa vào khung giờ đêm muộn để bảo vệ thính giác và tránh làm phiền người xung quanh."
+ },
+ "Settings_055": {
+  "en": "Maximum volume at night",
+  "vi": "Mức âm lượng tối đa cho phép ban đêm"
+ },
+ "Settings_056": {
+  "en": "Volume can't go above this level while Night Mode is active.",
+  "vi": "Âm lượng sẽ không thể vượt quá ngưỡng này khi Night Mode đang kích hoạt."
+ },
+ "Settings_057": {
+  "en": "Night Mode hours",
+  "vi": "Khung giờ hiệu lực Night Mode"
+ },
+ "Settings_058": {
+  "en": "The time range in which the volume cap is active.",
+  "vi": "Khoảng thời gian trong ngày chế độ giới hạn âm lượng tự động kích hoạt."
+ },
+ "Settings_059": {
+  "en": "From ",
+  "vi": "Từ "
+ },
+ "Settings_060": {
+  "en": "to ",
+  "vi": "đến "
+ },
+ "Settings_061": {
+  "en": "Advanced",
+  "vi": "Nâng cao"
+ },
+ "Settings_062": {
+  "en": "Compact control panel",
+  "vi": "Chế độ bảng điều khiển thu gọn (Compact Mode)"
+ },
+ "Settings_063": {
+  "en": "Shows a narrow (~160 px) control panel to save screen space.",
+  "vi": "Hiển thị Flyout ở chiều rộng mini (~160px) tiết kiệm không gian màn hình."
+ },
+ "Settings_064": {
+  "en": "Spatial audio quick toggle",
+  "vi": "Nút bật/tắt nhanh Âm thanh Vòm (Spatial Audio)"
+ },
+ "Settings_065": {
+  "en": "Adds a Windows Sonic / Dolby Atmos toggle to the control panel.",
+  "vi": "Hiển thị nút chuyển nhanh Windows Sonic / Dolby Atmos trực tiếp trên Flyout."
+ },
+ "Settings_066": {
+  "en": "Reset settings",
+  "vi": "Khôi phục cài đặt gốc"
+ },
+ "Settings_067": {
+  "en": "Reset all hotkeys, appearance and audio settings to their defaults.",
+  "vi": "Đặt lại toàn bộ phím tắt, giao diện và cấu hình âm thanh về trạng thái mặc định ban đầu."
+ },
+ "Settings_068": {
+  "en": "Reset to defaults",
+  "vi": "Khôi phục mặc định"
+ },
+ "Settings_069": {
+  "en": "Support Quick Audio Switcher",
+  "vi": "Ủng hộ Quick Audio Switcher"
+ },
+ "Settings_070": {
+  "en": "Your rating and review on Microsoft Store help other people find the app.",
+  "vi": "Đánh giá và nhận xét của bạn trên Microsoft Store giúp nhiều người biết đến ứng dụng hơn."
+ },
+ "Settings_071": {
+  "en": "Rate the app",
+  "vi": "Đánh giá ứng dụng"
+ },
+ "Settings_072": {
+  "en": "Hotkeys",
+  "vi": "Phím tắt"
+ },
+ "Settings_073": {
+  "en": "Record global shortcuts. Conflicts are detected automatically.",
+  "vi": "Gán và ghi nhận các tổ hợp phím tắt nhanh với tính năng phát hiện xung đột tự động."
+ },
+ "Settings_074": {
+  "en": "Open the control panel",
+  "vi": "Mở bảng điều khiển"
+ },
+ "Settings_075": {
+  "en": "Quick view of speakers, microphones and apps playing audio",
+  "vi": "Xem nhanh danh sách loa/mic và ứng dụng phát âm thanh"
+ },
+ "Settings_076": {
+  "en": "Next playback device",
+  "vi": "Chuyển đổi Loa phát (Playback)"
+ },
+ "Settings_077": {
+  "en": "Cycles through your connected speakers and headphones",
+  "vi": "Chuyển vòng tròn giữa các Loa ngoài và Tai nghe đang kết nối"
+ },
+ "Settings_078": {
+  "en": "Next microphone",
+  "vi": "Chuyển đổi Microphone (Capture)"
+ },
+ "Settings_079": {
+  "en": "Cycles through your microphones",
+  "vi": "Chuyển vòng tròn giữa các Microphone thu âm"
+ },
+ "Settings_080": {
+  "en": "Mute / unmute microphone",
+  "vi": "Tắt / Bật Microphone toàn cục"
+ },
+ "Settings_081": {
+  "en": "Mutes the default microphone system-wide, instantly",
+  "vi": "Khóa Mic ở cấp độ phần cứng driver ngay lập tức"
+ },
+ "Settings_082": {
+  "en": "Volume of the app under the cursor",
+  "vi": "Điều chỉnh âm lượng ứng dụng đang active"
+ },
+ "Settings_083": {
+  "en": "Hold Alt and scroll over any window to change that app's volume",
+  "vi": "Giữ phím Alt và lăn chuột trên cửa sổ bất kỳ để chỉnh âm lượng riêng app đó"
+ },
+ "Settings_084": {
+  "en": "Alt + Scroll",
+  "vi": "Alt + Lăn chuột"
+ },
+ "Settings_085": {
+  "en": "Open the control panel with the mouse",
+  "vi": "Mở nhanh Flyout từ chuột"
+ },
+ "Settings_086": {
+  "en": "Middle-click the headset icon in the notification area",
+  "vi": "Bấm chuột giữa (Middle Click) vào icon tai nghe ở Khay hệ thống"
+ },
+ "Settings_087": {
+  "en": "Middle-click icon",
+  "vi": "Chuột giữa vào Icon"
+ },
+ "Settings_088": {
+  "en": "Profile hotkeys",
+  "vi": "Phím tắt cho từng hồ sơ"
+ },
+ "Settings_089": {
+  "en": "Activate this audio profile instantly",
+  "vi": "Kích hoạt tức thì profile âm thanh này"
+ },
+ "Settings_090": {
+  "en": "Devices & hijack guard",
+  "vi": "Thiết bị & chống cướp"
+ },
+ "Settings_091": {
+  "en": "Rename and hide devices, and stop controllers from taking over your speakers.",
+  "vi": "Đặt tên gợi nhớ, biểu tượng minh họa, ẩn cổng không dùng và chống cướp Loa khi cắm tay cầm."
+ },
+ "Settings_092": {
+  "en": "Hijack guard",
+  "vi": "Chống cướp thiết bị"
+ },
+ "Settings_093": {
+  "en": "Stop PS5 DualSense / Xbox controllers and other USB devices from becoming the default speaker",
+  "vi": "Chặn tay cầm PS5 DualSense / Xbox Controller / Thiết bị USB tự cướp Loa mặc định"
+ },
+ "Settings_094": {
+  "en": "When you plug in a controller to charge it, Windows won't switch your audio to it.",
+  "vi": "Khi cắm tay cầm chơi game qua cổng USB để sạc, Windows sẽ không tự động nhảy loa ngoài sang loa tay cầm."
+ },
+ "Settings_095": {
+  "en": "Keep Bluetooth headphones in stereo (A2DP) instead of hands-free mode",
+  "vi": "Ngăn tai nghe Bluetooth bị ép về chế độ Hands-Free thoại (giữ chất lượng âm thanh Stereo A2DP)"
+ },
+ "Settings_096": {
+  "en": "Keeps your separate microphone preferred so Windows doesn't switch to the Bluetooth mic and lower audio quality.",
+  "vi": "Tự động giữ Microphone rời được ưu tiên, tránh để Windows chuyển sang Bluetooth Mic làm tụt băng thông âm thanh."
+ },
+ "Settings_097": {
+  "en": "Show hidden devices",
+  "vi": "Hiển thị danh sách thiết bị đã bị ẩn"
+ },
+ "Settings_098": {
+  "en": "Playback devices",
+  "vi": "Thiết bị phát"
+ },
+ "Settings_099": {
+  "en": "Enter a friendly name for this device",
+  "vi": "Nhập biệt danh gợi nhớ cho thiết bị"
+ },
+ "Settings_100": {
+  "en": "🎮 Game controller (hijack guard on)",
+  "vi": "🎮 Tay cầm chơi game (Tự động chống cướp loa)"
+ },
+ "Settings_101": {
+  "en": "Hide device",
+  "vi": "Ẩn thiết bị"
+ },
+ "Settings_102": {
+  "en": "Hijack guard",
+  "vi": "Chống cướp"
+ },
+ "Settings_103": {
+  "en": "Recording devices",
+  "vi": "Thiết bị thu âm"
+ },
+ "Settings_104": {
+  "en": "Profiles & automatic rules",
+  "vi": "Hồ sơ & quy tắc tự động"
+ },
+ "Settings_105": {
+  "en": "Manage complete audio setups and rules that switch them automatically by app or microphone.",
+  "vi": "Quản lý cấu hình âm thanh hoàn chỉnh và quy tắc tự động chuyển đổi theo ứng dụng/Mic."
+ },
+ "Settings_106": {
+  "en": "Quick Audio Switcher Pro",
+  "vi": "Quick Audio Switcher Pro"
+ },
+ "Settings_107": {
+  "en": "Switch devices automatically when you open a game or join a meeting (Zoom, Meet, Teams).",
+  "vi": "Tự động hóa hoàn toàn việc chuyển đổi thiết bị khi mở Game hoặc vào cuộc họp Online (Zoom, Meet, Teams)."
+ },
+ "Settings_108": {
+  "en": "Audio profiles",
+  "vi": "Hồ sơ âm thanh"
+ },
+ "Settings_109": {
+  "en": "New profile",
+  "vi": "Tạo hồ sơ"
+ },
+ "Settings_110": {
+  "en": "Active",
+  "vi": "Đang dùng"
+ },
+ "Settings_111": {
+  "en": "Activate",
+  "vi": "Kích hoạt"
+ },
+ "Settings_112": {
+  "en": "Edit",
+  "vi": "Sửa"
+ },
+ "Settings_113": {
+  "en": "Duplicate",
+  "vi": "Nhân bản"
+ },
+ "Settings_114": {
+  "en": "Delete",
+  "vi": "Xóa"
+ },
+ "Settings_115": {
+  "en": "Auto-switch rules",
+  "vi": "Quy tắc tự động chuyển"
+ },
+ "Settings_116": {
+  "en": "New rule",
+  "vi": "Tạo quy tắc"
+ },
+ "Settings_117": {
+  "en": "On",
+  "vi": "Bật"
+ },
+ "Settings_118": {
+  "en": "Discard changes",
+  "vi": "Hủy thay đổi"
+ },
+ "Settings_119": {
+  "en": "Close",
+  "vi": "Đóng"
+ },
+ "Settings_120": {
+  "en": "Save & apply",
+  "vi": "Lưu & Áp dụng"
+ },
+ "Paywall_001": {
+  "en": "Close",
+  "vi": "Đóng"
+ },
+ "Paywall_002": {
+  "en": "Upgrade to Quick Audio Switcher Pro",
+  "vi": "Nâng cấp lên Quick Audio Switcher Pro"
+ },
+ "Paywall_003": {
+  "en": "Unlock all automation and audio routing features",
+  "vi": "Mở khóa toàn bộ tính năng tự động hóa và định tuyến âm thanh"
+ },
+ "Paywall_011": {
+  "en": "Lifetime license",
+  "vi": "Giấy phép trọn đời"
+ },
+ "Paywall_012": {
+  "en": "Recommended",
+  "vi": "Khuyên dùng"
+ },
+ "Paywall_013": {
+  "en": "Pay once, use it forever on Windows",
+  "vi": "Trả một lần, dùng mãi mãi trên Windows"
+ },
+ "Paywall_014": {
+  "en": "One-time purchase",
+  "vi": "Mua một lần"
+ },
+ "Paywall_015": {
+  "en": "Start 7-day free trial",
+  "vi": "Dùng thử miễn phí 7 ngày"
+ },
+ "Paywall_016": {
+  "en": "Unlock Pro · $3.99",
+  "vi": "Mở khóa Pro · $3.99"
+ },
+ "Paywall_017": {
+  "en": "Restore purchase",
+  "vi": "Khôi phục giao dịch đã mua"
+ },
+ "Paywall_018": {
+  "en": "Secured by Microsoft Store",
+  "vi": "Bảo mật bởi Microsoft Store"
+ },
+ "HotkeyRec_001": {
+  "en": "Not set",
+  "vi": "Chưa gán phím tắt"
+ },
+ "HotkeyRec_002": {
+  "en": "Press a key combination...",
+  "vi": "Nhấn tổ hợp phím..."
+ },
+ "HotkeyRec_003": {
+  "en": "⚠️ Conflict",
+  "vi": "⚠️ Xung đột"
+ },
+ "HotkeyRec_004": {
+  "en": "Clear hotkey (Delete/Backspace)",
+  "vi": "Xóa phím tắt (Delete/Backspace)"
+ },
+ "Flyout_ActiveApps": {
+  "en": "{0} playing",
+  "vi": "{0} đang phát"
+ },
+ "Flyout_Output": {
+  "en": "Output",
+  "vi": "Thiết bị phát"
+ },
+ "Flyout_Input": {
+  "en": "Microphone",
+  "vi": "Microphone"
+ },
+ "Flyout_Apps": {
+  "en": "Apps",
+  "vi": "Ứng dụng"
+ },
+ "Flyout_NoApps": {
+  "en": "No apps are playing sound right now.",
+  "vi": "Hiện chưa có ứng dụng nào phát âm thanh."
+ },
+ "Flyout_ToggleMute": {
+  "en": "Mute / unmute",
+  "vi": "Tắt / bật tiếng"
+ },
+ "Flyout_AppOutputTooltip": {
+  "en": "Choose where this app plays",
+  "vi": "Chọn thiết bị phát cho ứng dụng này"
+ },
+ "Flyout_UnlockPro": {
+  "en": "Unlock Pro",
+  "vi": "Mở khóa Pro"
+ },
+ "Flyout_Battery": {
+  "en": "Battery",
+  "vi": "Pin"
+ },
+ "Flyout_ProPitch": {
+  "en": "Auto-switching, per-app output and more",
+  "vi": "Tự động chuyển thiết bị, định tuyến từng app và hơn thế"
+ },
+ "MicPill_Muted": {
+  "en": "Mic muted",
+  "vi": "Mic đã tắt"
+ },
+ "MicPill_Live": {
+  "en": "Mic on",
+  "vi": "Mic đang bật"
+ },
+ "Paywall_B1Title": {
+  "en": "Per-app audio routing",
+  "vi": "Định tuyến âm thanh theo ứng dụng"
+ },
+ "Paywall_B1Text": {
+  "en": "Send each app to its own speakers or headphones.",
+  "vi": "Cho mỗi ứng dụng phát ra loa hoặc tai nghe riêng."
+ },
+ "Paywall_B2Title": {
+  "en": "Unlimited profiles & auto-switch rules",
+  "vi": "Hồ sơ & quy tắc tự động không giới hạn"
+ },
+ "Paywall_B2Text": {
+  "en": "Switch devices automatically when a game or meeting starts.",
+  "vi": "Tự đổi thiết bị khi mở game hoặc vào cuộc họp."
+ },
+ "Paywall_B3Title": {
+  "en": "Smart ducking",
+  "vi": "Tự giảm nhạc nền (Smart Ducking)"
+ },
+ "Paywall_B3Text": {
+  "en": "Lowers music automatically while you're on a call.",
+  "vi": "Tự giảm nhạc khi bạn đang gọi thoại."
+ },
+ "Paywall_B4Title": {
+  "en": "Device hijack guard",
+  "vi": "Chống cướp thiết bị"
+ },
+ "Paywall_B4Text": {
+  "en": "Stops controllers and USB devices from taking over your audio.",
+  "vi": "Ngăn tay cầm và thiết bị USB tự chiếm loa mặc định."
+ },
+ "Paywall_B5Title": {
+  "en": "Push-to-talk & mic status pill",
+  "vi": "Push-to-talk & thanh trạng thái mic"
+ },
+ "Paywall_B5Text": {
+  "en": "Always know whether your microphone is live.",
+  "vi": "Luôn biết micro của bạn đang bật hay tắt."
+ },
+ "Paywall_FreeNote": {
+  "en": "Device switching, per-app volume, Alt + scroll and mic mute stay free forever.",
+  "vi": "Đổi thiết bị, âm lượng từng app, Alt + lăn chuột và tắt mic luôn miễn phí."
+ },
+ "Settings_ProfileSpeakers": {
+  "en": "Speakers",
+  "vi": "Loa"
+ },
+ "Settings_ProfileMic": {
+  "en": "Mic",
+  "vi": "Mic"
+ },
+ "Settings_MoveUp": {
+  "en": "Move up",
+  "vi": "Lên trên"
+ },
+ "Settings_MoveDown": {
+  "en": "Move down",
+  "vi": "Xuống dưới"
+ },
+ "Settings_DeviceIcon": {
+  "en": "Icon",
+  "vi": "Biểu tượng"
+ },
+ "Settings_ProBadge": {
+  "en": "PRO",
+  "vi": "PRO"
+ },
+ "SettingsVm_RuleAction": {
+  "en": "→ Profile \"{0}\" · cooldown {1}s",
+  "vi": "→ Hồ sơ \"{0}\" · chờ {1}s"
+ },
+ "Onboarding_WelcomeTitle": {
+  "en": "Welcome to Quick Audio Switcher",
+  "vi": "Chào mừng đến với Quick Audio Switcher"
+ },
+ "Onboarding_WelcomeText": {
+  "en": "Switch speakers, headphones and microphones in one click, and control each app's volume from the keyboard. First, pick your language and look.",
+  "vi": "Đổi loa, tai nghe và micro chỉ với một cú nhấp, chỉnh âm lượng từng ứng dụng bằng bàn phím. Trước tiên, hãy chọn ngôn ngữ và giao diện."
+ },
+ "Onboarding_ChangeLater": {
+  "en": "You can change these any time in Settings → General.",
+  "vi": "Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt → Cài đặt chung."
+ },
+ "Onboarding_KeysTitle": {
+  "en": "Shortcuts worth remembering",
+  "vi": "Các phím tắt nên nhớ"
+ },
+ "Onboarding_KeysText": {
+  "en": "They work everywhere, even inside full-screen games. Change them in Settings → Hotkeys.",
+  "vi": "Dùng được ở mọi nơi, kể cả trong game toàn màn hình. Đổi phím trong Cài đặt → Phím tắt."
+ },
+ "Onboarding_KeyFlyout": {
+  "en": "Open the control panel",
+  "vi": "Mở bảng điều khiển"
+ },
+ "Onboarding_KeyScroll": {
+  "en": "Change the volume of the app under the mouse",
+  "vi": "Chỉnh âm lượng ứng dụng dưới con trỏ chuột"
+ },
+ "Onboarding_KeyMic": {
+  "en": "Mute or unmute your microphone",
+  "vi": "Tắt / bật micro"
+ },
+ "Onboarding_KeyCycle": {
+  "en": "Switch to the next speaker or headphones",
+  "vi": "Chuyển sang loa / tai nghe tiếp theo"
+ },
+ "Onboarding_TrayHint": {
+  "en": "Quick Audio Switcher lives in the notification area next to the clock (click ^ if you don't see it).",
+  "vi": "Quick Audio Switcher nằm ở khay hệ thống cạnh đồng hồ (bấm ^ nếu chưa thấy biểu tượng)."
+ },
+ "Onboarding_ReadyTitle": {
+  "en": "You're all set",
+  "vi": "Mọi thứ đã sẵn sàng"
+ },
+ "Onboarding_ReadyText": {
+  "en": "Keep Quick Audio Switcher running in the background so your shortcuts are always ready.",
+  "vi": "Giữ Quick Audio Switcher chạy nền để phím tắt luôn sẵn sàng."
+ },
+ "Onboarding_Back": {
+  "en": "Back",
+  "vi": "Quay lại"
+ },
+ "Onboarding_Next": {
+  "en": "Next",
+  "vi": "Tiếp tục"
+ },
+ "Onboarding_Done": {
+  "en": "Get started",
+  "vi": "Bắt đầu"
+ },
+ "Settings_SwapTitle": {
+  "en": "Switch back to the previous output",
+  "vi": "Quay lại thiết bị phát trước đó"
+ },
+ "Settings_SwapText": {
+  "en": "Flip between the last two speakers or headphones you used, like Alt+Tab for audio",
+  "vi": "Chuyển qua lại giữa hai loa/tai nghe dùng gần nhất, như Alt+Tab cho âm thanh"
+ },
+ "Settings_BackupTitle": {
+  "en": "Back up or move your settings",
+  "vi": "Sao lưu hoặc chuyển cài đặt"
+ },
+ "Settings_BackupText": {
+  "en": "Profiles, rules, hotkeys and device names in one file. Your Pro license is not included.",
+  "vi": "Hồ sơ, quy tắc, phím tắt và tên thiết bị trong một file. Không bao gồm bản quyền Pro."
+ },
+ "Settings_Export": {
+  "en": "Export",
+  "vi": "Xuất"
+ },
+ "Settings_Import": {
+  "en": "Import",
+  "vi": "Nhập"
+ },
+ "SettingsVm_Exported": {
+  "en": "Settings exported to {0}",
+  "vi": "Đã xuất cài đặt ra {0}"
+ },
+ "SettingsVm_ExportFailed": {
+  "en": "Could not export settings: {0}",
+  "vi": "Không xuất được cài đặt: {0}"
+ },
+ "SettingsVm_Imported": {
+  "en": "Settings imported ✓",
+  "vi": "Đã nhập cài đặt ✓"
+ },
+ "SettingsVm_ImportFailed": {
+  "en": "Could not import this file:\n{0}",
+  "vi": "Không nhập được file này:\n{0}"
+ },
+ "Settings_AutoConnectSection": {
+  "en": "When a device connects",
+  "vi": "Khi thiết bị được kết nối"
+ },
+ "Settings_AutoConnectTitle": {
+  "en": "Switch to new headphones and speakers automatically",
+  "vi": "Tự chuyển sang tai nghe / loa vừa kết nối"
+ },
+ "Settings_AutoConnectText": {
+  "en": "When it disconnects, go back to the device you were using before. Game controllers and hidden devices are ignored.",
+  "vi": "Khi ngắt kết nối, quay lại thiết bị bạn đang dùng trước đó. Bỏ qua tay cầm game và thiết bị đã ẩn."
+ },
+ "Osd_AutoConnected": {
+  "en": "Connected",
+  "vi": "Đã kết nối"
+ },
+ "Osd_AutoReturned": {
+  "en": "Back to",
+  "vi": "Quay lại"
+ },
+ "Settings_FocusTitle": {
+  "en": "Focus mode",
+  "vi": "Chế độ tập trung"
+ },
+ "Settings_FocusText": {
+  "en": "Mute every app except the one you're using. Press again to bring them back.",
+  "vi": "Tắt tiếng mọi ứng dụng trừ ứng dụng bạn đang dùng. Bấm lần nữa để bật lại."
+ },
+ "Osd_FocusOn": {
+  "en": "Focus mode on",
+  "vi": "Đã bật chế độ tập trung"
+ },
+ "Osd_FocusOnKeeping": {
+  "en": "Focus mode on · only {0}",
+  "vi": "Chế độ tập trung · chỉ {0}"
+ },
+ "Osd_FocusOff": {
+  "en": "Focus mode off",
+  "vi": "Đã tắt chế độ tập trung"
+ },
+ "Osd_ProOnly": {
+  "en": "{0} is a Pro feature",
+  "vi": "{0} là tính năng Pro"
+ },
+ "Editor_ProfileTitle": {
+  "en": "Audio profile",
+  "vi": "Hồ sơ âm thanh"
+ },
+ "Editor_RuleTitle": {
+  "en": "Auto-switch rule",
+  "vi": "Quy tắc tự động chuyển"
+ },
+ "Editor_Name": {
+  "en": "Name",
+  "vi": "Tên"
+ },
+ "Editor_NameHint": {
+  "en": "e.g. Gaming, Meetings",
+  "vi": "vd: Chơi game, Họp online"
+ },
+ "Editor_RuleNameHint": {
+  "en": "e.g. Valorant on headset",
+  "vi": "vd: Valorant dùng tai nghe"
+ },
+ "Editor_Playback": {
+  "en": "Playback device",
+  "vi": "Thiết bị phát"
+ },
+ "Editor_Recording": {
+  "en": "Microphone",
+  "vi": "Microphone"
+ },
+ "Editor_OutputVolume": {
+  "en": "Output volume",
+  "vi": "Âm lượng phát"
+ },
+ "Editor_MicVolume": {
+  "en": "Microphone level",
+  "vi": "Mức micro"
+ },
+ "Editor_ForceUnmute": {
+  "en": "Unmute the microphone when this profile is activated",
+  "vi": "Bật micro khi kích hoạt hồ sơ này"
+ },
+ "Editor_AppOverrides": {
+  "en": "App volumes",
+  "vi": "Âm lượng từng ứng dụng"
+ },
+ "Editor_AppOverridesHint": {
+  "en": "Optional: set the volume of specific apps (process name, e.g. spotify.exe).",
+  "vi": "Không bắt buộc: đặt âm lượng cho từng ứng dụng (tên tiến trình, vd spotify.exe)."
+ },
+ "Editor_AddApp": {
+  "en": "Add app",
+  "vi": "Thêm ứng dụng"
+ },
+ "Editor_ProcessName": {
+  "en": "Process name",
+  "vi": "Tên tiến trình"
+ },
+ "Editor_Trigger": {
+  "en": "When",
+  "vi": "Khi nào"
+ },
+ "Trigger_Focus": {
+  "en": "When one of these apps is in front",
+  "vi": "Khi một trong các ứng dụng này đang ở phía trước"
+ },
+ "Trigger_Launch": {
+  "en": "When one of these apps starts",
+  "vi": "Khi một trong các ứng dụng này được mở"
+ },
+ "Trigger_Mic": {
+  "en": "When any app starts using the microphone",
+  "vi": "Khi có ứng dụng bắt đầu dùng micro"
+ },
+ "Editor_Processes": {
+  "en": "Apps (process names)",
+  "vi": "Ứng dụng (tên tiến trình)"
+ },
+ "Editor_ProcessesHint": {
+  "en": "Separate with commas. You can find the name in Task Manager → Details.",
+  "vi": "Ngăn cách bằng dấu phẩy. Xem tên trong Task Manager → Details."
+ },
+ "Editor_TargetProfile": {
+  "en": "Switch to profile",
+  "vi": "Chuyển sang hồ sơ"
+ },
+ "Editor_Priority": {
+  "en": "Priority (1 = highest)",
+  "vi": "Ưu tiên (1 = cao nhất)"
+ },
+ "Editor_Cooldown": {
+  "en": "Wait before switching again (s)",
+  "vi": "Chờ trước khi chuyển lại (giây)"
+ },
+ "Editor_Duck": {
+  "en": "Lower other apps while this rule is active",
+  "vi": "Giảm âm lượng ứng dụng khác khi quy tắc đang chạy"
+ },
+ "Editor_DuckLevel": {
+  "en": "How much to lower them",
+  "vi": "Mức giảm"
+ },
+ "Editor_Save": {
+  "en": "Save",
+  "vi": "Lưu"
+ },
+ "Editor_Cancel": {
+  "en": "Cancel",
+  "vi": "Hủy"
+ },
+ "Trigger_Time": {
+  "en": "During certain hours of the day",
+  "vi": "Trong một khung giờ mỗi ngày"
+ },
+ "Editor_TimeWindow": {
+  "en": "Active hours (every day)",
+  "vi": "Khung giờ áp dụng (mỗi ngày)"
+ },
+ "Editor_TimeWindowHint": {
+  "en": "Can span midnight, e.g. 22:00 to 07:00. The previous profile comes back when the window ends.",
+  "vi": "Có thể qua nửa đêm, vd 22:00 đến 07:00. Hồ sơ trước đó được khôi phục khi hết khung giờ."
+ },
+ "SettingsVm_TriggerTime": {
+  "en": "Every day {0:D2}:00–{1:D2}:00",
+  "vi": "Mỗi ngày {0:D2}:00–{1:D2}:00"
+ },
+ "Settings_PaletteTitle": {
+  "en": "Command palette",
+  "vi": "Bảng lệnh nhanh"
+ },
+ "Settings_PaletteText": {
+  "en": "Type a few letters to switch a device, activate a profile or run an action",
+  "vi": "Gõ vài chữ để đổi thiết bị, kích hoạt hồ sơ hoặc chạy một thao tác"
+ },
+ "Palette_Placeholder": {
+  "en": "Type a device, profile or action…",
+  "vi": "Gõ tên thiết bị, hồ sơ hoặc thao tác…"
+ },
+ "Palette_Results": {
+  "en": "Results",
+  "vi": "Kết quả"
+ },
+ "Palette_NoResults": {
+  "en": "Nothing matches.",
+  "vi": "Không có kết quả phù hợp."
+ },
+ "Palette_Hint": {
+  "en": "↑ ↓ to choose · Enter to run · Esc to close",
+  "vi": "↑ ↓ để chọn · Enter để chạy · Esc để đóng"
+ },
+ "Palette_OutputTo": {
+  "en": "Play through {0}",
+  "vi": "Phát qua {0}"
+ },
+ "Palette_MicTo": {
+  "en": "Record with {0}",
+  "vi": "Thu âm bằng {0}"
+ },
+ "Palette_KindOutput": {
+  "en": "Playback device",
+  "vi": "Thiết bị phát"
+ },
+ "Palette_KindMic": {
+  "en": "Microphone",
+  "vi": "Micro"
+ },
+ "Palette_Profile": {
+  "en": "Activate profile {0}",
+  "vi": "Kích hoạt hồ sơ {0}"
+ },
+ "Palette_KindProfile": {
+  "en": "Audio profile",
+  "vi": "Hồ sơ âm thanh"
+ },
+ "Palette_KindAction": {
+  "en": "Action",
+  "vi": "Thao tác"
+ },
+ "Palette_Current": {
+  "en": "current",
+  "vi": "đang dùng"
+ },
+ "Palette_KeywordsOutput": {
+  "en": "speakers headphones headset output audio loa tai nghe",
+  "vi": "loa tai nghe speakers headphones headset output audio"
+ },
+ "Palette_KeywordsMic": {
+  "en": "microphone mic input recording micro thu am",
+  "vi": "micro thu âm microphone mic input recording"
+ },
+ "Flyout_RouteFailed": {
+  "en": "Couldn't change the output for this app.",
+  "vi": "Không đổi được thiết bị phát cho ứng dụng này."
+ }
+}

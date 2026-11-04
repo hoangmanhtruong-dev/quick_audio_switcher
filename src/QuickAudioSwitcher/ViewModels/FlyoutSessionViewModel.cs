@@ -1,0 +1,329 @@
+using QuickAudioSwitcher.Localization;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using QuickAudioSwitcher.Core.Interop;
+using QuickAudioSwitcher.Core.Services;
+
+namespace QuickAudioSwitcher.ViewModels
+{
+    public class FlyoutSessionViewModel : ViewModelBase
+    {
+        private readonly IAudioRoutingService? _routingService;
+        private readonly ILicenseService? _licenseService;
+        private readonly Action? _onRequestPaywall;
+        private float _volume;
+        private bool _isMuted;
+        private float _peakValue;
+        private RoutingDeviceOption? _selectedPlaybackDevice;
+        private bool _isUpdatingFromService;
+        private bool _isRoutingPending;
+        private bool _hasRoutingError;
+        private string? _routingErrorMessage;
+        private string? _customRoutedEndpointText;
+
+        public string GroupKey { get; set; } = "";
+        public string ProcessName { get; set; } = "";
+        public string DisplayName { get; set; } = "";
+        public uint ProcessId { get; set; }
+
+        public float Volume
+        {
+            get => _volume;
+            set
+            {
+                if (Math.Abs(_volume - value) > 0.0001f)
+                {
+                    if (SetProperty(ref _volume, value))
+                    {
+                        OnPropertyChanged(nameof(VolumePercent));
+                        OnPropertyChanged(nameof(VolumePercentText));
+                        OnPropertyChanged(nameof(MuteIcon));
+                        OnPropertyChanged(nameof(MuteSymbol));
+                        OnPropertyChanged(nameof(IsSilent));
+                    }
+                }
+            }
+        }
+
+        public double VolumePercent
+        {
+            get => AudioMath.AmplitudeToPercent(Volume);
+            set
+            {
+                Volume = AudioMath.PercentToAmplitude((int)value);
+                OnPropertyChanged(nameof(VolumePercent));
+                OnPropertyChanged(nameof(VolumePercentText));
+                OnPropertyChanged(nameof(MuteIcon));
+                OnPropertyChanged(nameof(MuteSymbol));
+                OnPropertyChanged(nameof(IsSilent));
+            }
+        }
+
+        public string VolumePercentText => (IsMuted || VolumePercent <= 0) ? Loc.Get("Common_Muted") : $"{(int)VolumePercent}%";
+
+        public bool IsMuted
+        {
+            get => _isMuted;
+            set
+            {
+                if (SetProperty(ref _isMuted, value))
+                {
+                    OnPropertyChanged(nameof(MuteIcon));
+                    OnPropertyChanged(nameof(MuteSymbol));
+                    OnPropertyChanged(nameof(IsSilent));
+                    OnPropertyChanged(nameof(VolumePercentText));
+                }
+            }
+        }
+
+        public string MuteIcon => (IsMuted || VolumePercent <= 0) ? "🔇" : "🔊";
+        public Wpf.Ui.Controls.SymbolRegular MuteSymbol => (IsMuted || VolumePercent <= 0) ? Wpf.Ui.Controls.SymbolRegular.SpeakerMute24 : Wpf.Ui.Controls.SymbolRegular.Speaker224;
+        public bool IsSilent => IsMuted || VolumePercent <= 0;
+
+        public float PeakValue
+        {
+            get => _peakValue;
+            set => SetProperty(ref _peakValue, value);
+        }
+
+        public ObservableCollection<RoutingDeviceOption> AvailablePlaybackDevices { get; } = [];
+
+        /// <summary>Windows cannot route the shared "System sounds" session per app, so no output picker for it.</summary>
+        public bool CanRoute => !string.Equals(GroupKey, "#systemsounds", StringComparison.OrdinalIgnoreCase);
+
+        // Alias for tests/compatibility
+        public ObservableCollection<RoutingDeviceOption> AvailableDevices => AvailablePlaybackDevices;
+
+        public RoutingDeviceOption? SelectedPlaybackDevice
+        {
+            get => _selectedPlaybackDevice;
+            set
+            {
+                var previous = _selectedPlaybackDevice;
+                if (SetProperty(ref _selectedPlaybackDevice, value))
+                {
+                    OnPropertyChanged(nameof(SelectedDevice));
+                    OnPropertyChanged(nameof(SelectedDeviceId));
+                    OnPropertyChanged(nameof(RoutedDeviceId));
+                    OnPropertyChanged(nameof(RoutedEndpointText));
+                    OnPropertyChanged(nameof(IsCustomRouted));
+                    OnPropertyChanged(nameof(CurrentRouteTooltip));
+                    OnPropertyChanged(nameof(RouteButtonIcon));
+                    OnPropertyChanged(nameof(RouteButtonBackgroundBrush));
+                    OnPropertyChanged(nameof(RouteButtonBorderBrush));
+
+                    if (!_isUpdatingFromService && _routingService != null && value != null)
+                    {
+                        ApplyRoutingChange(value, previous);
+                    }
+                }
+            }
+        }
+
+        // Aliases for tests/compatibility
+        public RoutingDeviceOption? SelectedDevice
+        {
+            get => SelectedPlaybackDevice;
+            set => SelectedPlaybackDevice = value;
+        }
+
+        public string SelectedDeviceId =>
+            (SelectedPlaybackDevice != null && !SelectedPlaybackDevice.IsSystemDefault && !string.IsNullOrEmpty(SelectedPlaybackDevice.Id))
+                ? SelectedPlaybackDevice.Id
+                : "";
+
+        public string? RoutedDeviceId
+        {
+            get => IsCustomRouted ? SelectedPlaybackDevice?.Id : null;
+            set
+            {
+                if (value != RoutedDeviceId)
+                {
+                    SyncRoutedEndpoint(value);
+                    OnPropertyChanged(nameof(RoutedDeviceId));
+                    OnPropertyChanged(nameof(SelectedDeviceId));
+                    OnPropertyChanged(nameof(IsCustomRouted));
+                }
+            }
+        }
+
+        public string RoutedEndpointText
+        {
+            get
+            {
+                if (_customRoutedEndpointText != null) return _customRoutedEndpointText;
+                return IsCustomRouted ? $"🎧 {SelectedPlaybackDevice?.DisplayName}" : Loc.Get("Routing_DefaultShort");
+            }
+            set
+            {
+                if (SetProperty(ref _customRoutedEndpointText, value))
+                {
+                    OnPropertyChanged(nameof(RoutedEndpointText));
+                }
+            }
+        }
+
+        public bool IsCustomRouted =>
+            SelectedPlaybackDevice != null && !SelectedPlaybackDevice.IsSystemDefault && !string.IsNullOrEmpty(SelectedPlaybackDevice.Id);
+
+        public string CurrentRouteTooltip =>
+            IsCustomRouted
+                ? Loc.Format("Routing_RoutedTo", SelectedPlaybackDevice?.DisplayName)
+                : Loc.Get("Routing_SystemDefault");
+
+        public string RouteButtonIcon => IsCustomRouted ? (SelectedPlaybackDevice?.Icon ?? "🔀") : "🔀";
+        public string RouteButtonBackgroundBrush => IsCustomRouted ? "#330078D4" : "#1AFFFFFF";
+        public string RouteButtonBorderBrush => IsCustomRouted ? "#664CC2FF" : "#33FFFFFF";
+
+        public bool IsRoutingPending
+        {
+            get => _isRoutingPending;
+            private set => SetProperty(ref _isRoutingPending, value);
+        }
+
+        public bool IsRoutingEnabled => _routingService == null || _routingService.IsRoutingSupported;
+
+        public bool HasRoutingError
+        {
+            get => _hasRoutingError;
+            private set => SetProperty(ref _hasRoutingError, value);
+        }
+
+        public string? RoutingErrorMessage
+        {
+            get => _routingErrorMessage;
+            private set => SetProperty(ref _routingErrorMessage, value);
+        }
+
+        public bool IsPro => _licenseService == null || _licenseService.IsPro;
+
+        public FlyoutSessionViewModel(
+            IAudioRoutingService? routingService = null,
+            ILicenseService? licenseService = null,
+            Action? onRequestPaywall = null)
+        {
+            _routingService = routingService;
+            _licenseService = licenseService;
+            _onRequestPaywall = onRequestPaywall;
+        }
+
+        public void UpdateAvailableDevices(IEnumerable<RoutingDeviceOption> devices, string? currentRouteDeviceId)
+        {
+            _isUpdatingFromService = true;
+            try
+            {
+                AvailablePlaybackDevices.Clear();
+                RoutingDeviceOption? matched = null;
+
+                foreach (var d in devices)
+                {
+                    AvailablePlaybackDevices.Add(d);
+                    if (matched == null)
+                    {
+                        if (string.IsNullOrEmpty(currentRouteDeviceId) && d.IsSystemDefault)
+                        {
+                            matched = d;
+                        }
+                        else if (!string.IsNullOrEmpty(currentRouteDeviceId) &&
+                                 string.Equals(d.Id, currentRouteDeviceId, StringComparison.OrdinalIgnoreCase))
+                        {
+                            matched = d;
+                        }
+                    }
+                }
+
+                SelectedPlaybackDevice = matched ?? AvailablePlaybackDevices.FirstOrDefault(x => x.IsSystemDefault) ?? AvailablePlaybackDevices.FirstOrDefault();
+            }
+            finally
+            {
+                _isUpdatingFromService = false;
+            }
+        }
+
+        public void SyncRoutedEndpoint(string? deviceId)
+        {
+            _isUpdatingFromService = true;
+            try
+            {
+                if (string.IsNullOrEmpty(deviceId))
+                {
+                    SelectedPlaybackDevice = AvailablePlaybackDevices.FirstOrDefault(d => d.IsSystemDefault) ?? AvailablePlaybackDevices.FirstOrDefault();
+                }
+                else
+                {
+                    SelectedPlaybackDevice = AvailablePlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase))
+                                             ?? AvailablePlaybackDevices.FirstOrDefault(d => d.IsSystemDefault)
+                                             ?? AvailablePlaybackDevices.FirstOrDefault();
+                }
+            }
+            finally
+            {
+                _isUpdatingFromService = false;
+            }
+        }
+
+        private void ApplyRoutingChange(RoutingDeviceOption option, RoutingDeviceOption? previousOption)
+        {
+            if (_routingService == null) return;
+
+            if (!option.IsSystemDefault && !string.IsNullOrEmpty(option.Id))
+            {
+                if (_licenseService != null && !_licenseService.IsPro)
+                {
+                    _isUpdatingFromService = true;
+                    try
+                    {
+                        SelectedPlaybackDevice = previousOption ?? AvailablePlaybackDevices.FirstOrDefault(d => d.IsSystemDefault);
+                    }
+                    finally
+                    {
+                        _isUpdatingFromService = false;
+                    }
+                    _onRequestPaywall?.Invoke();
+                    return;
+                }
+            }
+
+            string targetKey = !string.IsNullOrWhiteSpace(ProcessName) ? ProcessName : GroupKey;
+            IsRoutingPending = true;
+
+            try
+            {
+                if (option.IsSystemDefault || string.IsNullOrEmpty(option.Id))
+                {
+                    _routingService.UnrouteProcess(targetKey);
+                }
+                else
+                {
+                    _routingService.RouteProcess(targetKey, option.Id);
+                }
+
+                HasRoutingError = false;
+                RoutingErrorMessage = null;
+                _customRoutedEndpointText = null;
+            }
+            catch (Exception ex)
+            {
+                QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogError($"[Routing] Could not route '{targetKey}' to '{option.DisplayName}'", ex);
+                HasRoutingError = true;
+                RoutingErrorMessage = ex.Message;
+
+                _isUpdatingFromService = true;
+                try
+                {
+                    SelectedPlaybackDevice = AvailablePlaybackDevices.FirstOrDefault(d => d.IsSystemDefault) ?? previousOption;
+                }
+                finally
+                {
+                    _isUpdatingFromService = false;
+                }
+            }
+            finally
+            {
+                IsRoutingPending = false;
+            }
+        }
+    }
+}

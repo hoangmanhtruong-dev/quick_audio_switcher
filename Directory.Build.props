@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Single source of truth for the app version.
+    build/package.ps1 reads <Version> from here and stamps it (as X.Y.Z.0) into the MSIX manifest.
+    Microsoft Store requires every submission to have a higher version than the last one.
+  -->
+  <PropertyGroup>
+    <Version>3.0.0</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <Company>MTD Studio</Company>
+    <Product>Quick Audio Switcher</Product>
+    <Copyright>Copyright © 2026 MTD Studio. All rights reserved.</Copyright>
+  </PropertyGroup>
+</Project>
