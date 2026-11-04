@@ -31,7 +31,10 @@ namespace QuickAudioSwitcher.Services
 
         private bool _isTrialStarted;
         private DateTime? _trialStartDateUtc;
-        private int _trialDurationDays = 7;
+        /// <summary>Length of the free Pro trial. Applies to everyone (older 7-day trials are extended to this).</summary>
+        public const int TrialLengthDays = 30;
+
+        private int _trialDurationDays = TrialLengthDays;
 
         public event EventHandler<LicenseStatus>? LicenseChanged;
 
@@ -124,7 +127,6 @@ namespace QuickAudioSwitcher.Services
                 if (license != null && license.IsTrialStarted && license.TrialStartDateUtc.HasValue)
                 {
                     fromJson = license.TrialStartDateUtc.Value;
-                    if (license.TrialDurationDays > 0) _trialDurationDays = license.TrialDurationDays;
                 }
 
                 DateTime? fromPackage = ReadPackageTrialStart();

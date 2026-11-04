@@ -468,7 +468,7 @@ namespace QuickAudioSwitcher
                     Dispatcher.BeginInvoke(() =>
                     {
                         var onboarding = new OnboardingWindow(_settingsManager);
-                        onboarding.Closed += (_, _) => _flyout.ShowFlyout();
+                        onboarding.Closed += (_, _) => { _flyout.ShowFlyout(); ShowTrialOfferIfNeeded(); };
                         onboarding.Show();
                         onboarding.Activate();
                     });
@@ -482,6 +482,9 @@ namespace QuickAudioSwitcher
                     {
                         Dispatcher.BeginInvoke(() => _flyout.ShowFlyout());
                     }
+
+                    // Visible launches only: a minimized autostart must never pop a dialog.
+                    if (!isExplicitlyMinimized) Dispatcher.BeginInvoke(ShowTrialOfferIfNeeded, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 }
 
                 // Tự động kiểm tra bản cập nhật mới khi khởi chạy (nếu được bật)
@@ -618,6 +621,38 @@ namespace QuickAudioSwitcher
         }
 
         /// <summary>Pro focus mode toggle with OSD feedback.</summary>
+        /// <summary>
+        /// One-time offer: "try all Pro features free for 30 days". Shown once per install, only to people who are
+        /// not Pro and have never started a trial. Accepting starts the trial; declining never asks again
+        /// (the trial can still be started from the Pro window).
+        /// </summary>
+        private void ShowTrialOfferIfNeeded()
+        {
+            try
+            {
+                var license = _settingsManager.CurrentSettings.License;
+                if (license.TrialOfferShown || _licenseService == null) return;
+                if (_licenseService.IsPro || _licenseService.IsTrialStarted) return;
+
+                license.TrialOfferShown = true;
+                _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
+
+                var answer = MessageBox.Show(
+                    Loc.Format("Trial_OfferMessage", StoreLicenseService.TrialLengthDays),
+                    Loc.Get("Trial_OfferTitle"),
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (answer == MessageBoxResult.Yes)
+                {
+                    _licenseService.StartTrial();
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[Trial] Offer failed", ex);
+            }
+        }
+
         private void ToggleFocusMode()
         {
             var (result, kept, _) = _focusMode.Toggle();

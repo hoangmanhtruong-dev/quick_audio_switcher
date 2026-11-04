@@ -48,7 +48,9 @@ namespace QuickAudioSwitcher.Core.Models
     {
         public bool IsTrialStarted { get; set; } = false;
         public DateTime? TrialStartDateUtc { get; set; } = null;
-        public int TrialDurationDays { get; set; } = 7;
+        public int TrialDurationDays { get; set; } = 30;
+        /// <summary>The one-time "try Pro free for 30 days" prompt was already shown.</summary>
+        public bool TrialOfferShown { get; set; } = false;
         public int SuccessfulActionsCount { get; set; } = 0;
         public bool HasPromptedStoreReview { get; set; } = false;
         /// <summary>First time this install ran; used to delay the review prompt until the user has lived with the app.</summary>
