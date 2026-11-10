@@ -425,6 +425,16 @@ Save them before closing?</value></data>
   <data name="Settings_VolMemSection" xml:space="preserve"><value>Volume safety</value></data>
   <data name="Settings_VolMemText" xml:space="preserve"><value>If a device comes back louder than you left it, it is lowered. It never raises the volume.</value></data>
   <data name="Settings_VolMemTitle" xml:space="preserve"><value>Remember volume when a device reconnects</value></data>
+  <data name="Sleep_Cancel" xml:space="preserve"><value>Cancel sleep timer</value></data>
+  <data name="Sleep_Cancelled" xml:space="preserve"><value>Sleep timer cancelled</value></data>
+  <data name="Sleep_Done" xml:space="preserve"><value>Sleep timer finished: playback paused</value></data>
+  <data name="Sleep_EndOfTrack" xml:space="preserve"><value>End of this track</value></data>
+  <data name="Sleep_Fading" xml:space="preserve"><value>Sleep timer: fading out…</value></data>
+  <data name="Sleep_Minutes" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="Sleep_NoTrack" xml:space="preserve"><value>Nothing is playing to time the end of</value></data>
+  <data name="Sleep_PaletteEndOfTrack" xml:space="preserve"><value>Sleep timer: end of this track</value></data>
+  <data name="Sleep_PaletteTitle" xml:space="preserve"><value>Sleep timer: {0} minutes</value></data>
+  <data name="Sleep_Started" xml:space="preserve"><value>Sleep timer: audio stops in {0} min</value></data>
   <data name="Tray_Action_CycleOutput" xml:space="preserve"><value>Switch to the next output device</value></data>
   <data name="Tray_Action_NextProfile" xml:space="preserve"><value>Switch to the next profile</value></data>
   <data name="Tray_Action_None" xml:space="preserve"><value>Do nothing</value></data>
@@ -436,6 +446,7 @@ Save them before closing?</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Open control panel</value></data>
   <data name="Tray_Profiles" xml:space="preserve"><value>Audio profiles</value></data>
   <data name="Tray_Settings" xml:space="preserve"><value>Settings &amp; automation...</value></data>
+  <data name="Tray_Sleep" xml:space="preserve"><value>Sleep timer</value></data>
   <data name="Tray_StatusTooltip" xml:space="preserve"><value>QAS: {0} ({1})
 Mic: {2}</value></data>
   <data name="Tray_ToggleMic" xml:space="preserve"><value>Mute / unmute microphone</value></data>

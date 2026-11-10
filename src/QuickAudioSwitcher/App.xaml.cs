@@ -63,6 +63,7 @@ namespace QuickAudioSwitcher
         private VolumeMemory? _volumeMemory;
         private DefaultDevicePin? _devicePin;
         private SafeTransition? _safeTransition;
+        private SleepTimerService? _sleepTimer;
         private DefaultDevicePin? _micPin;
         private DeviceVolumeLimiter? _volumeLimiter;
         private bool _volumeNoticeOpen;
@@ -246,6 +247,16 @@ namespace QuickAudioSwitcher
                 _safeTransition = new SafeTransition(_deviceService, _settingsManager, _licenseService);
                 _safeTransition.Start();
 
+                // Pro: sleep timer fades the output out, pauses the media and puts the volume back
+                _sleepTimer = new SleepTimerService(_deviceService, () => _nowPlaying?.PauseAllAsync() ?? System.Threading.Tasks.Task.CompletedTask, _licenseService);
+                _sleepTimer.StateChanged += (_, st) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (st == SleepTimerState.Fading)
+                        _osdService.ShowInfo(Loc.Get("Sleep_Fading"), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24);
+                });
+                _sleepTimer.Finished += (_, _) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Get("Sleep_Done"), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24));
+
                 // Pro: a pinned output device is put back when Windows or a driver switches away from it on its own
                 _devicePin = new DefaultDevicePin(_deviceService, _settingsManager, _licenseService);
                 _devicePin.Reverted += (_, ev) => Dispatcher.BeginInvoke(() =>
@@ -279,6 +290,8 @@ namespace QuickAudioSwitcher
 
                 // 4. Khởi tạo Khay hệ thống
                 _trayManager = new TrayManager(_flyout, _deviceService, _osdService, Settings, _profileManager);
+                _trayManager.IsSleepTimerActive = () => _sleepTimer?.IsActive == true;
+                _trayManager.SleepTimerRequested += (_, req) => Dispatcher.BeginInvoke(() => HandleSleepRequest(req.Minutes, req.EndOfTrack));
 
                 // Lắng nghe sự kiện chuyển Profile để hiển thị OSD
                 _profileManager.ActiveProfileChanged += (s, activeProfile) =>
@@ -751,6 +764,46 @@ namespace QuickAudioSwitcher
             }
         }
 
+        /// <summary>Starts or cancels the sleep timer from the tray menu or the command palette.</summary>
+        private void HandleSleepRequest(int minutes, bool endOfTrack)
+        {
+            if (_sleepTimer == null) return;
+            if (minutes <= 0 && !endOfTrack)
+            {
+                _sleepTimer.Cancel();
+                _osdService.ShowInfo(Loc.Get("Sleep_Cancelled"), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24);
+                return;
+            }
+
+            if (_licenseService != null && !_licenseService.IsPro)
+            {
+                _osdService.ShowInfo(Loc.Format("Osd_ProOnly", Loc.Get("Tray_Sleep")), Wpf.Ui.Controls.SymbolRegular.Premium24);
+                return;
+            }
+
+            TimeSpan duration;
+            if (endOfTrack)
+            {
+                var playing = _nowPlaying?.Current;
+                if (playing == null || playing.Duration <= TimeSpan.Zero)
+                {
+                    _osdService.ShowInfo(Loc.Get("Sleep_NoTrack"), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24);
+                    return;
+                }
+                duration = playing.Duration - playing.PositionNow(DateTime.UtcNow);
+            }
+            else
+            {
+                duration = TimeSpan.FromMinutes(minutes);
+            }
+
+            if (_sleepTimer.Start(duration))
+            {
+                int shown = Math.Max(1, (int)Math.Ceiling(duration.TotalMinutes));
+                _osdService.ShowInfo(Loc.Format("Sleep_Started", shown), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24);
+            }
+        }
+
         private string DeviceNameFor(string deviceId) =>
             _deviceService.GetActiveDevices(EDataFlow.eRender).Concat(_deviceService.GetActiveDevices(EDataFlow.eCapture))
                 .FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? "";
@@ -915,6 +968,15 @@ namespace QuickAudioSwitcher
 
             string action = Loc.Get("Palette_KindAction");
             items.Add(new CommandPaletteItem(Loc.Get("Tray_ToggleMic"), action, Wpf.Ui.Controls.SymbolRegular.MicOff24, ToggleMicMute));
+            foreach (int minutes in new[] { 15, 30, 45, 60 })
+            {
+                int m = minutes;
+                items.Add(new CommandPaletteItem(Loc.Format("Sleep_PaletteTitle", m), action,
+                    Wpf.Ui.Controls.SymbolRegular.WeatherMoon24, () => HandleSleepRequest(m, false)));
+            }
+            items.Add(new CommandPaletteItem(Loc.Get("Sleep_PaletteEndOfTrack"), action, Wpf.Ui.Controls.SymbolRegular.WeatherMoon24, () => HandleSleepRequest(0, true)));
+            if (_sleepTimer?.IsActive == true)
+                items.Add(new CommandPaletteItem(Loc.Get("Sleep_Cancel"), action, Wpf.Ui.Controls.SymbolRegular.WeatherMoon24, () => HandleSleepRequest(0, false)));
             items.Add(new CommandPaletteItem(Loc.Get("Settings_SwapTitle"), action, Wpf.Ui.Controls.SymbolRegular.ArrowSwap24, SwapToPreviousOutput));
             items.Add(new CommandPaletteItem(Loc.Get("Settings_FocusTitle"), action, Wpf.Ui.Controls.SymbolRegular.SpeakerMute24, ToggleFocusMode));
             items.Add(new CommandPaletteItem(Loc.Get("Tray_Open"), action, Wpf.Ui.Controls.SymbolRegular.Window24, () => _flyout.ShowFlyout()));
@@ -1027,6 +1089,7 @@ namespace QuickAudioSwitcher
             _volumeLimiter?.Dispose();
             _devicePin?.Dispose();
             _safeTransition?.Dispose();
+            _sleepTimer?.Dispose();
             _micPin?.Dispose();
             _nowPlaying?.Dispose();
 

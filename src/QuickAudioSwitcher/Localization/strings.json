@@ -1762,5 +1762,49 @@
  "Settings_SafeFadeText": {
   "en": "Going from speakers to headphones, the sound rises over about 1.5 seconds instead of blasting at the speaker level. Touch the volume and it stops.",
   "vi": "Chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì nổ ngay ở mức của loa. Bạn chạm vào âm lượng là nó dừng."
+ },
+ "Tray_Sleep": {
+  "en": "Sleep timer",
+  "vi": "Hẹn giờ ngủ"
+ },
+ "Sleep_Minutes": {
+  "en": "{0} minutes",
+  "vi": "{0} phút"
+ },
+ "Sleep_EndOfTrack": {
+  "en": "End of this track",
+  "vi": "Hết bài này"
+ },
+ "Sleep_Cancel": {
+  "en": "Cancel sleep timer",
+  "vi": "Huỷ hẹn giờ ngủ"
+ },
+ "Sleep_Started": {
+  "en": "Sleep timer: audio stops in {0} min",
+  "vi": "Hẹn giờ ngủ: tắt âm thanh sau {0} phút"
+ },
+ "Sleep_Fading": {
+  "en": "Sleep timer: fading out…",
+  "vi": "Hẹn giờ ngủ: đang giảm dần âm lượng…"
+ },
+ "Sleep_Done": {
+  "en": "Sleep timer finished: playback paused",
+  "vi": "Hẹn giờ ngủ xong: đã tạm dừng phát"
+ },
+ "Sleep_Cancelled": {
+  "en": "Sleep timer cancelled",
+  "vi": "Đã huỷ hẹn giờ ngủ"
+ },
+ "Sleep_NoTrack": {
+  "en": "Nothing is playing to time the end of",
+  "vi": "Không có bài nào đang phát để hẹn giờ"
+ },
+ "Sleep_PaletteTitle": {
+  "en": "Sleep timer: {0} minutes",
+  "vi": "Hẹn giờ ngủ: {0} phút"
+ },
+ "Sleep_PaletteEndOfTrack": {
+  "en": "Sleep timer: end of this track",
+  "vi": "Hẹn giờ ngủ: hết bài này"
  }
 }

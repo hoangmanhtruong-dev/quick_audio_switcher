@@ -37,6 +37,13 @@ namespace QuickAudioSwitcher.Views
 
         public event EventHandler? OpenSettingsRequested;
 
+        /// <summary>A choice in the Sleep timer submenu (Minutes 0 and not EndOfTrack = cancel).</summary>
+        public sealed record SleepTimerRequest(int Minutes, bool EndOfTrack);
+        public event EventHandler<SleepTimerRequest>? SleepTimerRequested;
+        /// <summary>Lets the submenu show "Cancel" only while a timer runs.</summary>
+        public Func<bool>? IsSleepTimerActive { get; set; }
+        private readonly MenuItem _sleepMenuItem = new();
+
         public TrayManager(
             FlyoutWindow flyout,
             IAudioDeviceService deviceService,
@@ -98,6 +105,12 @@ namespace QuickAudioSwitcher.Views
             contextMenu.Items.Add(_profilesMenuItem);
 
             PopulateProfilesMenu();
+
+            // Sleep timer (Pro): rebuilt every time it opens so labels follow the language and Cancel appears only when useful
+            Loc.Bind(_sleepMenuItem, HeaderedItemsControl.HeaderProperty, "Tray_Sleep");
+            _sleepMenuItem.SubmenuOpened += (s, e) => PopulateSleepMenu();
+            contextMenu.Items.Add(_sleepMenuItem);
+            PopulateSleepMenu();
 
             if (_profileManager != null)
             {
@@ -214,6 +227,30 @@ namespace QuickAudioSwitcher.Views
 
             DeviceSwitch.SetOutput(_deviceService, next.Id, _settings.Devices.KeepCommunicationsLinked);
             _osdService.ShowDeviceSwitch(next.DisplayName, true);
+        }
+
+        private void PopulateSleepMenu()
+        {
+            _sleepMenuItem.Items.Clear();
+            foreach (int minutes in new[] { 15, 30, 45, 60 })
+            {
+                int m = minutes;
+                var item = new MenuItem { Header = Loc.Format("Sleep_Minutes", m) };
+                item.Click += (s, e) => SleepTimerRequested?.Invoke(this, new SleepTimerRequest(m, false));
+                _sleepMenuItem.Items.Add(item);
+            }
+
+            var endOfTrack = new MenuItem { Header = Loc.Get("Sleep_EndOfTrack") };
+            endOfTrack.Click += (s, e) => SleepTimerRequested?.Invoke(this, new SleepTimerRequest(0, true));
+            _sleepMenuItem.Items.Add(endOfTrack);
+
+            if (IsSleepTimerActive?.Invoke() == true)
+            {
+                _sleepMenuItem.Items.Add(new Separator());
+                var cancel = new MenuItem { Header = Loc.Get("Sleep_Cancel") };
+                cancel.Click += (s, e) => SleepTimerRequested?.Invoke(this, new SleepTimerRequest(0, false));
+                _sleepMenuItem.Items.Add(cancel);
+            }
         }
 
         public void PopulateProfilesMenu()

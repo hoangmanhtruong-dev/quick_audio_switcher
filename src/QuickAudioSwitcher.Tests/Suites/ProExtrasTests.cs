@@ -56,6 +56,9 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P42_SafeTransition_FadesInSpeakersToHeadphones", Test_Safe_Fade);
             registry.Add("Test_P42_SafeTransition_OnlyWhenItShould", Test_Safe_Gating);
             registry.Add("Test_P42_SafeTransition_UserTakesOverStopsTheFade", Test_Safe_UserTakesOver);
+            registry.Add("Test_P43_SleepTimer_FadesPausesAndRestoresTheVolume", Test_Sleep_Full);
+            registry.Add("Test_P43_SleepTimer_CancelAndTakeOver", Test_Sleep_Cancel);
+            registry.Add("Test_P43_SleepTimer_ProGateAndLimits", Test_Sleep_Gate);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -748,6 +751,98 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.AreEqual(0, completed, "A fade the user interrupted is not 'completed'");
             Assert.AreEqual(0.95f, writes[^1], "The user's level is left exactly as they set it");
             fade.Dispose();
+        }
+
+        private static (MockAudioDeviceService dev, SleepTimerService timer, Func<int> pauses, DateTime t0) CreateSleep(
+            LicenseStatus license = LicenseStatus.ProLifetime)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(Dev("{spk}", "Speakers", 0.80f, isDefault: true));
+            int pauses = 0;
+            var t0 = new DateTime(2026, 11, 10, 22, 0, 0, DateTimeKind.Utc);
+            var now = t0;
+            var timer = new SleepTimerService(dev, () => { pauses++; return System.Threading.Tasks.Task.CompletedTask; },
+                new MockLicenseService(license), () => now, autoTick: false);
+            return (dev, timer, () => pauses, t0);
+        }
+
+        private static void Test_Sleep_Full()
+        {
+            var (dev, timer, pauses, t0) = CreateSleep();
+            var states = new List<SleepTimerState>();
+            int finished = 0;
+            timer.StateChanged += (_, st) => states.Add(st);
+            timer.Finished += (_, _) => finished++;
+
+            Assert.IsTrue(timer.Start(TimeSpan.FromMinutes(10)));
+            Assert.AreEqual(SleepTimerState.Waiting, timer.State);
+
+            timer.Tick(t0.AddMinutes(9));                               // still 60 s to go: not yet fading
+            Assert.AreEqual(SleepTimerState.Waiting, timer.State);
+            Assert.AreEqual(0.80f, VolumeOf(dev, "{spk}"), "The volume is untouched until the last stretch");
+
+            timer.Tick(t0.AddMinutes(9).AddSeconds(45));                // 15 s left of the 30 s fade: half way
+            Assert.AreEqual(SleepTimerState.Fading, timer.State);
+            Assert.IsTrue(Math.Abs(VolumeOf(dev, "{spk}") - 0.40f) < 0.02f, $"Half way through the fade, got {VolumeOf(dev, "{spk}")}");
+            Assert.IsTrue(VolumeRampGuard.IsRamping("{spk}"), "Volume memory is told not to record the fade");
+
+            timer.Tick(t0.AddMinutes(9).AddSeconds(59));
+            Assert.IsTrue(VolumeOf(dev, "{spk}") < 0.05f, "Almost silent at the end");
+            Assert.AreEqual(0, pauses(), "Not paused before the end");
+
+            timer.Tick(t0.AddMinutes(10));
+            Assert.AreEqual(1, pauses(), "At the end the media is paused, once");
+            Assert.AreEqual(0.80f, VolumeOf(dev, "{spk}"), "...and the volume is put back so tomorrow's first song is not silent");
+            Assert.AreEqual(SleepTimerState.Idle, timer.State);
+            Assert.AreEqual(1, finished);
+            Assert.IsFalse(VolumeRampGuard.IsRamping("{spk}"), "Marker released");
+            Assert.AreEqual(3, states.Count, "Waiting, Fading, Idle");
+
+            timer.Tick(t0.AddMinutes(11));
+            Assert.AreEqual(1, pauses(), "An idle timer does nothing");
+            timer.Dispose();
+        }
+
+        private static void Test_Sleep_Cancel()
+        {
+            var (dev, timer, pauses, t0) = CreateSleep();
+            timer.Start(TimeSpan.FromMinutes(10));
+            timer.Cancel();
+            timer.Tick(t0.AddMinutes(11));
+            Assert.AreEqual(0, pauses(), "A cancelled timer never pauses anything");
+
+            timer.Start(TimeSpan.FromMinutes(10));
+            timer.Tick(t0.AddMinutes(9).AddSeconds(50));
+            Assert.IsTrue(VolumeOf(dev, "{spk}") < 0.5f, "Fading");
+            timer.Cancel();
+            Assert.AreEqual(0.80f, VolumeOf(dev, "{spk}"), "Cancelling mid-fade puts the volume back (not left half-way)");
+
+            timer.Start(TimeSpan.FromMinutes(10));
+            timer.Tick(t0.AddMinutes(9).AddSeconds(40));
+            dev.SetMasterVolume("{spk}", 0.95f);                       // the user is still awake and turns it up
+            timer.Tick(t0.AddMinutes(9).AddSeconds(50));
+            Assert.AreEqual(SleepTimerState.Idle, timer.State, "Touching the volume means you are awake: the timer stops");
+            Assert.AreEqual(0.95f, VolumeOf(dev, "{spk}"), "...and the volume stays exactly where the user set it");
+            Assert.AreEqual(0, pauses());
+            timer.Dispose();
+        }
+
+        private static void Test_Sleep_Gate()
+        {
+            var (_, free, _, _) = CreateSleep(LicenseStatus.Free);
+            Assert.IsFalse(free.Start(TimeSpan.FromMinutes(30)), "Pro feature");
+            Assert.AreEqual(SleepTimerState.Idle, free.State);
+            free.Dispose();
+
+            var (_, timer, _, t0) = CreateSleep();
+            timer.Start(TimeSpan.FromSeconds(1));
+            Assert.AreEqual(SleepTimerService.MinDuration, timer.Remaining, "Very short timers are raised to the minimum");
+            timer.Start(TimeSpan.FromDays(3));
+            Assert.AreEqual(SleepTimerService.MaxDuration, timer.Remaining, "...and very long ones capped");
+            Assert.AreEqual(t0 + SleepTimerService.MaxDuration, timer.EndsAtUtc, "The end time is reported");
+            timer.Cancel();
+            Assert.IsTrue(timer.EndsAtUtc == null, "No end time without a timer");
+            timer.Dispose();
         }
 
         private static void Test_Trimmer()

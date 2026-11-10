@@ -425,6 +425,16 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_VolMemSection" xml:space="preserve"><value>An toàn âm lượng</value></data>
   <data name="Settings_VolMemText" xml:space="preserve"><value>Nếu thiết bị quay lại to hơn lúc bạn dùng, nó được hạ xuống. Không bao giờ tự tăng.</value></data>
   <data name="Settings_VolMemTitle" xml:space="preserve"><value>Nhớ âm lượng khi thiết bị kết nối lại</value></data>
+  <data name="Sleep_Cancel" xml:space="preserve"><value>Huỷ hẹn giờ ngủ</value></data>
+  <data name="Sleep_Cancelled" xml:space="preserve"><value>Đã huỷ hẹn giờ ngủ</value></data>
+  <data name="Sleep_Done" xml:space="preserve"><value>Hẹn giờ ngủ xong: đã tạm dừng phát</value></data>
+  <data name="Sleep_EndOfTrack" xml:space="preserve"><value>Hết bài này</value></data>
+  <data name="Sleep_Fading" xml:space="preserve"><value>Hẹn giờ ngủ: đang giảm dần âm lượng…</value></data>
+  <data name="Sleep_Minutes" xml:space="preserve"><value>{0} phút</value></data>
+  <data name="Sleep_NoTrack" xml:space="preserve"><value>Không có bài nào đang phát để hẹn giờ</value></data>
+  <data name="Sleep_PaletteEndOfTrack" xml:space="preserve"><value>Hẹn giờ ngủ: hết bài này</value></data>
+  <data name="Sleep_PaletteTitle" xml:space="preserve"><value>Hẹn giờ ngủ: {0} phút</value></data>
+  <data name="Sleep_Started" xml:space="preserve"><value>Hẹn giờ ngủ: tắt âm thanh sau {0} phút</value></data>
   <data name="Tray_Action_CycleOutput" xml:space="preserve"><value>Chuyển sang thiết bị phát kế tiếp</value></data>
   <data name="Tray_Action_NextProfile" xml:space="preserve"><value>Chuyển sang profile kế tiếp</value></data>
   <data name="Tray_Action_None" xml:space="preserve"><value>Không làm gì</value></data>
@@ -436,6 +446,7 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Tray_Open" xml:space="preserve"><value>Mở bảng điều khiển</value></data>
   <data name="Tray_Profiles" xml:space="preserve"><value>Hồ sơ âm thanh (Profiles)</value></data>
   <data name="Tray_Settings" xml:space="preserve"><value>Cài đặt &amp; Tự động hóa...</value></data>
+  <data name="Tray_Sleep" xml:space="preserve"><value>Hẹn giờ ngủ</value></data>
   <data name="Tray_StatusTooltip" xml:space="preserve"><value>QAS: {0} ({1})
 Micro: {2}</value></data>
   <data name="Tray_ToggleMic" xml:space="preserve"><value>Tắt/Bật Micro</value></data>
