@@ -15,6 +15,10 @@ namespace QuickAudioSwitcher.Core.Services
     public sealed class MicLevelLock : IDisposable
     {
         public const int MaxCorrectionsPerWindow = 8;
+        /// <summary>Within this distance of the target the level counts as "there" (devices move in discrete steps).</summary>
+        public const float Tolerance = 0.02f;
+        /// <summary>A device that stays put this close to the target after we asked for the target simply cannot go closer.</summary>
+        public const float StuckWindow = 0.06f;
         public static readonly TimeSpan CorrectionWindow = TimeSpan.FromSeconds(5);
         public static readonly TimeSpan BackOff = TimeSpan.FromSeconds(30);
 
@@ -27,6 +31,8 @@ namespace QuickAudioSwitcher.Core.Services
         private readonly Queue<DateTime> _corrections = new();
         private Timer? _timer;
         private DateTime _suspendedUntil = DateTime.MinValue;
+        private float _lastObservedBeforeSet = -1f;
+        private float _lastTargetSet = -1f;
         private bool _started;
 
         /// <summary>Number of times the level was put back (for tests and diagnostics).</summary>
@@ -73,7 +79,7 @@ namespace QuickAudioSwitcher.Core.Services
             if (!IsEnabled) return;
             var mic = _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia);
             if (mic == null || !string.Equals(mic.Id, e.DeviceId, StringComparison.OrdinalIgnoreCase)) return;
-            if (Math.Abs(e.Volume - TargetLevel) <= 0.01f) return;
+            if (Math.Abs(e.Volume - TargetLevel) <= Tolerance) return;
             Schedule();
         }
 
@@ -109,8 +115,22 @@ namespace QuickAudioSwitcher.Core.Services
                 var mic = _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia);
                 if (mic == null) return;
                 float target = TargetLevel;
-                if (Math.Abs(mic.MasterVolume - target) <= 0.01f) return;
+                float observed = mic.MasterVolume;
+                if (Math.Abs(observed - target) <= Tolerance) return;
 
+                // Many microphones only accept discrete steps: ask for 80% and it reads back 77%. If our last correction
+                // towards this very target left the level exactly where it is now (and close to it), there is nothing
+                // left to fix — chasing it would loop until the back-off kicks in.
+                float distance = Math.Abs(observed - target);
+                if (distance <= StuckWindow &&
+                    Math.Abs(_lastTargetSet - target) < 0.0001f &&
+                    Math.Abs(_lastObservedBeforeSet - observed) < 0.0015f)
+                {
+                    return;
+                }
+
+                _lastObservedBeforeSet = observed;
+                _lastTargetSet = target;
                 _devices.SetMasterVolume(mic.Id, target);
                 lock (_lock)
                 {

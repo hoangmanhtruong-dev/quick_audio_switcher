@@ -24,6 +24,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P31_MicLock_PutsLevelBack", Test_MicLock_Corrects);
             registry.Add("Test_P31_MicLock_OnlyDefaultMicAndOnlyWhenAllowed", Test_MicLock_Scope);
             registry.Add("Test_P31_MicLock_BacksOffWhenSomethingFightsIt", Test_MicLock_BackOff);
+            registry.Add("Test_P31_MicLock_DoesNotChaseAMicThatSnapsToSteps", Test_MicLock_StepSnapping);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -182,6 +183,31 @@ namespace QuickAudioSwitcher.Tests.Suites
 
             mgr.CurrentSettings.Devices.MicLockLevelPercent = 400;
             Assert.AreEqual(1.0f, new MicLevelLock(dev, mgr).TargetLevel, "Target is clamped to 100%");
+        }
+
+        private static void Test_MicLock_StepSnapping()
+        {
+            // Hardware that only takes discrete steps: asking for 80% reads back 77%. That must settle, not loop.
+            var (dev, _, mlock) = CreateLock();
+            mlock.Enforce();                                    // 30% -> asks for 80%
+            dev.SetMasterVolume("{mic}", 0.77f);                // the device snaps to its nearest step
+            mlock.Enforce();                                    // 3% off: one more attempt
+            dev.SetMasterVolume("{mic}", 0.77f);                // ...and it lands on the same step again
+            int settled = mlock.CorrectionCount;
+            for (int i = 0; i < 5; i++) mlock.Enforce();
+            Assert.AreEqual(settled, mlock.CorrectionCount, "A device that cannot go closer must not be chased forever");
+            Assert.IsTrue(settled <= 2, $"At most two attempts, got {settled}");
+
+            dev.SetMasterVolume("{mic}", 0.30f);                // a real change (an app dragged it down) is still fixed
+            mlock.Enforce();
+            Assert.AreEqual(0.80f, MicVolume(dev), "Real drift is still corrected");
+
+            // Within 2% counts as "there" (0.79 is fine)
+            dev.SetMasterVolume("{mic}", 0.79f);
+            int before = mlock.CorrectionCount;
+            mlock.Enforce();
+            Assert.AreEqual(before, mlock.CorrectionCount, "Within 2% is left alone");
+            mlock.Dispose();
         }
 
         private static void Test_MicLock_BackOff()
