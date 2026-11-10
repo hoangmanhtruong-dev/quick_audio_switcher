@@ -1822,5 +1822,41 @@
  "Promo_EndButton": {
   "en": "I understand",
   "vi": "Tôi đã hiểu"
+ },
+ "Settings_RadialTitle": {
+  "en": "Radial wheel",
+  "vi": "Vòng tròn nhanh (Radial Wheel)"
+ },
+ "Settings_RadialText": {
+  "en": "Hold this shortcut to open a wheel at the pointer, point at a slice and release: headphones, speakers, mute microphone, turn down the app in front.",
+  "vi": "Giữ phím tắt để hiện vòng tròn tại con trỏ, chỉ vào một ô rồi thả: tai nghe, loa, tắt mic, giảm âm lượng app đang mở."
+ },
+ "Radial_Headphones": {
+  "en": "Headphones",
+  "vi": "Tai nghe"
+ },
+ "Radial_Speakers": {
+  "en": "Speakers",
+  "vi": "Loa"
+ },
+ "Radial_MicMute": {
+  "en": "Mute mic",
+  "vi": "Tắt mic"
+ },
+ "Radial_AppDown": {
+  "en": "App volume down",
+  "vi": "Giảm âm lượng app"
+ },
+ "Radial_NoDevice": {
+  "en": "No such output device is connected",
+  "vi": "Không có thiết bị phát phù hợp đang kết nối"
+ },
+ "Radial_AlreadyThere": {
+  "en": "Already using it",
+  "vi": "Đang dùng thiết bị này rồi"
+ },
+ "Radial_AppDownDone": {
+  "en": "App volume down {0}%",
+  "vi": "Đã giảm âm lượng app {0}%"
  }
 }

@@ -62,6 +62,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P50_DragAndDrop_RouteToDevice", Test_Drag_RouteToDevice);
             registry.Add("Test_P51_PromoEndNotice_OnlyOnceAndNotForNewInstalls", Test_Promo_End);
             registry.Add("Test_P51_FreeProProgram_CutsTrialAtTheFixedDate", Test_FreePro_Cutoff);
+            registry.Add("Test_P52_RadialWheel_SlicesAndDevicePick", Test_Radial);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -903,6 +904,30 @@ namespace QuickAudioSwitcher.Tests.Suites
             // The earlier date always wins, so deleting settings.json cannot push the end date out.
             Assert.AreEqual(cutoff, FreeProProgram.Earliest(cutoff, cutoff.AddDays(10)));
             Assert.AreEqual(cutoff, FreeProProgram.Earliest(null, cutoff));
+        }
+
+        private static void Test_Radial()
+        {
+            const double dz = 20;
+            Assert.AreEqual(RadialAction.None, RadialWheel.ActionAt(5, -5, dz), "Inside the hub nothing is chosen");
+            Assert.AreEqual(RadialAction.Headphones, RadialWheel.ActionAt(0, -100, dz), "12 o'clock");
+            Assert.AreEqual(RadialAction.Headphones, RadialWheel.ActionAt(30, -100, dz), "A little right of up is still headphones");
+            Assert.AreEqual(RadialAction.Speakers, RadialWheel.ActionAt(100, 0, dz), "3 o'clock");
+            Assert.AreEqual(RadialAction.MicMute, RadialWheel.ActionAt(0, 100, dz), "6 o'clock (screen y grows downward)");
+            Assert.AreEqual(RadialAction.AppVolumeDown, RadialWheel.ActionAt(-100, 0, dz), "9 o'clock");
+            Assert.AreEqual(RadialAction.Speakers, RadialWheel.ActionAt(100, -90, dz), "Between 12 and 3, past 45 degrees: speakers");
+            Assert.AreEqual(RadialAction.Headphones, RadialWheel.ActionAt(-10, -100, dz), "Slightly left of up wraps to headphones");
+
+            var devices = new List<AudioDeviceInfo>
+            {
+                Dev("{spk}", "Speakers", 0.5f, isDefault: true),
+                Dev("{hp}", "Headphones", 0.5f),
+                Dev("{tv}", "HDMI TV", 0.5f),
+            };
+            Assert.AreEqual("{hp}", RadialWheel.PickOutput(devices, true, "{spk}")!.Id, "Headphones slice picks the headphones");
+            Assert.IsTrue(RadialWheel.PickOutput(devices, false, "{spk}") == null, "Already on speakers: nothing to do");
+            Assert.AreEqual("{spk}", RadialWheel.PickOutput(devices, false, "{hp}")!.Id, "From headphones to the first speaker");
+            Assert.IsTrue(RadialWheel.PickOutput(devices.Where(d => d.Id != "{hp}"), true, "{spk}") == null, "No headphones connected");
         }
 
         private static void Test_Trimmer()

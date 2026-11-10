@@ -57,3 +57,11 @@
 - Chuyển từ loa sang tai nghe: âm lượng tăng dần thay vì dội thẳng vào tai.
 - Hẹn giờ ngủ (menu khay và command palette): giảm dần, tạm dừng phát, trả lại âm lượng.
 - Luật Focus có thể tắt âm thanh hệ thống Windows khi đang chạy.
+
+## Radial wheel and drag-and-drop (Pro)
+- Hold Ctrl+Alt+R: a wheel opens at the pointer. Point at headphones, speakers, mute mic or turn down the app in front, then release. Does not draw over exclusive-fullscreen games.
+- Drag an app onto an output device in the flyout to route it there.
+
+## Radial wheel và kéo-thả (Pro)
+- Giữ Ctrl+Alt+R: vòng tròn hiện tại con trỏ. Chỉ vào tai nghe, loa, tắt mic hoặc giảm âm lượng app đang mở rồi thả phím. Không vẽ được lên game fullscreen độc quyền.
+- Kéo một app thả lên thiết bị phát trong flyout để chuyển app sang thiết bị đó.

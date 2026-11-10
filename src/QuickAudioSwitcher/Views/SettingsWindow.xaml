@@ -578,6 +578,19 @@
                             <controls:HotKeyRecorderControl Width="260" Hotkey="{Binding HotkeysTab.CommandPaletteRecorder.CurrentBinding, Mode=TwoWay}" ExistingBindings="{Binding HotkeysTab.ActiveBindings}"/>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Circle24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{loc:Tr Settings_RadialTitle}" Style="{StaticResource RowTitle}"/>
+                                        <Border Style="{StaticResource ProBadge}"><TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/></Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Tr Settings_RadialText}" Style="{StaticResource RowText}"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <controls:HotKeyRecorderControl Width="260" Hotkey="{Binding HotkeysTab.RadialWheelRecorder.CurrentBinding, Mode=TwoWay}" ExistingBindings="{Binding HotkeysTab.ActiveBindings}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorClick24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_082}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_083}" Style="{StaticResource RowText}"/></StackPanel>

@@ -282,6 +282,8 @@ namespace QuickAudioSwitcher.Core.Models
         public HotkeyBinding FocusMode { get; set; } = new(["Ctrl", "Alt"], "F", true);
         /// <summary>Pro: type-to-switch command palette.</summary>
         public HotkeyBinding CommandPalette { get; set; } = new(["Ctrl", "Alt"], "P", true);
+        /// <summary>Pro: hold to show the radial wheel at the pointer, release to choose.</summary>
+        public HotkeyBinding RadialWheel { get; set; } = new(["Ctrl", "Alt"], "R", true);
         public PushToTalkSettings PushToTalk { get; set; } = new();
         public FocusedAppVolumeScrollSettings FocusedAppVolumeScroll { get; set; } = new();
         public HotkeyBinding FocusedAppMute { get; set; } = new(["Ctrl", "Alt"], "M", true);

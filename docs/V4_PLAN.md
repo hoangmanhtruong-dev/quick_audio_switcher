@@ -148,3 +148,5 @@ Chat Mix · profile theo dock · đồng bộ OneDrive · luật theo tiêu đ�
     và kích hoạt bằng mic của chính mình.
   - Focus: luật tự động có tuỳ chọn tắt âm thanh hệ thống (`#systemsounds`) và bật lại khi luật kết thúc.
   - **Bỏ mục 10** (nhớ âm lượng từng app theo thiết bị): Windows đã tự lưu trong `HKCU\...\PolicyConfig\PropertyStore` theo endpoint.
+- 2026-11-10: **P2 xong**: (13) kéo-thả app sang thiết bị trong flyout; (14) Radial Wheel (Ctrl+Alt+R, giữ để mở, thả để chọn; nhả phím phát hiện bằng
+  `GetAsyncKeyState`, không dùng hook); (15) Quick Device Pill: bỏ theo quyết định giữ nguyên bố cục. Thêm: thông báo xin lỗi + hạn ưu đãi Pro cố định.

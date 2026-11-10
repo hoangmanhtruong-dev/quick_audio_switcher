@@ -18,6 +18,7 @@ public class MockInputHookService : IInputHookService, IGlobalHotkeyService
     public event EventHandler? SwapPlaybackShortcutTriggered;
     public event EventHandler? FocusModeShortcutTriggered;
     public event EventHandler? CommandPaletteShortcutTriggered;
+    public event EventHandler? RadialWheelShortcutTriggered;
     public void RaiseSwapPlayback() => SwapPlaybackShortcutTriggered?.Invoke(this, EventArgs.Empty);
     public event EventHandler<(int ProcessId, int DeltaWheels)>? ActiveWindowScrollTriggered;
 

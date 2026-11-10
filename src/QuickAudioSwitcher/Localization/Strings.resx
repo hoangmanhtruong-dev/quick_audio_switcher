@@ -192,6 +192,13 @@ The "free Pro for one month" programme has now ended. The free Pro offer stays f
 
 Thank you for using Quick Audio Switcher and for your patience and support.</value></data>
   <data name="Promo_EndTitle" xml:space="preserve"><value>A sincere apology from the publisher</value></data>
+  <data name="Radial_AlreadyThere" xml:space="preserve"><value>Already using it</value></data>
+  <data name="Radial_AppDown" xml:space="preserve"><value>App volume down</value></data>
+  <data name="Radial_AppDownDone" xml:space="preserve"><value>App volume down {0}%</value></data>
+  <data name="Radial_Headphones" xml:space="preserve"><value>Headphones</value></data>
+  <data name="Radial_MicMute" xml:space="preserve"><value>Mute mic</value></data>
+  <data name="Radial_NoDevice" xml:space="preserve"><value>No such output device is connected</value></data>
+  <data name="Radial_Speakers" xml:space="preserve"><value>Speakers</value></data>
   <data name="Routing_DefaultOption" xml:space="preserve"><value>Default</value></data>
   <data name="Routing_DefaultShort" xml:space="preserve"><value>(Default)</value></data>
   <data name="Routing_RoutedTo" xml:space="preserve"><value>Output: {0}</value></data>
@@ -423,6 +430,8 @@ Save them before closing?</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>
+  <data name="Settings_RadialText" xml:space="preserve"><value>Hold this shortcut to open a wheel at the pointer, point at a slice and release: headphones, speakers, mute microphone, turn down the app in front.</value></data>
+  <data name="Settings_RadialTitle" xml:space="preserve"><value>Radial wheel</value></data>
   <data name="Settings_SafeFadeText" xml:space="preserve"><value>Going from speakers to headphones, the sound rises over about 1.5 seconds instead of blasting at the speaker level. Touch the volume and it stops.</value></data>
   <data name="Settings_SafeFadeTitle" xml:space="preserve"><value>Fade in when switching to headphones</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Flip between the last two speakers or headphones you used, like Alt+Tab for audio</value></data>

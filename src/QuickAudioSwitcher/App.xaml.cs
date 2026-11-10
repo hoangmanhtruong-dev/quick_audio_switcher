@@ -430,6 +430,7 @@ namespace QuickAudioSwitcher
 
                 // Pro command palette: type to switch device / profile / run an action
                 _inputHook.CommandPaletteShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowCommandPalette);
+                _inputHook.HotkeyService.RadialWheelShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowRadialWheel);
 
                 _inputHook.ActiveWindowScrollTriggered += (s, ev) =>
                 {
@@ -936,6 +937,81 @@ namespace QuickAudioSwitcher
         }
 
         private CommandPaletteWindow? _commandPalette;
+        private RadialWheelWindow? _radialWheel;
+        private DateTime _radialClosedAt = DateTime.MinValue;
+
+        /// <summary>Pro: hold the shortcut to show the wheel at the pointer, release over a slice to act.</summary>
+        private void ShowRadialWheel()
+        {
+            if (_radialWheel != null || DateTime.UtcNow - _radialClosedAt < TimeSpan.FromMilliseconds(400)) return; // key auto-repeat
+            if (_licenseService != null && !_licenseService.IsPro)
+            {
+                _osdService.ShowInfo(Loc.Format("Osd_ProOnly", Loc.Get("Settings_RadialTitle")), Wpf.Ui.Controls.SymbolRegular.Premium24);
+                return;
+            }
+
+            var binding = Settings.Hotkeys.RadialWheel;
+            if (!Enum.TryParse<System.Windows.Input.Key>(MapKeyName(binding.Key), true, out var key)) return;
+            int vk = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
+            if (vk == 0 || (Core.Interop.Win32Native.GetAsyncKeyState(vk) & 0x8000) == 0) return;      // released already: a tap, not a hold
+
+            var wheel = new RadialWheelWindow(vk, a => Loc.Get(a switch
+            {
+                RadialAction.Headphones => "Radial_Headphones",
+                RadialAction.Speakers => "Radial_Speakers",
+                RadialAction.MicMute => "Radial_MicMute",
+                _ => "Radial_AppDown",
+            }));
+            wheel.Chosen += ExecuteRadialAction;
+            wheel.Closed += (_, _) => { _radialWheel = null; _radialClosedAt = DateTime.UtcNow; };
+            _radialWheel = wheel;
+            wheel.ShowAtPointer();
+        }
+
+        private static string MapKeyName(string key) => key switch { "Win" => "LWin", _ => key };
+
+        private void ExecuteRadialAction(RadialAction action)
+        {
+            try
+            {
+                switch (action)
+                {
+                    case RadialAction.Headphones:
+                    case RadialAction.Speakers:
+                    {
+                        bool personal = action == RadialAction.Headphones;
+                        var current = _deviceService.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
+                        var target = RadialWheel.PickOutput(_deviceService.GetActiveDevices(EDataFlow.eRender), personal, current?.Id);
+                        if (target == null)
+                        {
+                            _osdService.ShowInfo(Loc.Get(current != null && DeviceKinds.IsPersonalAudio(current) == personal ? "Radial_AlreadyThere" : "Radial_NoDevice"),
+                                Wpf.Ui.Controls.SymbolRegular.Headphones24);
+                            return;
+                        }
+                        DeviceSwitch.SetOutput(_deviceService, target.Id, Settings.Devices.KeepCommunicationsLinked);
+                        _osdService.ShowInfo(DeviceNameFor(target.Id), personal ? Wpf.Ui.Controls.SymbolRegular.Headphones24 : Wpf.Ui.Controls.SymbolRegular.Speaker224);
+                        break;
+                    }
+                    case RadialAction.MicMute:
+                        ToggleMicMute();
+                        break;
+                    case RadialAction.AppVolumeDown:
+                    {
+                        int pid = new ForegroundWindowResolver().ResolveActiveSessionProcessId(_sessionService.GetActiveSessions());
+                        if (pid > 0)
+                        {
+                            _sessionService.AdjustSessionVolumeByProcessId(pid, RadialWheel.AppVolumeStepPercent);
+                            _osdService.ShowInfo(Loc.Format("Radial_AppDownDone", (int)-RadialWheel.AppVolumeStepPercent), Wpf.Ui.Controls.SymbolRegular.SpeakerMute24);
+                        }
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[RadialWheel] Action failed", ex);
+            }
+        }
 
         /// <summary>Opens the command palette (Pro). Items are rebuilt each time so they match current devices/profiles.</summary>
         private void ShowCommandPalette()

@@ -795,6 +795,7 @@ namespace QuickAudioSwitcher.ViewModels
         public KeyRecorderViewModel SwapPlaybackRecorder { get; }
         public KeyRecorderViewModel FocusModeRecorder { get; }
         public KeyRecorderViewModel CommandPaletteRecorder { get; }
+        public KeyRecorderViewModel RadialWheelRecorder { get; }
 
         public ObservableCollection<ProfileHotkeyItemViewModel> ProfileHotkeys { get; } = [];
 
@@ -846,6 +847,12 @@ namespace QuickAudioSwitcher.ViewModels
                 _onChangedCallback();
             });
 
+            RadialWheelRecorder = new KeyRecorderViewModel(settings.Hotkeys.RadialWheel, GetAllActiveBindings, b =>
+            {
+                if (b != null) settings.Hotkeys.RadialWheel = b;
+                _onChangedCallback();
+            });
+
             RefreshProfileHotkeys();
         }
 
@@ -870,6 +877,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (_settings.Hotkeys.SwapPreviousPlayback != null) list.Add(_settings.Hotkeys.SwapPreviousPlayback);
             if (_settings.Hotkeys.FocusMode != null) list.Add(_settings.Hotkeys.FocusMode);
             if (_settings.Hotkeys.CommandPalette != null) list.Add(_settings.Hotkeys.CommandPalette);
+            if (_settings.Hotkeys.RadialWheel != null) list.Add(_settings.Hotkeys.RadialWheel);
 
             foreach (var p in _profileManager.Profiles)
             {
@@ -888,6 +896,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (SwapPlaybackRecorder.CurrentBinding != null) settings.Hotkeys.SwapPreviousPlayback = SwapPlaybackRecorder.CurrentBinding;
             if (FocusModeRecorder.CurrentBinding != null) settings.Hotkeys.FocusMode = FocusModeRecorder.CurrentBinding;
             if (CommandPaletteRecorder.CurrentBinding != null) settings.Hotkeys.CommandPalette = CommandPaletteRecorder.CurrentBinding;
+            if (RadialWheelRecorder.CurrentBinding != null) settings.Hotkeys.RadialWheel = RadialWheelRecorder.CurrentBinding;
         }
     }
 

@@ -192,6 +192,13 @@ Chương trình miễn phí Pro 1 tháng đã kết thúc. Gói Pro miễn phí 
 
 Cảm ơn bạn đã sử dụng Quick Audio Switcher, cùng sự kiên nhẫn và ủng hộ của bạn.</value></data>
   <data name="Promo_EndTitle" xml:space="preserve"><value>Lời xin lỗi chân thành từ nhà phát hành</value></data>
+  <data name="Radial_AlreadyThere" xml:space="preserve"><value>Đang dùng thiết bị này rồi</value></data>
+  <data name="Radial_AppDown" xml:space="preserve"><value>Giảm âm lượng app</value></data>
+  <data name="Radial_AppDownDone" xml:space="preserve"><value>Đã giảm âm lượng app {0}%</value></data>
+  <data name="Radial_Headphones" xml:space="preserve"><value>Tai nghe</value></data>
+  <data name="Radial_MicMute" xml:space="preserve"><value>Tắt mic</value></data>
+  <data name="Radial_NoDevice" xml:space="preserve"><value>Không có thiết bị phát phù hợp đang kết nối</value></data>
+  <data name="Radial_Speakers" xml:space="preserve"><value>Loa</value></data>
   <data name="Routing_DefaultOption" xml:space="preserve"><value>Mặc định</value></data>
   <data name="Routing_DefaultShort" xml:space="preserve"><value>(Mặc định)</value></data>
   <data name="Routing_RoutedTo" xml:space="preserve"><value>Định tuyến: {0}</value></data>
@@ -423,6 +430,8 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Loa</value></data>
+  <data name="Settings_RadialText" xml:space="preserve"><value>Giữ phím tắt để hiện vòng tròn tại con trỏ, chỉ vào một ô rồi thả: tai nghe, loa, tắt mic, giảm âm lượng app đang mở.</value></data>
+  <data name="Settings_RadialTitle" xml:space="preserve"><value>Vòng tròn nhanh (Radial Wheel)</value></data>
   <data name="Settings_SafeFadeText" xml:space="preserve"><value>Chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì nổ ngay ở mức của loa. Bạn chạm vào âm lượng là nó dừng.</value></data>
   <data name="Settings_SafeFadeTitle" xml:space="preserve"><value>Tăng dần âm lượng khi chuyển sang tai nghe</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Chuyển qua lại giữa hai loa/tai nghe dùng gần nhất, như Alt+Tab cho âm thanh</value></data>
