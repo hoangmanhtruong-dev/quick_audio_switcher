@@ -20,6 +20,7 @@ namespace QuickAudioSwitcher.Tests.Suites
         {
             // Model & Schema tests
             registry.Add("Test_RuleEngine_AutoSwitchRule_ConvenienceProperties", Test_RuleEngine_AutoSwitchRule_ConvenienceProperties);
+            registry.Add("Test_RuleEngine_MuteSystemSounds_WhileRuleActive", Test_RuleEngine_MuteSystemSounds);
             registry.Add("Test_RuleEngine_AutoSwitchRule_JsonSerializationRoundtrip", Test_RuleEngine_AutoSwitchRule_JsonSerializationRoundtrip);
 
             // CooldownFilter tests
@@ -338,6 +339,30 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.NotNull(engine.ActiveRule);
             Assert.AreEqual("r_high", engine.ActiveRule!.Id);
             Assert.AreEqual(pVoice.Id, profMgr.ActiveProfile?.Id);
+        }
+
+        private void Test_RuleEngine_MuteSystemSounds()
+        {
+            var (profMgr, _, pGame, _) = CreateTestProfiles();
+            using var sessions = new MockAudioSessionService();
+            sessions.AddSession("#systemsounds", 0, "System Sounds", 1.0f);
+            var rule = new AutoSwitchRule
+            {
+                Id = "focus", Priority = 1,
+                Triggers = new RuleTriggers { ProcessNames = ["code.exe"] },
+                Actions = new RuleActions { ApplyProfileId = pGame.Id, MuteSystemSounds = true },
+                RevertOnExit = new RuleRevert { Enabled = false }
+            };
+            using var engine = new AutoSwitchRuleEngine(profMgr, audioSessionService: sessions, initialRules: [rule]);
+            engine.Start();
+            bool Muted() => sessions.GetActiveSessions().First(x => x.GroupKey == "#systemsounds").IsMuted;
+
+            Assert.IsFalse(Muted());
+            engine.SimulateWindowFocus("code.exe");
+            Assert.AreEqual("focus", engine.ActiveRule?.Id);
+            Assert.IsTrue(Muted(), "System sounds are muted while the focus rule is active");
+            engine.SimulateProcessExit("code.exe");
+            Assert.IsFalse(Muted(), "...and come back when it ends");
         }
 
         private void Test_RuleEngine_HigherPriorityPreemptsLowerPriority()

@@ -42,6 +42,7 @@ Chi tiết xem tại file log:
   <data name="Editor_DuckLevel" xml:space="preserve"><value>Mức giảm</value></data>
   <data name="Editor_ForceUnmute" xml:space="preserve"><value>Bật micro khi kích hoạt hồ sơ này</value></data>
   <data name="Editor_MicVolume" xml:space="preserve"><value>Mức micro</value></data>
+  <data name="Editor_MuteSystemSounds" xml:space="preserve"><value>Tắt âm thanh hệ thống Windows khi luật này đang chạy</value></data>
   <data name="Editor_Name" xml:space="preserve"><value>Tên</value></data>
   <data name="Editor_NameHint" xml:space="preserve"><value>vd: Chơi game, Họp online</value></data>
   <data name="Editor_OutputVolume" xml:space="preserve"><value>Âm lượng phát</value></data>

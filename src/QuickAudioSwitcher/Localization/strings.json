@@ -1806,5 +1806,9 @@
  "Sleep_PaletteEndOfTrack": {
   "en": "Sleep timer: end of this track",
   "vi": "Hẹn giờ ngủ: hết bài này"
+ },
+ "Editor_MuteSystemSounds": {
+  "en": "Mute Windows system sounds while this rule is active",
+  "vi": "Tắt âm thanh hệ thống Windows khi luật này đang chạy"
  }
 }

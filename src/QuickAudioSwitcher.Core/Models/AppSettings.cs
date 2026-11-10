@@ -548,6 +548,8 @@ namespace QuickAudioSwitcher.Core.Models
     {
         public string ApplyProfileId { get; set; } = "";
         public List<AppDuckingSetting> DuckOtherApps { get; set; } = [];
+        /// <summary>Focus: mute the Windows system sounds (notification dings) while the rule is active.</summary>
+        public bool MuteSystemSounds { get; set; } = false;
     }
 
     public record AppDuckingSetting(string ProcessName, int TargetVolumePercent);

@@ -106,6 +106,7 @@
                     </Grid>
 
                     <CheckBox Content="{loc:Tr Editor_Duck}" IsChecked="{Binding DuckBackgroundApps}" Margin="0,18,0,0"/>
+                    <CheckBox Content="{loc:Tr Editor_MuteSystemSounds}" IsChecked="{Binding MuteSystemSounds}" Margin="0,10,0,0"/>
                     <Grid Margin="28,8,0,0" IsEnabled="{Binding DuckBackgroundApps}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Slider Minimum="0" Maximum="100" Value="{Binding DuckingVolumePercent}" IsMoveToPointEnabled="True"

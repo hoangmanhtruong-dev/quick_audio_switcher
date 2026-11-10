@@ -1546,6 +1546,7 @@ namespace QuickAudioSwitcher.ViewModels
         private string _processNamesCsv = "";
         private string _targetProfileId = "";
         private bool _duckBackgroundApps = false;
+        private bool _muteSystemSounds = false;
         private int _duckingVolumePercent = 20;
         private string _fallbackProfileId = "previous";
         private double _cooldownSeconds = 5.0;
@@ -1618,6 +1619,12 @@ namespace QuickAudioSwitcher.ViewModels
             set => SetProperty(ref _duckBackgroundApps, value);
         }
 
+        public bool MuteSystemSounds
+        {
+            get => _muteSystemSounds;
+            set => SetProperty(ref _muteSystemSounds, value);
+        }
+
         public int DuckingVolumePercent
         {
             get => _duckingVolumePercent;
@@ -1668,6 +1675,7 @@ namespace QuickAudioSwitcher.ViewModels
             ProcessNamesCsv = string.Join(", ", rule.TargetProcesses);
             TargetProfileId = rule.TargetProfileId;
             DuckBackgroundApps = rule.DuckBackgroundApps;
+            MuteSystemSounds = rule.Actions.MuteSystemSounds;
             DuckingVolumePercent = rule.DuckingVolumeReductionPercent;
             FallbackProfileId = rule.RevertOnExit.FallbackProfileId;
             CooldownSeconds = rule.CooldownSeconds;
@@ -1714,6 +1722,7 @@ namespace QuickAudioSwitcher.ViewModels
             rule.Triggers.TimeEndHour = TimeEndHour;
             rule.TargetProfileId = TargetProfileId;
             rule.DuckBackgroundApps = DuckBackgroundApps;
+            rule.Actions.MuteSystemSounds = MuteSystemSounds;
             rule.DuckingVolumeReductionPercent = DuckingVolumePercent;
             rule.RevertOnExit.FallbackProfileId = FallbackProfileId;
             rule.CooldownSeconds = CooldownSeconds;

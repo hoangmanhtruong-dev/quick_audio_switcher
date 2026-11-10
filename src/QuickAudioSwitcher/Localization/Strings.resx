@@ -42,6 +42,7 @@ Details are in the log file:
   <data name="Editor_DuckLevel" xml:space="preserve"><value>How much to lower them</value></data>
   <data name="Editor_ForceUnmute" xml:space="preserve"><value>Unmute the microphone when this profile is activated</value></data>
   <data name="Editor_MicVolume" xml:space="preserve"><value>Microphone level</value></data>
+  <data name="Editor_MuteSystemSounds" xml:space="preserve"><value>Mute Windows system sounds while this rule is active</value></data>
   <data name="Editor_Name" xml:space="preserve"><value>Name</value></data>
   <data name="Editor_NameHint" xml:space="preserve"><value>e.g. Gaming, Meetings</value></data>
   <data name="Editor_OutputVolume" xml:space="preserve"><value>Output volume</value></data>

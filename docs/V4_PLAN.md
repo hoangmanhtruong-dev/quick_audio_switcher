@@ -140,3 +140,11 @@ Chat Mix · profile theo dock · đồng bộ OneDrive · luật theo tiêu đ�
   (4) hook chuột Alt+cuộn có công tắc trong Settings và được gỡ hẳn khi tắt (hook bàn phím vốn chỉ chạy khi bật Push-to-talk);
   (5) `build/soak.ps1` để chạy 8 giờ (chưa chạy bản 8 giờ — bạn chạy qua đêm: `.\build\soak.ps1 -DurationMinutes 480`).
   Việc còn lại của P0: kết quả soak 8 giờ. Mục tiêu sửa lại: CPU rảnh < 0,5 %, working set < 50 MB (đã đạt).
+- 2026-11-10: **P1 xong** (trừ phần hoãn bên dưới):
+  - Ghim micro mặc định + giữ "Communications" đi cùng thiết bị phát (`DeviceSwitch`, `DefaultDevicePin` theo flow).
+  - Safe Acoustic Transition: loa → tai nghe fade-in 1,5 s (ease-out cubic), dừng ngay khi người dùng chạm âm lượng.
+  - Sleep Timer (tray + command palette): fade 30 s, tạm dừng media, trả lại âm lượng; "hết bài này".
+  - Ducking: thời gian chờ im lặng mặc định 2000 → 1500 ms. **Hoãn**: đường cong ease-out cho ducking (7 test cũ khẳng định tuyến tính/mượt)
+    và kích hoạt bằng mic của chính mình.
+  - Focus: luật tự động có tuỳ chọn tắt âm thanh hệ thống (`#systemsounds`) và bật lại khi luật kết thúc.
+  - **Bỏ mục 10** (nhớ âm lượng từng app theo thiết bị): Windows đã tự lưu trong `HKCU\...\PolicyConfig\PropertyStore` theo endpoint.

@@ -325,7 +325,30 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
             }
         }
 
+        if (rule.Actions.MuteSystemSounds) MuteSystemSounds();
+
         ActiveRuleChanged?.Invoke(this, ActiveRule);
+    }
+
+    private const string SystemSoundsKey = "#systemsounds";
+    private bool _mutedSystemSounds;
+
+    private void MuteSystemSounds()
+    {
+        try
+        {
+            _audioSessionService?.SetSessionMute(SystemSoundsKey, true);
+            _mutedSystemSounds = true;
+        }
+        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+    }
+
+    private void UnmuteSystemSounds()
+    {
+        if (!_mutedSystemSounds) return;
+        _mutedSystemSounds = false;
+        try { _audioSessionService?.SetSessionMute(SystemSoundsKey, false); }
+        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
     }
 
     private void RevertActiveRule(string? explicitFallbackProfile = null)
@@ -352,6 +375,7 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 
     private void RestoreAllDuckedApps()
     {
+        UnmuteSystemSounds();
         _duckingCoordinator.RestoreDucking();
 
         foreach (var kvp in _appBaselineVolumes)

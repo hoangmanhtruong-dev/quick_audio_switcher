@@ -45,3 +45,15 @@
 - Icon ứng dụng trong mixer, nhận ra Chrome, Discord, Spotify ngay lập tức.
 - Chọn việc nhấp đúp icon khay làm gì (thiết bị phát kế tiếp, mở bảng âm lượng, profile kế tiếp, tắt mic, mở Cài đặt, hoặc không làm gì). Mặc định giờ xoay vòng qua mọi thiết bị phát, trước đây chỉ đổi qua lại hai thiết bị đầu tiên.
 - (Pro) Ghim một thiết bị phát làm mặc định: nếu Windows hoặc driver tự đổi đi, Quick Audio Switcher đổi lại. Lựa chọn của bạn trong app luôn được tôn trọng.
+
+## Also in 3.1.0 (Pro)
+- Pin your default microphone; calls follow your playback device.
+- Safe Acoustic Transition: switching from speakers to headphones fades the volume in instead of blasting your ears.
+- Sleep timer (tray menu and command palette): fades out, pauses playback, restores your volume.
+- Focus rules can mute Windows system sounds while active.
+
+## Thêm trong 3.1.0 (Pro)
+- Ghim micro mặc định; cuộc gọi đi theo thiết bị phát.
+- Chuyển từ loa sang tai nghe: âm lượng tăng dần thay vì dội thẳng vào tai.
+- Hẹn giờ ngủ (menu khay và command palette): giảm dần, tạm dừng phát, trả lại âm lượng.
+- Luật Focus có thể tắt âm thanh hệ thống Windows khi đang chạy.
