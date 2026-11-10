@@ -120,6 +120,9 @@ namespace QuickAudioSwitcher.Tests.Snapshots
                 ["island-mic"] = () => CreateIsland(i => i.ShowMicMute(true)),
                 ["island-compact"] = () => CreateIsland(null, playing: true),
                 ["island-media"] = () => CreateIsland(i => i.ExpandMedia(), playing: true),
+                ["island-mic"] = () => CreateIsland(null, micApp: "zoom.exe"),
+                ["island-compact-mic"] = () => CreateIsland(null, playing: true, micApp: "zoom.exe"),
+                ["island-battery"] = () => CreateIsland(i => i.ShowDeviceSwitch("WH-1000XM5", true, 80)),
             };
             var selected = only?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -244,16 +247,50 @@ namespace QuickAudioSwitcher.Tests.Snapshots
             return window;
         }
 
-        private static Window CreateIsland(Action<DynamicIslandWindow>? show, bool playing = false)
+        private sealed class FakeMicWatcher : QuickAudioSwitcher.Core.Services.IMicrophoneWatcher
+        {
+            public bool IsRunning => true;
+            public bool IsMicActive { get; set; }
+            public IReadOnlyList<string> ActiveMicProcesses { get; set; } = [];
+            public event EventHandler<bool>? MicActiveStateChanged { add { } remove { } }
+            public void Start() { }
+            public void Stop() { }
+            public void Dispose() { }
+        }
+
+        /// <summary>A small gradient "album cover" as PNG bytes.</summary>
+        private static byte[] MakeCoverArt()
+        {
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                var bg = new LinearGradientBrush(Color.FromRgb(0xFF, 0x5E, 0x62), Color.FromRgb(0x6A, 0x11, 0xCB), 45);
+                dc.DrawRectangle(bg, null, new Rect(0, 0, 128, 128));
+                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), null, new Point(64, 64), 34, 34);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(0x2B, 0x10, 0x55)), null, new Point(64, 64), 12, 12);
+            }
+            var bmp = new RenderTargetBitmap(128, 128, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(bmp));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        }
+
+        private static Window CreateIsland(Action<DynamicIslandWindow>? show, bool playing = false, string? micApp = null)
         {
             var settings = new AppSettings();
             settings.DynamicIsland.Enabled = true;
             var nowPlaying = new Mocks.MockNowPlayingService();
             // Set before the window exists so no queued change notification can override the state we pose below.
             if (playing)
-                nowPlaying.Set(new QuickAudioSwitcher.Services.NowPlayingInfo("Blinding Lights", "The Weeknd", "Spotify", true, true, true));
-            var island = new DynamicIslandWindow(settings, new MockLicenseService(LicenseStatus.ProLifetime), nowPlaying);
-            if (playing) island.Refresh();
+                nowPlaying.Set(new QuickAudioSwitcher.Services.NowPlayingInfo(
+                    "Blinding Lights", "The Weeknd", "Spotify", true, true, true,
+                    MakeCoverArt(), TimeSpan.FromSeconds(225), TimeSpan.FromSeconds(72), DateTime.UtcNow, true));
+            var mic = micApp == null ? null : new FakeMicWatcher { IsMicActive = true, ActiveMicProcesses = [micApp] };
+            var island = new DynamicIslandWindow(settings, new MockLicenseService(LicenseStatus.ProLifetime), nowPlaying, mic);
+            if (playing || micApp != null) island.Refresh();
             show?.Invoke(island);
             return island;
         }

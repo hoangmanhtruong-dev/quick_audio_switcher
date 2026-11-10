@@ -31,6 +31,8 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P32_Limiter_ClampsAboveCap_OnlyLimitedDevices", Test_Limiter_Clamps);
             registry.Add("Test_P32_Limiter_EnforcesOnStart_FreeUsersExempt", Test_Limiter_StartAndGate);
             registry.Add("Test_P32_Flyout_SliderEndsAtDeviceLimit", Test_Flyout_MaxPercent);
+            registry.Add("Test_P32_NowPlaying_PositionExtrapolatesAndClamps", Test_NowPlaying_Position);
+            registry.Add("Test_P32_Island_MicInUseIsOnByDefault", Test_Island_Defaults);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -277,6 +279,30 @@ namespace QuickAudioSwitcher.Tests.Suites
                 null, settings, dispatcher: a => a());
             free.Refresh();
             Assert.AreEqual(100.0, free.OutputDevices.Single(d => d.Id == "{hp}").MaxPercent, "Without Pro the limit is not applied");
+        }
+
+        private static void Test_NowPlaying_Position()
+        {
+            var t0 = new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+            var playing = new QuickAudioSwitcher.Services.NowPlayingInfo("T", "A", "S", true, true, true,
+                null, TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(60), t0, true);
+            Assert.AreEqual(TimeSpan.FromSeconds(70), playing.PositionNow(t0.AddSeconds(10)), "A playing track keeps moving");
+            Assert.AreEqual(TimeSpan.FromSeconds(200), playing.PositionNow(t0.AddMinutes(10)), "Never past the end of the track");
+
+            var paused = playing with { IsPlaying = false };
+            Assert.AreEqual(TimeSpan.FromSeconds(60), paused.PositionNow(t0.AddSeconds(30)), "A paused track stays where it is");
+
+            var live = playing with { Duration = default, Position = default, PositionAtUtc = default };
+            Assert.AreEqual(TimeSpan.Zero, live.PositionNow(t0), "No timeline (live stream) -> zero, no crash");
+        }
+
+        private static void Test_Island_Defaults()
+        {
+            var s = new AppSettings();
+            Assert.IsTrue(s.DynamicIsland.ShowMicInUse, "The mic indicator is a privacy aid, on once the island is on");
+            var vm = new ProExtrasViewModel(s, () => { });
+            vm.IslandShowMicInUse = false;
+            Assert.IsFalse(s.DynamicIsland.ShowMicInUse);
         }
 
         // ------------------------------------------------------------------ mic lock

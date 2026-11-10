@@ -4,18 +4,37 @@ using System.Threading.Tasks;
 namespace QuickAudioSwitcher.Services
 {
     /// <summary>What the system media session (Spotify, browser, YouTube Music...) is playing right now.</summary>
+    /// <param name="Art">Album art / thumbnail as an encoded image (PNG/JPEG), when the app provides one.</param>
+    /// <param name="Duration">Track length; zero when unknown (live streams).</param>
+    /// <param name="Position">Play position at <paramref name="PositionAtUtc"/>; extrapolate while playing.</param>
     public sealed record NowPlayingInfo(
         string Title,
         string Artist,
         string SourceApp,
         bool IsPlaying,
         bool CanPrevious,
-        bool CanNext);
+        bool CanNext,
+        byte[]? Art = null,
+        TimeSpan Duration = default,
+        TimeSpan Position = default,
+        DateTime PositionAtUtc = default,
+        bool CanSeek = false)
+    {
+        /// <summary>The play position right now (extrapolated while playing, clamped to the track length).</summary>
+        public TimeSpan PositionNow(DateTime utcNow)
+        {
+            var pos = Position;
+            if (IsPlaying && PositionAtUtc != default) pos += utcNow - PositionAtUtc;
+            if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
+            if (Duration > TimeSpan.Zero && pos > Duration) pos = Duration;
+            return pos;
+        }
+    }
 
     /// <summary>Reads and controls the Windows media session (SMTC). Abstracted so the Island can be tested without WinRT.</summary>
     public interface INowPlayingService : IDisposable
     {
-        /// <summary>Raised (on a background thread) whenever the track or play state changes.</summary>
+        /// <summary>Raised (on a background thread) whenever the track, play state or timeline changes.</summary>
         event EventHandler? Changed;
 
         /// <summary>The session to show: a playing one if any, otherwise the system's current one; null when there is none.</summary>
@@ -25,6 +44,9 @@ namespace QuickAudioSwitcher.Services
         Task TogglePlayPauseAsync();
         Task NextAsync();
         Task PreviousAsync();
+
+        /// <summary>Jumps to a position in the current track (only when <see cref="NowPlayingInfo.CanSeek"/>).</summary>
+        Task SeekAsync(TimeSpan position);
 
         /// <summary>Pauses every playing session (used when the output device disappears).</summary>
         Task PauseAllAsync();

@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
         Title="QuickAudioSwitcher Island"
-        Width="420" Height="140"
+        Width="420" Height="180"
         WindowStyle="None"
         ResizeMode="NoResize"
         AllowsTransparency="True"
@@ -56,7 +56,7 @@
         <Border x:Name="Pill"
                 HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="0,6,0,0"
-                Width="220" Height="36"
+                Width="240" Height="36"
                 CornerRadius="18"
                 Background="#FF000000"
                 BorderBrush="#2EFFFFFF" BorderThickness="1"
@@ -67,13 +67,22 @@
                 <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.45"/>
             </Border.Effect>
             <Grid>
-                <!-- Compact: what is playing -->
+                <!-- Compact: what is playing and/or who is using the microphone -->
                 <StackPanel x:Name="CompactPanel" Orientation="Horizontal" VerticalAlignment="Center"
-                            HorizontalAlignment="Center" Margin="14,0" Visibility="Collapsed">
-                    <ui:SymbolIcon x:Name="CompactIcon" Symbol="MusicNote124" FontSize="15" Foreground="#FF4CC2FF" Margin="0,0,8,0"/>
-                    <TextBlock x:Name="CompactText" FontSize="12" FontWeight="SemiBold" MaxWidth="150"
+                            HorizontalAlignment="Center" Margin="12,0" Visibility="Collapsed">
+                    <Grid Width="22" Height="22" Margin="0,0,9,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon x:Name="CompactIcon" Symbol="MusicNote124" FontSize="16" Foreground="#FF4CC2FF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border x:Name="CompactArtFrame" CornerRadius="6" ClipToBounds="True" Visibility="Collapsed">
+                            <Image x:Name="CompactArt" Stretch="UniformToFill"/>
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="CompactText" FontSize="12" FontWeight="SemiBold" MaxWidth="168"
                                TextTrimming="CharacterEllipsis" Foreground="{StaticResource IslandText}"
                                VerticalAlignment="Center"/>
+                    <!-- Orange dot like the privacy indicator on a phone: something is listening to the microphone -->
+                    <Ellipse x:Name="CompactMicDot" Width="8" Height="8" Fill="#FFFF9F43" Margin="9,0,0,0"
+                             VerticalAlignment="Center" Visibility="Collapsed"/>
                 </StackPanel>
 
                 <!-- Event: volume / device / mic / profile / info -->
@@ -85,6 +94,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ui:SymbolIcon x:Name="EventIcon" Grid.Row="0" Grid.Column="0" Symbol="Speaker224" FontSize="26"
                                    Foreground="{StaticResource IslandText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -94,25 +104,49 @@
                         <TextBlock x:Name="EventValue" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </StackPanel>
-                    <Border x:Name="EventTrack" Grid.Row="1" Grid.ColumnSpan="2" Height="4" CornerRadius="2"
+                    <!-- Battery chip (Bluetooth devices when they connect) -->
+                    <Border x:Name="EventBattery" Grid.Row="0" Grid.Column="2" Visibility="Collapsed" Margin="12,0,0,0"
+                            VerticalAlignment="Center" CornerRadius="10" Background="#2E6CCB5F" Padding="8,3">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Battery524" FontSize="14" Foreground="#FF6CCB5F" Margin="0,0,5,0"/>
+                            <TextBlock x:Name="EventBatteryText" FontSize="12" FontWeight="SemiBold" Foreground="#FF6CCB5F"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="EventTrack" Grid.Row="1" Grid.ColumnSpan="3" Height="4" CornerRadius="2"
                             Background="#33FFFFFF" Margin="0,9,0,0" ClipToBounds="True">
                         <Border x:Name="EventFill" HorizontalAlignment="Left" Width="0" CornerRadius="2" Background="#FF4CC2FF"/>
                     </Border>
                 </Grid>
 
                 <!-- Media card: shown while hovering the compact pill -->
-                <Grid x:Name="MediaPanel" Margin="20,12,20,10" Visibility="Collapsed">
+                <Grid x:Name="MediaPanel" Margin="18,14,18,12" Visibility="Collapsed">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="MediaTitle" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
-                                   TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="MediaArtist" FontSize="12" Foreground="{StaticResource IslandSubtext}"
-                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="64" Height="64" CornerRadius="10" Background="#26FFFFFF" ClipToBounds="True">
+                            <Grid>
+                                <ui:SymbolIcon Symbol="MusicNote224" FontSize="28" Foreground="#99FFFFFF"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image x:Name="MediaArt" Stretch="UniformToFill"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="MediaTitle" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="MediaArtist" FontSize="12" Foreground="{StaticResource IslandSubtext}"
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
                         <Button x:Name="BtnPrevious" Style="{StaticResource IslandButton}" Click="OnPreviousClicked"
                                 AutomationProperties.Name="{loc:Tr Island_Previous}">
                             <ui:SymbolIcon Symbol="Previous24" FontSize="20" Foreground="{StaticResource IslandText}"/>
@@ -126,6 +160,24 @@
                             <ui:SymbolIcon Symbol="Next24" FontSize="20" Foreground="{StaticResource IslandText}"/>
                         </Button>
                     </StackPanel>
+
+                    <!-- Timeline: elapsed, a bar you can click to seek, total -->
+                    <Grid x:Name="TimelineRow" Grid.Row="2" Margin="0,2,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="38"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ElapsedText" FontSize="11" Foreground="{StaticResource IslandSubtext}" VerticalAlignment="Center"/>
+                        <Grid x:Name="SeekHit" Grid.Column="1" Height="18" Background="Transparent" Cursor="Hand"
+                              MouseLeftButtonDown="OnSeekClicked">
+                            <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center"/>
+                            <Border x:Name="SeekFill" Height="4" CornerRadius="2" Background="#FFFFFFFF"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
+                        </Grid>
+                        <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="11" Foreground="{StaticResource IslandSubtext}"
+                                   TextAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>

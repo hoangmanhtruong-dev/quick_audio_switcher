@@ -1,9 +1,13 @@
 using QuickAudioSwitcher.Localization;
 using System;
+using System.IO;
+using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using QuickAudioSwitcher.Core.Interop;
 using QuickAudioSwitcher.Core.Models;
@@ -16,9 +20,10 @@ namespace QuickAudioSwitcher.Views
     /// <summary>
     /// Pro: a pill at the top-centre of the screen that morphs between states, like a phone's Dynamic Island:
     ///  - Hidden:  nothing on screen.
-    ///  - Compact: a small pill with the track that is playing (optional).
-    ///  - Event:   grows to show a volume / device / mic / profile change, then settles back.
-    ///  - Media:   grows on hover to show the track with previous / play-pause / next.
+    ///  - Compact: a small pill with the track that is playing (with its cover) and/or an orange dot while an app
+    ///             is using the microphone.
+    ///  - Event:   grows to show a volume / device (with Bluetooth battery) / mic / profile change, then settles back.
+    ///  - Media:   grows on hover to show cover, title, previous / play-pause / next and a timeline you can click.
     ///
     /// The window itself is a fixed transparent canvas (transparent pixels are click-through), so only the pill
     /// animates and only the pill takes the mouse. It never takes focus.
@@ -27,25 +32,30 @@ namespace QuickAudioSwitcher.Views
     {
         private enum Mode { Hidden, Compact, Event, Media }
 
-        private const double CompactWidth = 220, CompactHeight = 36, CompactRadius = 18;
+        private const double CompactWidth = 240, CompactHeight = 36, CompactRadius = 18;
         private const double EventWidth = 340, EventRadius = 28;
-        private const double MediaWidth = 380, MediaHeight = 124, MediaRadius = 30;
+        private const double MediaWidth = 380, MediaHeight = 168, MediaRadius = 30;
 
         private static readonly Brush Blue = Frozen("#FF4CC2FF");
         private static readonly Brush Red = Frozen("#FFFF99A4");
         private static readonly Brush Green = Frozen("#FF6CCB5F");
+        private static readonly Brush Orange = Frozen("#FFFF9F43");
 
         private readonly AppSettings _settings;
         private readonly ILicenseService? _license;
         private readonly INowPlayingService? _nowPlaying;
+        private IMicrophoneWatcher? _micWatcher;
         private readonly DispatcherTimer _eventTimer;
         private readonly DispatcherTimer _leaveTimer;
+        private readonly DispatcherTimer _timelineTimer;
         private readonly UIElement[] _panels;
 
         private Mode _mode = Mode.Hidden;
         private UIElement? _activePanel;
         private bool _pointerInside;
         private double _targetRadius = CompactRadius;
+        private byte[]? _artBytes;
+        private BitmapSource? _artImage;
 
         public static readonly DependencyProperty PillRadiusProperty = DependencyProperty.Register(
             nameof(PillRadius), typeof(double), typeof(DynamicIslandWindow),
@@ -58,11 +68,13 @@ namespace QuickAudioSwitcher.Views
             set => SetValue(PillRadiusProperty, value);
         }
 
-        public DynamicIslandWindow(AppSettings settings, ILicenseService? license = null, INowPlayingService? nowPlaying = null)
+        public DynamicIslandWindow(AppSettings settings, ILicenseService? license = null, INowPlayingService? nowPlaying = null,
+            IMicrophoneWatcher? micWatcher = null)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _license = license;
             _nowPlaying = nowPlaying;
+            _micWatcher = micWatcher;
             QuickAudioSwitcher.Themes.ThemeResources.EnsureLoaded(this);
             InitializeComponent();
             _panels = [CompactPanel, EventPanel, MediaPanel];
@@ -76,6 +88,10 @@ namespace QuickAudioSwitcher.Views
                 _leaveTimer.Stop();
                 if (!_pointerInside && _mode == Mode.Media) SettleToIdle();
             };
+
+            // Moves the timeline while the media card is open.
+            _timelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _timelineTimer.Tick += (_, _) => UpdateTimeline();
 
             Pill.MouseEnter += (_, _) =>
             {
@@ -93,6 +109,19 @@ namespace QuickAudioSwitcher.Views
             {
                 _nowPlaying.Changed += (_, _) => Dispatcher.BeginInvoke(OnNowPlayingChanged);
             }
+            if (_micWatcher != null)
+            {
+                _micWatcher.MicActiveStateChanged += (_, _) => Dispatcher.BeginInvoke(OnNowPlayingChanged);
+            }
+        }
+
+        /// <summary>The microphone watcher is created after the island at start-up; hook it up once it exists.</summary>
+        public void AttachMicrophoneWatcher(IMicrophoneWatcher watcher)
+        {
+            if (ReferenceEquals(_micWatcher, watcher)) return;
+            _micWatcher = watcher;
+            watcher.MicActiveStateChanged += (_, _) => Dispatcher.BeginInvoke(OnNowPlayingChanged);
+            Dispatcher.BeginInvoke(OnNowPlayingChanged);
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -132,9 +161,9 @@ namespace QuickAudioSwitcher.Views
             ShowEvent(icon, title, isMuted ? Loc.Get("Common_Muted") : $"{percent}%", isMuted ? 0 : percent, isMuted ? Red : Blue);
         }
 
-        public void ShowDeviceSwitch(string deviceName, bool isPlayback) =>
+        public void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null) =>
             ShowEvent(isPlayback ? SymbolRegular.Speaker224 : SymbolRegular.Mic24,
-                Loc.Get(isPlayback ? "Osd_Playback" : "Osd_Capture"), deviceName, null, Blue);
+                Loc.Get(isPlayback ? "Osd_Playback" : "Osd_Capture"), deviceName, null, Blue, batteryPercent);
 
         public void ShowMicMute(bool isMuted) =>
             ShowEvent(isMuted ? SymbolRegular.MicOff24 : SymbolRegular.Mic24,
@@ -156,7 +185,7 @@ namespace QuickAudioSwitcher.Views
         public void ShowInfo(string message, SymbolRegular icon) =>
             ShowEvent(icon, "Quick Audio Switcher", message, null, Blue);
 
-        private void ShowEvent(SymbolRegular icon, string title, string value, double? levelPercent, Brush tone)
+        private void ShowEvent(SymbolRegular icon, string title, string value, double? levelPercent, Brush tone, int? batteryPercent = null)
         {
             Dispatcher.BeginInvoke(() =>
             {
@@ -167,6 +196,20 @@ namespace QuickAudioSwitcher.Views
                 EventTitle.Text = title;
                 EventValue.Text = value;
                 EventFill.Background = tone;
+
+                if (batteryPercent.HasValue)
+                {
+                    var color = batteryPercent.Value < 20 ? Red : Green;
+                    var c = ((SolidColorBrush)color).Color;
+                    EventBattery.Visibility = Visibility.Visible;
+                    EventBatteryText.Text = $"{batteryPercent.Value}%";
+                    EventBatteryText.Foreground = color;
+                    EventBattery.Background = new SolidColorBrush(c) { Opacity = 0.18 };
+                }
+                else
+                {
+                    EventBattery.Visibility = Visibility.Collapsed;
+                }
 
                 bool hasLevel = levelPercent.HasValue;
                 EventTrack.Visibility = hasLevel ? Visibility.Visible : Visibility.Collapsed;
@@ -190,10 +233,14 @@ namespace QuickAudioSwitcher.Views
             });
         }
 
-        // ------------------------------------------------------------------ now playing
+        // ------------------------------------------------------------------ now playing / microphone
+
+        private bool MicInUse =>
+            IsActive && _settings.DynamicIsland.ShowMicInUse && _micWatcher is { IsMicActive: true };
 
         private bool ShouldShowCompact =>
-            IsActive && _settings.DynamicIsland.ShowNowPlaying && _nowPlaying?.Current is { IsPlaying: true };
+            IsActive &&
+            ((_settings.DynamicIsland.ShowNowPlaying && _nowPlaying?.Current is { IsPlaying: true }) || MicInUse);
 
         /// <summary>Re-evaluates what to show (setting toggled, licence changed). Call on the UI thread.</summary>
         public void Refresh()
@@ -208,20 +255,103 @@ namespace QuickAudioSwitcher.Views
             OnNowPlayingChanged();
         }
 
+        private string MicAppName()
+        {
+            string? raw = _micWatcher?.ActiveMicProcesses.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+            string name = string.IsNullOrWhiteSpace(raw) ? "" : Path.GetFileNameWithoutExtension(raw.Trim());
+            if (string.IsNullOrWhiteSpace(name)) return Loc.Get("Island_MicSomeApp");
+            return char.ToUpperInvariant(name[0]) + name[1..];
+        }
+
+        private void UpdateCompact()
+        {
+            var np = _nowPlaying?.Current;
+            bool music = _settings.DynamicIsland.ShowNowPlaying && np is { IsPlaying: true };
+            bool mic = MicInUse;
+
+            if (music)
+            {
+                CompactText.Text = string.IsNullOrWhiteSpace(np!.Artist) ? np.Title : $"{np.Title} · {np.Artist}";
+                bool hasArt = _artImage != null;
+                CompactArtFrame.Visibility = hasArt ? Visibility.Visible : Visibility.Collapsed;
+                CompactIcon.Visibility = hasArt ? Visibility.Collapsed : Visibility.Visible;
+                CompactIcon.Symbol = SymbolRegular.MusicNote124;
+                CompactIcon.Foreground = Blue;
+                CompactMicDot.Visibility = mic ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else if (mic)
+            {
+                CompactText.Text = Loc.Format("Island_MicInUse", MicAppName());
+                CompactArtFrame.Visibility = Visibility.Collapsed;
+                CompactIcon.Visibility = Visibility.Visible;
+                CompactIcon.Symbol = SymbolRegular.Mic24;
+                CompactIcon.Foreground = Orange;
+                CompactMicDot.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void SetArt(byte[]? art)
+        {
+            if (ReferenceEquals(art, _artBytes)) return;
+            _artBytes = art;
+            _artImage = art == null ? null : DecodeArt(art);
+            MediaArt.Source = _artImage;
+            CompactArt.Source = _artImage;
+        }
+
+        private static BitmapSource? DecodeArt(byte[] bytes)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                using var ms = new MemoryStream(bytes);
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = 160; // enough for the 64 px card at high DPI
+                bmp.StreamSource = ms;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null; // a cover that cannot be decoded just means no cover
+            }
+        }
+
+        private static string FormatTime(TimeSpan t) =>
+            t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+
+        private void UpdateTimeline()
+        {
+            var np = _nowPlaying?.Current;
+            bool show = np != null && np.Duration > TimeSpan.Zero;
+            TimelineRow.Visibility = show ? Visibility.Visible : Visibility.Hidden; // Hidden keeps the card's height stable
+            if (!show) return;
+
+            var pos = np!.PositionNow(DateTime.UtcNow);
+            ElapsedText.Text = FormatTime(pos);
+            DurationText.Text = FormatTime(np.Duration);
+            double ratio = Math.Clamp(pos.TotalSeconds / np.Duration.TotalSeconds, 0, 1);
+            SeekFill.Width = SeekHit.ActualWidth * ratio;
+            SeekHit.Cursor = np.CanSeek ? Cursors.Hand : Cursors.Arrow;
+        }
+
         private void OnNowPlayingChanged()
         {
             var np = _nowPlaying?.Current;
+            SetArt(np?.Art);
             if (np != null)
             {
-                CompactText.Text = string.IsNullOrWhiteSpace(np.Artist) ? np.Title : $"{np.Title} · {np.Artist}";
-                CompactIcon.Symbol = np.IsPlaying ? SymbolRegular.MusicNote124 : SymbolRegular.Pause24;
                 MediaTitle.Text = np.Title;
                 MediaArtist.Text = string.IsNullOrWhiteSpace(np.SourceApp) ? np.Artist
                     : string.IsNullOrWhiteSpace(np.Artist) ? np.SourceApp : $"{np.Artist} · {np.SourceApp}";
                 PlayPauseIcon.Symbol = np.IsPlaying ? SymbolRegular.Pause24 : SymbolRegular.Play24;
                 BtnPrevious.IsEnabled = np.CanPrevious;
                 BtnNext.IsEnabled = np.CanNext;
+                UpdateTimeline();
             }
+            UpdateCompact();
 
             if (_mode == Mode.Event) return;                       // the event settles back to idle by itself
             if (_mode == Mode.Media && _pointerInside) return;     // keep the card stable under the pointer
@@ -245,6 +375,7 @@ namespace QuickAudioSwitcher.Views
         public void ExpandMedia()
         {
             _mode = Mode.Media;
+            UpdateTimeline();
             Morph(MediaWidth, MediaHeight, MediaRadius, MediaPanel);
         }
 
@@ -252,6 +383,7 @@ namespace QuickAudioSwitcher.Views
         {
             if (ShouldShowCompact)
             {
+                UpdateCompact();
                 _mode = Mode.Compact;
                 Morph(CompactWidth, CompactHeight, CompactRadius, CompactPanel);
             }
@@ -265,6 +397,20 @@ namespace QuickAudioSwitcher.Views
         private async void OnPlayPauseClicked(object sender, RoutedEventArgs e) { if (_nowPlaying != null) await _nowPlaying.TogglePlayPauseAsync(); }
         private async void OnNextClicked(object sender, RoutedEventArgs e) { if (_nowPlaying != null) await _nowPlaying.NextAsync(); }
         private async void OnPreviousClicked(object sender, RoutedEventArgs e) { if (_nowPlaying != null) await _nowPlaying.PreviousAsync(); }
+
+        private async void OnSeekClicked(object sender, MouseButtonEventArgs e)
+        {
+            var np = _nowPlaying?.Current;
+            if (_nowPlaying == null || np is not { CanSeek: true }) return;
+            double width = SeekHit.ActualWidth;
+            if (width <= 0) return;
+
+            double ratio = Math.Clamp(e.GetPosition(SeekHit).X / width, 0, 1);
+            var target = TimeSpan.FromTicks((long)(np.Duration.Ticks * ratio));
+            SeekFill.Width = width * ratio;                 // respond at once; the player confirms a moment later
+            ElapsedText.Text = FormatTime(target);
+            await _nowPlaying.SeekAsync(target);
+        }
 
         // ------------------------------------------------------------------ animation
 
@@ -301,6 +447,7 @@ namespace QuickAudioSwitcher.Views
             Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(fromOpacity, 1, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
 
             SwitchPanel(panel);
+            _timelineTimer.IsEnabled = _mode == Mode.Media;
         }
 
         private void SwitchPanel(UIElement target)
@@ -348,10 +495,13 @@ namespace QuickAudioSwitcher.Views
                 _activePanel.Opacity = 1;
                 Pill.Opacity = 1;
             }
+            UpdateLayout();
+            UpdateTimeline();
         }
 
         private void HideIsland()
         {
+            _timelineTimer.Stop();
             if (Visibility != Visibility.Visible) return;
             _activePanel = null;
             var fade = new DoubleAnimation(Pill.Opacity, 0, TimeSpan.FromMilliseconds(200)) { FillBehavior = FillBehavior.Stop };

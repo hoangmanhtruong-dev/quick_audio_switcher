@@ -29,11 +29,11 @@ namespace QuickAudioSwitcher.Services
             else _overlayWindow.ShowVolume(title, percent, isMuted);
         }
 
-        public void ShowDeviceSwitch(string deviceName, bool isPlayback)
+        public void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null)
         {
             if (_isSuppressed()) return;
-            if (UseIsland) _island!.ShowDeviceSwitch(deviceName, isPlayback);
-            else _overlayWindow.ShowDeviceSwitch(deviceName, isPlayback);
+            if (UseIsland) _island!.ShowDeviceSwitch(deviceName, isPlayback, batteryPercent);
+            else _overlayWindow.ShowDeviceSwitch(batteryPercent.HasValue ? $"{deviceName} · {batteryPercent}%" : deviceName, isPlayback);
         }
 
         public void ShowMicMute(bool isMuted)

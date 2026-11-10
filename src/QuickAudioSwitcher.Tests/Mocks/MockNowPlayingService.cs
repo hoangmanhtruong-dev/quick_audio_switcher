@@ -21,7 +21,10 @@ namespace QuickAudioSwitcher.Tests.Mocks
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        public TimeSpan? LastSeek { get; private set; }
+
         public Task StartAsync() => Task.CompletedTask;
+        public Task SeekAsync(TimeSpan position) { LastSeek = position; return Task.CompletedTask; }
         public Task TogglePlayPauseAsync() { ToggleCalls++; return Task.CompletedTask; }
         public Task NextAsync() { NextCalls++; return Task.CompletedTask; }
         public Task PreviousAsync() { PreviousCalls++; return Task.CompletedTask; }

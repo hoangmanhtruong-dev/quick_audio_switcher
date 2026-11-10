@@ -86,6 +86,8 @@ Details are in the log file:
   <data name="Hotkey_NotAssigned" xml:space="preserve"><value>Not set</value></data>
   <data name="Hotkey_RecordingPrompt" xml:space="preserve"><value>Press a key combination (Esc to cancel)...</value></data>
   <data name="Hotkey_ShiftOnly" xml:space="preserve"><value>Shift alone cannot be used as the modifier for a regular key.</value></data>
+  <data name="Island_MicInUse" xml:space="preserve"><value>{0} is using the microphone</value></data>
+  <data name="Island_MicSomeApp" xml:space="preserve"><value>An app</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Next track</value></data>
   <data name="Island_PlayPause" xml:space="preserve"><value>Play or pause</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Previous track</value></data>
@@ -384,6 +386,8 @@ Save them before closing?</value></data>
   <data name="Settings_FocusText" xml:space="preserve"><value>Mute every app except the one you're using. Press again to bring them back.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Focus mode</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Settings_IslandMicText" xml:space="preserve"><value>An orange dot appears on the island while an app is recording, so you always know who is listening.</value></data>
+  <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Show when an app uses the microphone</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.</value></data>
   <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Show what is playing</value></data>
   <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>

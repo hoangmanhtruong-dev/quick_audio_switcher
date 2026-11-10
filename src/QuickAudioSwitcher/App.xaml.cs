@@ -244,7 +244,8 @@ namespace QuickAudioSwitcher
                 _connectAutoSwitcher.Switched += (s, ev) =>
                 {
                     string verb = Loc.Get(ev.Connected ? "Osd_AutoConnected" : "Osd_AutoReturned");
-                    Dispatcher.BeginInvoke(() => _osdService.ShowDeviceSwitch($"{verb}: {ev.Device.DisplayName}", true));
+                    Dispatcher.BeginInvoke(() => _osdService.ShowDeviceSwitch($"{verb}: {ev.Device.DisplayName}", true,
+                        ev.Connected ? ev.Device.BatteryLevelPercent : null));
                 };
                 _connectAutoSwitcher.Start();
 
@@ -267,6 +268,7 @@ namespace QuickAudioSwitcher
                 _foregroundWatcher = new ForegroundWatcher();
                 _microphoneWatcher = new MicrophoneWatcher(_deviceService);
                 _microphoneWatcher.Start();
+                _island?.AttachMicrophoneWatcher(_microphoneWatcher);
 
                 _ruleEngine = new AutoSwitchRuleEngine(
                     profileManager: _profileManager,

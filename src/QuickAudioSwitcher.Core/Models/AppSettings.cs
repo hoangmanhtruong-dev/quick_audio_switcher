@@ -184,6 +184,8 @@ namespace QuickAudioSwitcher.Core.Models
         public bool Enabled { get; set; } = false;
         /// <summary>Keep a small pill with the current track while something is playing.</summary>
         public bool ShowNowPlaying { get; set; } = true;
+        /// <summary>Show an orange dot / "Zoom is using the microphone" while an app is recording.</summary>
+        public bool ShowMicInUse { get; set; } = true;
     }
 
     public record Point2D(int X, int Y);

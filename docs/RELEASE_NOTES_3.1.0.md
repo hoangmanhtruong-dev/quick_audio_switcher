@@ -25,3 +25,13 @@
 - Sửa: flyout giờ chạy theo âm lượng bạn đổi bằng phím Windows hoặc khay hệ thống (trước đây đứng yên ở giá trị cũ).
 - Sửa: OSD và Dynamic Island tự ẩn khi game chạy toàn màn hình độc quyền.
 - Sửa: bấm "Unlock Pro" có thể gọi Store hai lần; khi Pro chưa mở bán nay có thông báo rõ rằng dùng thử miễn phí đã gồm đủ tính năng Pro.
+
+## Dynamic Island, more
+- Cover art in the island and on the media card, and a timeline you can click to seek.
+- Bluetooth headphones show their battery when they connect.
+- An orange dot (or "Zoom is using the microphone") while an app is recording.
+
+## Dynamic Island, thêm
+- Ảnh bìa bài hát trên Island và thẻ nhạc, thanh tua bấm được để tua bài.
+- Tai nghe Bluetooth hiện pin khi vừa kết nối.
+- Chấm cam (hoặc "Zoom đang dùng micro") khi có app đang thu âm.

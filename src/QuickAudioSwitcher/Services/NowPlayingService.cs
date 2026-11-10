@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,11 +16,14 @@ namespace QuickAudioSwitcher.Services
     /// </summary>
     public sealed class NowPlayingService : INowPlayingService
     {
+        private const int MaxArtBytes = 2 * 1024 * 1024;
+
         private sealed class Subscription
         {
             public required GlobalSystemMediaTransportControlsSession Session { get; init; }
             public required Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, PlaybackInfoChangedEventArgs> OnPlayback { get; init; }
             public required Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, MediaPropertiesChangedEventArgs> OnProperties { get; init; }
+            public required Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, TimelinePropertiesChangedEventArgs> OnTimeline { get; init; }
         }
 
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -72,9 +76,11 @@ namespace QuickAudioSwitcher.Services
                     Session = session,
                     OnPlayback = (_, _) => _ = RefreshAsync(),
                     OnProperties = (_, _) => _ = RefreshAsync(),
+                    OnTimeline = (_, _) => _ = RefreshAsync(),
                 };
                 session.PlaybackInfoChanged += sub.OnPlayback;
                 session.MediaPropertiesChanged += sub.OnProperties;
+                session.TimelinePropertiesChanged += sub.OnTimeline;
                 _subscriptions.Add(sub);
             }
         }
@@ -85,6 +91,7 @@ namespace QuickAudioSwitcher.Services
             {
                 sub.Session.PlaybackInfoChanged -= sub.OnPlayback;
                 sub.Session.MediaPropertiesChanged -= sub.OnProperties;
+                sub.Session.TimelinePropertiesChanged -= sub.OnTimeline;
             }
             catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
             _subscriptions.Remove(sub);
@@ -130,16 +137,43 @@ namespace QuickAudioSwitcher.Services
                 {
                     var props = await chosen.TryGetMediaPropertiesAsync();
                     var pb = chosen.GetPlaybackInfo();
-                    string title = props?.Title ?? "";
+                    string title = (props?.Title ?? "").Trim();
                     if (!string.IsNullOrWhiteSpace(title) && pb != null)
                     {
+                        string artist = (props?.Artist ?? "").Trim();
+                        string source = FriendlySource(chosen.SourceAppUserModelId);
+
+                        // Timeline: where in the track we are (and when that was measured, to extrapolate).
+                        TimeSpan duration = default, position = default;
+                        DateTime positionAt = default;
+                        try
+                        {
+                            var tl = chosen.GetTimelineProperties();
+                            if (tl != null)
+                            {
+                                duration = tl.EndTime - tl.StartTime;
+                                position = tl.Position - tl.StartTime;
+                                positionAt = tl.LastUpdatedTime.UtcDateTime;
+                                if (duration < TimeSpan.Zero) duration = default;
+                            }
+                        }
+                        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+
+                        // Fetch the cover only when the track changed (it is a stream read).
+                        byte[]? art;
+                        var previous = Current;
+                        if (previous != null && previous.Title == title && previous.Artist == artist && previous.SourceApp == source)
+                            art = previous.Art;
+                        else
+                            art = await ReadArtAsync(props);
+
                         info = new NowPlayingInfo(
-                            title.Trim(),
-                            (props?.Artist ?? "").Trim(),
-                            FriendlySource(chosen.SourceAppUserModelId),
+                            title, artist, source,
                             pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                             pb.Controls?.IsPreviousEnabled ?? false,
-                            pb.Controls?.IsNextEnabled ?? false);
+                            pb.Controls?.IsNextEnabled ?? false,
+                            art, duration, position, positionAt,
+                            (pb.Controls?.IsPlaybackPositionEnabled ?? false) && duration > TimeSpan.Zero);
                     }
                 }
             }
@@ -155,6 +189,26 @@ namespace QuickAudioSwitcher.Services
                 _current = info;
             }
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        private static async Task<byte[]?> ReadArtAsync(GlobalSystemMediaTransportControlsSessionMediaProperties? props)
+        {
+            try
+            {
+                var thumb = props?.Thumbnail;
+                if (thumb == null) return null;
+                using var stream = await thumb.OpenReadAsync();
+                if (stream == null || stream.Size == 0 || stream.Size > MaxArtBytes) return null;
+                using var read = stream.AsStreamForRead();
+                using var ms = new MemoryStream((int)stream.Size);
+                await read.CopyToAsync(ms);
+                return ms.ToArray();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+                return null;
+            }
         }
 
         private static string FriendlySource(string? appUserModelId)
@@ -190,6 +244,17 @@ namespace QuickAudioSwitcher.Services
         {
             try { if (Selected is { } s) await s.TrySkipPreviousAsync(); }
             catch (Exception ex) { DiagnosticLogger.Instance.LogError("[NowPlaying] Previous failed", ex); }
+        }
+
+        public async Task SeekAsync(TimeSpan position)
+        {
+            try
+            {
+                if (Selected is not { } s || Current is not { CanSeek: true }) return;
+                // The position is relative to the timeline start, which the media app reports as 0 in practice.
+                await s.TryChangePlaybackPositionAsync(position.Ticks);
+            }
+            catch (Exception ex) { DiagnosticLogger.Instance.LogError("[NowPlaying] Seek failed", ex); }
         }
 
         public async Task PauseAllAsync()

@@ -13,7 +13,7 @@ namespace QuickAudioSwitcher.Services
     public interface IOsdNotificationService
     {
         void ShowVolume(string title, int percent, bool isMuted, string? iconKey = null);
-        void ShowDeviceSwitch(string deviceName, bool isPlayback);
+        void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null);
         void ShowMicMute(bool isMuted);
         void ShowProfileSwitch(AudioProfile profile);
 

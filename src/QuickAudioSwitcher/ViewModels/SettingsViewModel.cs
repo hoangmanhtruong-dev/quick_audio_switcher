@@ -1059,6 +1059,12 @@ namespace QuickAudioSwitcher.ViewModels
             set { if (_settings.DynamicIsland.ShowNowPlaying == value) return; _settings.DynamicIsland.ShowNowPlaying = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
+        public bool IslandShowMicInUse
+        {
+            get => _settings.DynamicIsland.ShowMicInUse;
+            set { if (_settings.DynamicIsland.ShowMicInUse == value) return; _settings.DynamicIsland.ShowMicInUse = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         public bool PauseMediaOnOutputDisconnect
         {
             get => _settings.Devices.PauseMediaOnOutputDisconnect;

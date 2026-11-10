@@ -1674,5 +1674,21 @@
  "VolMem_TurnOff": {
   "en": "Turn off",
   "vi": "Tắt"
+ },
+ "Island_MicInUse": {
+  "en": "{0} is using the microphone",
+  "vi": "{0} đang dùng micro"
+ },
+ "Island_MicSomeApp": {
+  "en": "An app",
+  "vi": "Một ứng dụng"
+ },
+ "Settings_IslandMicTitle": {
+  "en": "Show when an app uses the microphone",
+  "vi": "Báo khi có app dùng micro"
+ },
+ "Settings_IslandMicText": {
+  "en": "An orange dot appears on the island while an app is recording, so you always know who is listening.",
+  "vi": "Hiện chấm cam trên Island khi có app đang thu âm, để bạn luôn biết ai đang nghe."
  }
 }

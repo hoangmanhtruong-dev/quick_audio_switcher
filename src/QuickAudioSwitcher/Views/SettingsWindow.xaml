@@ -341,6 +341,13 @@
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkIslandNowPlaying" IsChecked="{Binding ProExtras.IslandShowNowPlaying, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandNowPlayingTitle}"/>
                         </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Mic24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandMicTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandMicText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandMicInUse" IsChecked="{Binding ProExtras.IslandShowMicInUse, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandMicTitle}"/>
+                        </ui:CardControl>
 
                         <TextBlock Text="{loc:Tr Settings_039}" Style="{StaticResource QasSectionTitle}"/>
                         <ui:CardControl>

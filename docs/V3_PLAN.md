@@ -99,10 +99,11 @@
 Người dùng chọn cả 7 mục; mục 1 mặc định BẬT và phải có thông báo cho người dùng trước khi nó bắt đầu can thiệp.
 - [x] 1. **Nhớ âm lượng khi thiết bị kết nối lại** (Windows đã lưu âm lượng riêng từng thiết bị; cái thiếu là thiết bị Bluetooth/USB tự nhảy về 100% khi nối lại). Mặc định bật; chỉ hoạt động sau khi hộp thoại thông báo một lần đã hiện (`Devices.VolumeMemoryNoticeShown`). Ghi nhận mức âm lượng chạy ngầm trước đó, chỉ KHÔI PHỤC sau khi đã thông báo.
 - [x] 2. **Trần âm lượng theo thiết bị** (ví dụ tai nghe tối đa 60%). Slider của flyout lấy trần làm mức tối đa; phím âm lượng Windows bị kẹp lại.
-- [ ] 3. **Island nâng cấp**: ảnh bìa album, thanh tua, pin Bluetooth khi vừa kết nối, chấm "đang có app dùng mic", tôn trọng toàn màn hình (hiện Island KHÔNG tôn trọng `Osd.SuppressInFullscreenExclusive`), chọn màn hình.
+- [x] 3. **Island nâng cấp** (xong: ảnh bìa, thanh tua bấm được, pin Bluetooth khi kết nối, chấm/dòng báo app dùng mic, ẩn khi toàn màn hình; CHƯA làm: chọn màn hình khác màn hình chính): ảnh bìa album, thanh tua, pin Bluetooth khi vừa kết nối, chấm "đang có app dùng mic", tôn trọng toàn màn hình (hiện Island KHÔNG tôn trọng `Osd.SuppressInFullscreenExclusive`), chọn màn hình.
 - [ ] 4. **Chat Mix**: một thanh trượt cân bằng game ↔ voice chat (dùng danh sách app voice chat của Smart Ducking).
 - [ ] 5. **Profile theo dock/màn hình** (cắm dock/màn hình ngoài thì chuyển profile). Cần thử nhiều thiết bị.
 - [ ] 6. **Đồng bộ cài đặt qua thư mục OneDrive** (chọn thư mục; nhập/xuất tự động).
 - [ ] 7. **Equalizer / bass boost toàn hệ thống — KHÔNG khả thi đúng nghĩa trong gói MSIX Store**: cần Audio Processing Object (DLL nạp vào audio engine, phải đăng ký hệ thống và ký đặc biệt) hoặc driver ảo. Thay thế khả thi: lối tắt tới "Audio enhancements" của Windows/Loudness Equalization nếu driver có (phụ thuộc driver).
 - [x] 8. Thông báo thân thiện khi bấm "Unlock Pro" mà add-on chưa mở bán (thay hộp thoại lỗi tiếng Anh).
 - 2026-11-10: xong mục 1, 2, 8 (+ Island/OSD tôn trọng toàn màn hình exclusive, + sửa lỗi cũ: cửa sổ cha gọi mua Pro lần 2 cùng Paywall). Còn: 3 (Island nâng cấp, trừ phần toàn màn hình đã xong), 4, 5, 6; 7 không khả thi.
+- 2026-11-10: xong mục 3 (trừ chọn màn hình). Còn: 4 (Chat Mix), 5 (dock), 6 (OneDrive).
