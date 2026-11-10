@@ -1,0 +1,212 @@
+using System;
+using QuickAudioSwitcher.Core.Interop;
+using QuickAudioSwitcher.Core.Models;
+using QuickAudioSwitcher.Core.Services;
+using QuickAudioSwitcher.Tests.Harness;
+using QuickAudioSwitcher.Tests.Mocks;
+using QuickAudioSwitcher.ViewModels;
+
+namespace QuickAudioSwitcher.Tests.Suites
+{
+    /// <summary>v3.1 Pro extras: pause media when the output disappears, microphone level lock, Dynamic Island settings.</summary>
+    public class ProExtrasTests : ITestSuite
+    {
+        public string Name => "ProExtrasTests";
+        public int Tier => 1;
+
+        public void RegisterTests(TestRegistry registry)
+        {
+            registry.Add("Test_P31_Defaults_ExtrasAreSafe", Test_Defaults);
+            registry.Add("Test_P31_ViewModel_WritesThroughAndClamps", Test_ViewModel);
+            registry.Add("Test_P31_Pause_DefaultOutputRemoved_PausesOnce", Test_Pause_Removed);
+            registry.Add("Test_P31_Pause_OtherDeviceOrManualSwitch_DoesNothing", Test_Pause_NotRemoved);
+            registry.Add("Test_P31_Pause_FreeUsersAndSettingOff_DoNothing", Test_Pause_Gated);
+            registry.Add("Test_P31_MicLock_PutsLevelBack", Test_MicLock_Corrects);
+            registry.Add("Test_P31_MicLock_OnlyDefaultMicAndOnlyWhenAllowed", Test_MicLock_Scope);
+            registry.Add("Test_P31_MicLock_BacksOffWhenSomethingFightsIt", Test_MicLock_BackOff);
+        }
+
+        private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
+            new(id, name, name, EDataFlow.eRender, DeviceState.Active, isDefault, isDefault, 0.5f, false, false, null, null);
+
+        private static AudioDeviceInfo Mic(string id, string name, float volume, bool isDefault = true) =>
+            new(id, name, name, EDataFlow.eCapture, DeviceState.Active, isDefault, isDefault, volume, false, false, null, null);
+
+        private static SettingsManager NewSettings() =>
+            new(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_p31_" + Guid.NewGuid().ToString("N")));
+
+        // ------------------------------------------------------------------ settings
+
+        private static void Test_Defaults()
+        {
+            var s = new AppSettings();
+            Assert.IsFalse(s.DynamicIsland.Enabled, "The island changes how the OSD looks, so it is opt-in");
+            Assert.IsTrue(s.DynamicIsland.ShowNowPlaying, "Now playing is on once the island is on");
+            Assert.IsTrue(s.Devices.PauseMediaOnOutputDisconnect, "Pausing when headphones are pulled is the expected behaviour");
+            Assert.IsFalse(s.Devices.MicLockEnabled, "Mic lock changes system state, so it is opt-in");
+            Assert.AreEqual(80, s.Devices.MicLockLevelPercent);
+        }
+
+        private static void Test_ViewModel()
+        {
+            var s = new AppSettings();
+            int changes = 0;
+            var vm = new ProExtrasViewModel(s, () => changes++);
+
+            vm.IslandEnabled = true;
+            vm.IslandShowNowPlaying = false;
+            vm.PauseMediaOnOutputDisconnect = false;
+            vm.MicLockEnabled = true;
+            vm.MicLockLevelPercent = 250;
+
+            Assert.IsTrue(s.DynamicIsland.Enabled);
+            Assert.IsFalse(s.DynamicIsland.ShowNowPlaying);
+            Assert.IsFalse(s.Devices.PauseMediaOnOutputDisconnect);
+            Assert.IsTrue(s.Devices.MicLockEnabled);
+            Assert.AreEqual(100, s.Devices.MicLockLevelPercent, "Level is clamped to 1..100");
+            Assert.AreEqual("100%", vm.MicLockLevelText);
+            Assert.AreEqual(5, changes, "Every change is reported so it gets saved");
+
+            vm.MicLockLevelPercent = 0;
+            Assert.AreEqual(1, s.Devices.MicLockLevelPercent, "0% would silence the mic; the minimum is 1%");
+        }
+
+        // ------------------------------------------------------------------ pause on disconnect
+
+        private static (MockAudioDeviceService dev, SettingsManager mgr, MediaPauseOnDisconnect pause, Func<int> pauses) CreatePause(
+            LicenseStatus license = LicenseStatus.ProLifetime)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(Render("{spk}", "Speakers", isDefault: true));
+            dev.AddDevice(Render("{hp}", "Headphones"));
+            var mgr = NewSettings();
+            int count = 0;
+            var pause = new MediaPauseOnDisconnect(dev, mgr, () => count++, new MockLicenseService(license));
+            pause.Start();
+            return (dev, mgr, pause, () => count);
+        }
+
+        private static void Test_Pause_Removed()
+        {
+            var (dev, _, pause, pauses) = CreatePause();
+            dev.SetDefaultDevice("{hp}", ERole.eMultimedia);   // the user is listening on the headphones
+            Assert.AreEqual(0, pauses(), "Switching output by hand is not a disconnect");
+
+            dev.RemoveDevice("{hp}");                           // ...and they get unplugged
+            Assert.AreEqual(1, pauses(), "Default output vanished -> pause the media");
+
+            dev.RemoveDevice("{ghost}");                        // unrelated churn afterwards
+            Assert.AreEqual(1, pauses(), "Pauses once, not on every later device event");
+            pause.Dispose();
+        }
+
+        private static void Test_Pause_NotRemoved()
+        {
+            var (dev, _, pause, pauses) = CreatePause();
+            dev.RemoveDevice("{hp}");                           // headphones were NOT the default
+            Assert.AreEqual(0, pauses(), "A device that was not in use disappearing must not stop the music");
+
+            dev.AddDevice(Render("{tv}", "LG TV"));
+            dev.SetDefaultDevice("{tv}", ERole.eMultimedia);
+            dev.SetDefaultDevice("{spk}", ERole.eMultimedia);
+            Assert.AreEqual(0, pauses(), "Switching between devices that are all still connected never pauses");
+            pause.Dispose();
+        }
+
+        private static void Test_Pause_Gated()
+        {
+            var (dev, mgr, pause, pauses) = CreatePause();
+            mgr.CurrentSettings.Devices.PauseMediaOnOutputDisconnect = false;
+            dev.RemoveDevice("{spk}");
+            Assert.AreEqual(0, pauses(), "Setting off -> nothing happens");
+            pause.Dispose();
+
+            var (dev2, _, pause2, pauses2) = CreatePause(LicenseStatus.Free);
+            dev2.RemoveDevice("{spk}");
+            Assert.AreEqual(0, pauses2(), "Pro feature: free users are not affected");
+            pause2.Dispose();
+        }
+
+        // ------------------------------------------------------------------ mic lock
+
+        private static (MockAudioDeviceService dev, SettingsManager mgr, MicLevelLock mlock) CreateLock(
+            LicenseStatus license = LicenseStatus.ProLifetime, bool enabled = true, Func<DateTime>? clock = null)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(Render("{spk}", "Speakers", isDefault: true));
+            dev.AddDevice(Mic("{mic}", "Microphone", 0.30f));
+            var mgr = NewSettings();
+            mgr.CurrentSettings.Devices.MicLockEnabled = enabled;
+            mgr.CurrentSettings.Devices.MicLockLevelPercent = 80;
+            // Long debounce: tests call Enforce() themselves instead of racing the timer.
+            var mlock = new MicLevelLock(dev, mgr, new MockLicenseService(license), TimeSpan.FromMinutes(5), clock);
+            return (dev, mgr, mlock);
+        }
+
+        private static float MicVolume(MockAudioDeviceService dev) =>
+            dev.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia)!.MasterVolume;
+
+        private static void Test_MicLock_Corrects()
+        {
+            var (dev, _, mlock) = CreateLock();
+            mlock.Enforce();
+            Assert.AreEqual(0.80f, MicVolume(dev), "Drifted mic is put back at the locked level");
+            Assert.AreEqual(1, mlock.CorrectionCount);
+
+            mlock.Enforce();
+            Assert.AreEqual(1, mlock.CorrectionCount, "Already at the level -> nothing to do");
+
+            dev.SetMasterVolume("{mic}", 0.795f);               // within 1%: ignore the jitter
+            mlock.Enforce();
+            Assert.AreEqual(1, mlock.CorrectionCount, "Tiny differences are left alone");
+            mlock.Dispose();
+        }
+
+        private static void Test_MicLock_Scope()
+        {
+            var (dev, mgr, mlock) = CreateLock();
+            dev.SetMasterVolume("{spk}", 0.10f);
+            mlock.Enforce();
+            Assert.AreEqual(0.10f, dev.GetDefaultDevice(EDataFlow.eRender)!.MasterVolume, "Never touches speakers");
+            mlock.Dispose();
+
+            var (dev2, _, off) = CreateLock(enabled: false);
+            off.Enforce();
+            Assert.AreEqual(0.30f, MicVolume(dev2), "Setting off -> the mic is left alone");
+            off.Dispose();
+
+            var (dev3, _, free) = CreateLock(LicenseStatus.Free);
+            free.Enforce();
+            Assert.AreEqual(0.30f, MicVolume(dev3), "Pro feature: free users are not affected");
+            free.Dispose();
+
+            mgr.CurrentSettings.Devices.MicLockLevelPercent = 400;
+            Assert.AreEqual(1.0f, new MicLevelLock(dev, mgr).TargetLevel, "Target is clamped to 100%");
+        }
+
+        private static void Test_MicLock_BackOff()
+        {
+            var now = new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+            var (dev, _, mlock) = CreateLock(clock: () => now);
+
+            // An app keeps dragging the level down right after every correction.
+            for (int i = 0; i < MicLevelLock.MaxCorrectionsPerWindow; i++)
+            {
+                dev.SetMasterVolume("{mic}", 0.30f);
+                mlock.Enforce();
+                now = now.AddMilliseconds(100);
+            }
+            Assert.AreEqual(MicLevelLock.MaxCorrectionsPerWindow, mlock.CorrectionCount);
+
+            dev.SetMasterVolume("{mic}", 0.30f);
+            mlock.Enforce();
+            Assert.AreEqual(0.30f, MicVolume(dev), "Too many corrections in a few seconds -> stop fighting");
+            Assert.AreEqual(MicLevelLock.MaxCorrectionsPerWindow, mlock.CorrectionCount);
+
+            now = now.Add(MicLevelLock.BackOff).AddSeconds(1);
+            mlock.Enforce();
+            Assert.AreEqual(0.80f, MicVolume(dev), "After the back-off the lock works again");
+            mlock.Dispose();
+        }
+    }
+}

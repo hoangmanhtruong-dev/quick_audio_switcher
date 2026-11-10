@@ -1012,6 +1012,59 @@ namespace QuickAudioSwitcher.ViewModels
         }
     }
 
+    /// <summary>Pro extras that apply immediately (no Save button): Dynamic Island, pause on disconnect, mic level lock.</summary>
+    public class ProExtrasViewModel : ViewModelBase
+    {
+        private readonly AppSettings _settings;
+        private readonly Action _onChangedCallback;
+
+        public ProExtrasViewModel(AppSettings settings, Action onChangedCallback)
+        {
+            _settings = settings;
+            _onChangedCallback = onChangedCallback;
+        }
+
+        public bool IslandEnabled
+        {
+            get => _settings.DynamicIsland.Enabled;
+            set { if (_settings.DynamicIsland.Enabled == value) return; _settings.DynamicIsland.Enabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool IslandShowNowPlaying
+        {
+            get => _settings.DynamicIsland.ShowNowPlaying;
+            set { if (_settings.DynamicIsland.ShowNowPlaying == value) return; _settings.DynamicIsland.ShowNowPlaying = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool PauseMediaOnOutputDisconnect
+        {
+            get => _settings.Devices.PauseMediaOnOutputDisconnect;
+            set { if (_settings.Devices.PauseMediaOnOutputDisconnect == value) return; _settings.Devices.PauseMediaOnOutputDisconnect = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool MicLockEnabled
+        {
+            get => _settings.Devices.MicLockEnabled;
+            set { if (_settings.Devices.MicLockEnabled == value) return; _settings.Devices.MicLockEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public int MicLockLevelPercent
+        {
+            get => Math.Clamp(_settings.Devices.MicLockLevelPercent, 1, 100);
+            set
+            {
+                int clamped = Math.Clamp(value, 1, 100);
+                if (_settings.Devices.MicLockLevelPercent == clamped) return;
+                _settings.Devices.MicLockLevelPercent = clamped;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(MicLockLevelText));
+                _onChangedCallback();
+            }
+        }
+
+        public string MicLockLevelText => $"{MicLockLevelPercent}%";
+    }
+
     public class DevicesTabViewModel : ViewModelBase
     {
         private static readonly string[] ControllerSignatures =
@@ -2000,6 +2053,7 @@ namespace QuickAudioSwitcher.ViewModels
         public GeneralTabViewModel GeneralTab { get; }
         public HotkeysTabViewModel HotkeysTab { get; }
         public DevicesTabViewModel DevicesTab { get; }
+        public ProExtrasViewModel ProExtras { get; }
         public ProfilesAndRulesTabViewModel ProfilesAndRulesTab { get; }
 
         // Commands
@@ -2098,6 +2152,7 @@ namespace QuickAudioSwitcher.ViewModels
             GeneralTab = new GeneralTabViewModel(_settings, _startupService, OnSettingsChangedDebounced, ShowStatus);
             HotkeysTab = new HotkeysTabViewModel(_settings, _profileManager, OnSettingsChangedDebounced);
             DevicesTab = new DevicesTabViewModel(_settings, _deviceService, OnSettingsChangedDebounced);
+            ProExtras = new ProExtrasViewModel(_settings, OnSettingsChangedDebounced);
             ProfilesAndRulesTab = new ProfilesAndRulesTabViewModel(_settings, _profileManager, _ruleEngine, _deviceService, OnSettingsChangedDebounced, ShowStatus);
 
             SwitchTabCommand = new RelayCommand(param =>

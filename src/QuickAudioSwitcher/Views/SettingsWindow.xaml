@@ -307,6 +307,27 @@
                             </StackPanel>
                         </ui:CardControl>
 
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Tr Settings_IslandSection}" Style="{StaticResource QasSectionTitle}"/>
+                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
+                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Window24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIsland" IsChecked="{Binding ProExtras.IslandEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="MusicNote124"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandNowPlayingTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandNowPlayingText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandNowPlaying" IsChecked="{Binding ProExtras.IslandShowNowPlaying, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandNowPlayingTitle}"/>
+                        </ui:CardControl>
+
                         <TextBlock Text="{loc:Tr Settings_039}" Style="{StaticResource QasSectionTitle}"/>
                         <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Speaker224"/></ui:CardControl.Icon>
@@ -559,6 +580,42 @@
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_AutoConnectTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_AutoConnectText}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch IsChecked="{Binding DevicesTab.AutoSwitchOnConnect, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_AutoConnectTitle}"/>
+                        </ui:CardControl>
+
+
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Pause24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_PauseOnDisconnectTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_PauseOnDisconnectText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkPauseOnDisconnect" IsChecked="{Binding ProExtras.PauseMediaOnOutputDisconnect, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_PauseOnDisconnectTitle}"/>
+                        </ui:CardControl>
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Tr Settings_MicLockSection}" Style="{StaticResource QasSectionTitle}"/>
+                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
+                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="MicProhibited24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_MicLockTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_MicLockText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkMicLock" IsChecked="{Binding ProExtras.MicLockEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_MicLockTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Mic24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_MicLockLevelTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_MicLockLevelText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Slider x:Name="SliderMicLock" Width="220" Minimum="1" Maximum="100" SmallChange="1" LargeChange="5"
+                                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
+                                        IsEnabled="{Binding ProExtras.MicLockEnabled}"
+                                        Value="{Binding ProExtras.MicLockLevelPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr Settings_MicLockLevelTitle}"/>
+                                <TextBlock x:Name="TxtMicLock" Text="{Binding ProExtras.MicLockLevelText}" Style="{StaticResource ValueBadge}"/>
+                            </StackPanel>
                         </ui:CardControl>
 
                         <TextBlock Text="{loc:Tr Settings_092}" Style="{StaticResource QasSectionTitle}"/>

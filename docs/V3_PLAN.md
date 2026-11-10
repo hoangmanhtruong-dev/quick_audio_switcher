@@ -93,3 +93,4 @@
 - 2026-11-04: Phase 4 xong (21 test mới, tổng 879). Phát hiện: nút Tạo/Sửa hồ sơ & quy tắc không làm gì từ v2.0 vì thiếu UI → đã làm trình sửa.
   - Smart App Control có thể chặn satellite `vi` mới build (0x800711C7) → test runner nạp satellite từ bộ nhớ.
 - 2026-11-04: Sửa GUID IAudioEndpointVolume sai từ v2.0 (gốc rễ lỗi slider 100%). Version 3.0.0, đã build artifacts\QuickAudioSwitcher_3.0.0.0_x64.msix (chưa ký, Store tự ký). Còn: WACK, VM sạch, IAP sandbox, screenshots.
+- 2026-11-10: v3.1.0 — Pro extras: Dynamic Island (+ Now Playing via SMTC), pause media on output disconnect, mic level lock. 888 tests (887 pass; only the process-startup timing test fails). Package: artifacts\QuickAudioSwitcher_3.1.0.0_x64.msix. Pro add-on qas_pro_lifetime still needs tax/payout verification before submit.

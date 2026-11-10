@@ -1,0 +1,133 @@
+<Window x:Class="QuickAudioSwitcher.Views.DynamicIslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
+        Title="QuickAudioSwitcher Island"
+        Width="420" Height="140"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- The island is always black with white text (like a phone's), whatever the app theme is. -->
+        <SolidColorBrush x:Key="IslandText" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="IslandSubtext" Color="#B8FFFFFF"/>
+
+        <Style x:Key="IslandButton" TargetType="Button">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="18" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2EFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#4DFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- A fixed, mostly transparent canvas: transparent pixels let clicks through to whatever is underneath,
+         and only the pill itself (which animates its Width/Height) takes the mouse. -->
+    <Grid>
+        <Border x:Name="Pill"
+                HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,6,0,0"
+                Width="220" Height="36"
+                CornerRadius="18"
+                Background="#FF000000"
+                BorderBrush="#2EFFFFFF" BorderThickness="1"
+                ClipToBounds="True"
+                Opacity="0"
+                Visibility="Visible">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.45"/>
+            </Border.Effect>
+            <Grid>
+                <!-- Compact: what is playing -->
+                <StackPanel x:Name="CompactPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                            HorizontalAlignment="Center" Margin="14,0" Visibility="Collapsed">
+                    <ui:SymbolIcon x:Name="CompactIcon" Symbol="MusicNote124" FontSize="15" Foreground="#FF4CC2FF" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="CompactText" FontSize="12" FontWeight="SemiBold" MaxWidth="150"
+                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource IslandText}"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Event: volume / device / mic / profile / info -->
+                <Grid x:Name="EventPanel" Margin="20,0,20,0" Visibility="Collapsed" VerticalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon x:Name="EventIcon" Grid.Row="0" Grid.Column="0" Symbol="Speaker224" FontSize="26"
+                                   Foreground="{StaticResource IslandText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="EventTitle" FontSize="11" Foreground="{StaticResource IslandSubtext}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="EventValue" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    </StackPanel>
+                    <Border x:Name="EventTrack" Grid.Row="1" Grid.ColumnSpan="2" Height="4" CornerRadius="2"
+                            Background="#33FFFFFF" Margin="0,9,0,0" ClipToBounds="True">
+                        <Border x:Name="EventFill" HorizontalAlignment="Left" Width="0" CornerRadius="2" Background="#FF4CC2FF"/>
+                    </Border>
+                </Grid>
+
+                <!-- Media card: shown while hovering the compact pill -->
+                <Grid x:Name="MediaPanel" Margin="20,12,20,10" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="MediaTitle" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="MediaArtist" FontSize="12" Foreground="{StaticResource IslandSubtext}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                        <Button x:Name="BtnPrevious" Style="{StaticResource IslandButton}" Click="OnPreviousClicked"
+                                AutomationProperties.Name="{loc:Tr Island_Previous}">
+                            <ui:SymbolIcon Symbol="Previous24" FontSize="20" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                        <Button x:Name="BtnPlayPause" Style="{StaticResource IslandButton}" Click="OnPlayPauseClicked"
+                                AutomationProperties.Name="{loc:Tr Island_PlayPause}">
+                            <ui:SymbolIcon x:Name="PlayPauseIcon" Symbol="Pause24" FontSize="22" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                        <Button x:Name="BtnNext" Style="{StaticResource IslandButton}" Click="OnNextClicked"
+                                AutomationProperties.Name="{loc:Tr Island_Next}">
+                            <ui:SymbolIcon Symbol="Next24" FontSize="20" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

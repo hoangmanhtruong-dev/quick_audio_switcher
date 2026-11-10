@@ -56,6 +56,10 @@ namespace QuickAudioSwitcher
         private System.Windows.Threading.DispatcherTimer? _nightModeTimer;
         private readonly DeviceSwapHistory _swapHistory = new();
         private DeviceConnectAutoSwitcher? _connectAutoSwitcher;
+        private MediaPauseOnDisconnect? _mediaPause;
+        private MicLevelLock? _micLock;
+        private INowPlayingService? _nowPlaying;
+        private DynamicIslandWindow? _island;
         private FocusModeController? _focusMode;
         private bool _crashNoticeShown;
 
@@ -193,7 +197,25 @@ namespace QuickAudioSwitcher
 
                 // 3. Khởi tạo giao diện OSD và Flyout
                 _osdOverlay = new OsdOverlayWindow(Settings);
-                _osdService = new OsdNotificationService(_osdOverlay);
+                _nowPlaying = new NowPlayingService();
+                _island = new DynamicIslandWindow(Settings, _licenseService, _nowPlaying);
+                _osdService = new OsdNotificationService(_osdOverlay, _island);
+                _ = _nowPlaying.StartAsync();
+                // The island follows the settings toggle and the licence (trial ending turns it back into the classic OSD).
+                _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
+                _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
+
+                // Pro: pause the music when the output in use disappears (headphones unplugged / Bluetooth off)
+                _mediaPause = new MediaPauseOnDisconnect(_deviceService, _settingsManager,
+                    pauseMedia: () => _ = _nowPlaying.PauseAllAsync(), _licenseService,
+                    dispatch: action => Dispatcher.BeginInvoke(action));
+                _mediaPause.Paused += (_, _) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Get("Osd_MediaPaused"), Wpf.Ui.Controls.SymbolRegular.Pause24));
+                _mediaPause.Start();
+
+                // Pro: keep the default microphone at the chosen input level
+                _micLock = new MicLevelLock(_deviceService, _settingsManager, _licenseService);
+                _micLock.Start();
 
                 // Pro: follow newly connected headphones/speakers and return when they disconnect
                 _connectAutoSwitcher = new DeviceConnectAutoSwitcher(_deviceService, _settingsManager, _licenseService,
@@ -872,6 +894,9 @@ namespace QuickAudioSwitcher
             _deviceService?.Dispose();
             _batteryService?.Dispose();
             _connectAutoSwitcher?.Dispose();
+            _mediaPause?.Dispose();
+            _micLock?.Dispose();
+            _nowPlaying?.Dispose();
 
             if (_ownsMutex && _singleInstanceMutex != null)
             {

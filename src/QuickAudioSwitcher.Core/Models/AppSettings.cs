@@ -10,6 +10,7 @@ namespace QuickAudioSwitcher.Core.Models
         public string SchemaVersion { get; set; } = QuickAudioSwitcher.Core.Services.SettingsMigrator.CurrentSchemaVersion;
         public GeneralSettings General { get; set; } = new();
         public OsdSettings Osd { get; set; } = new();
+        public DynamicIslandSettings DynamicIsland { get; set; } = new();
         public DevicesSettings Devices { get; set; } = new();
         public HotkeysSettings Hotkeys { get; set; } = new();
         public List<AudioProfile> Profiles { get; set; } = [];
@@ -174,6 +175,17 @@ namespace QuickAudioSwitcher.Core.Models
         public int SafeHearingLimitPercent { get; set; } = 80;
     }
 
+    /// <summary>
+    /// Pro: the Dynamic Island replaces the classic OSD card with a pill at the top of the screen that grows to show
+    /// volume / device / mic changes and (optionally) the track that is playing, with media controls on hover.
+    /// </summary>
+    public class DynamicIslandSettings
+    {
+        public bool Enabled { get; set; } = false;
+        /// <summary>Keep a small pill with the current track while something is playing.</summary>
+        public bool ShowNowPlaying { get; set; } = true;
+    }
+
     public record Point2D(int X, int Y);
 
     public class DevicesSettings
@@ -185,6 +197,13 @@ namespace QuickAudioSwitcher.Core.Models
 
         /// <summary>Pro: switch to newly connected playback devices and return to the previous one when they disconnect.</summary>
         public bool AutoSwitchOnConnect { get; set; } = true;
+
+        /// <summary>Pro: pause the playing media when the output device in use disappears (headphones unplugged, Bluetooth off).</summary>
+        public bool PauseMediaOnOutputDisconnect { get; set; } = true;
+
+        /// <summary>Pro: keep the default microphone at <see cref="MicLockLevelPercent"/> (stops apps from auto-lowering it).</summary>
+        public bool MicLockEnabled { get; set; } = false;
+        public int MicLockLevelPercent { get; set; } = 80;
 
         private List<string> _blockedAutoHijackDeviceIds = [];
         public List<string> BlockedAutoHijackDeviceIds

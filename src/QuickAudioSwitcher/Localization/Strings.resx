@@ -81,6 +81,9 @@ Details are in the log file:
   <data name="Hotkey_NotAssigned" xml:space="preserve"><value>Not set</value></data>
   <data name="Hotkey_RecordingPrompt" xml:space="preserve"><value>Press a key combination (Esc to cancel)...</value></data>
   <data name="Hotkey_ShiftOnly" xml:space="preserve"><value>Shift alone cannot be used as the modifier for a regular key.</value></data>
+  <data name="Island_Next" xml:space="preserve"><value>Next track</value></data>
+  <data name="Island_PlayPause" xml:space="preserve"><value>Play or pause</value></data>
+  <data name="Island_Previous" xml:space="preserve"><value>Previous track</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Same as Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>
@@ -113,6 +116,7 @@ Details are in the log file:
   <data name="Osd_FocusOff" xml:space="preserve"><value>Focus mode off</value></data>
   <data name="Osd_FocusOn" xml:space="preserve"><value>Focus mode on</value></data>
   <data name="Osd_FocusOnKeeping" xml:space="preserve"><value>Focus mode on · only {0}</value></data>
+  <data name="Osd_MediaPaused" xml:space="preserve"><value>Paused: output device disconnected</value></data>
   <data name="Osd_MicLive" xml:space="preserve"><value>ON</value></data>
   <data name="Osd_MicMuted" xml:space="preserve"><value>MUTED</value></data>
   <data name="Osd_Playback" xml:space="preserve"><value>Playback device</value></data>
@@ -370,10 +374,22 @@ Save them before closing?</value></data>
   <data name="Settings_FocusText" xml:space="preserve"><value>Mute every app except the one you're using. Press again to bring them back.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Focus mode</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.</value></data>
+  <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Show what is playing</value></data>
+  <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
+  <data name="Settings_IslandText" xml:space="preserve"><value>Shows volume, device and mic changes in a pill at the top of the screen instead of the classic card.</value></data>
+  <data name="Settings_IslandTitle" xml:space="preserve"><value>Use the Dynamic Island</value></data>
+  <data name="Settings_MicLockLevelText" xml:space="preserve"><value>The input level the microphone is put back to.</value></data>
+  <data name="Settings_MicLockLevelTitle" xml:space="preserve"><value>Locked level</value></data>
+  <data name="Settings_MicLockSection" xml:space="preserve"><value>Microphone level</value></data>
+  <data name="Settings_MicLockText" xml:space="preserve"><value>Keeps the default microphone at this level, so apps cannot lower it on their own.</value></data>
+  <data name="Settings_MicLockTitle" xml:space="preserve"><value>Lock the microphone level</value></data>
   <data name="Settings_MoveDown" xml:space="preserve"><value>Move down</value></data>
   <data name="Settings_MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="Settings_PaletteText" xml:space="preserve"><value>Type a few letters to switch a device, activate a profile or run an action</value></data>
   <data name="Settings_PaletteTitle" xml:space="preserve"><value>Command palette</value></data>
+  <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>If your headphones are unplugged or switch off, playback pauses instead of suddenly playing on the speakers.</value></data>
+  <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Pause when the output disconnects</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>

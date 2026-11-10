@@ -164,6 +164,7 @@ namespace QuickAudioSwitcher.Tests
                 new SettingsIntegrityTests(),
                 new LocalizationTests(),
                 new PhaseFourFeatureTests(),
+                new ProExtrasTests(),
                 new FlyoutSliderTests(),
                 new PolicyConfigTests(),
                 new AudioServicesTests(),

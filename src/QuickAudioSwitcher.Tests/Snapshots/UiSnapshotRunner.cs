@@ -93,6 +93,11 @@ namespace QuickAudioSwitcher.Tests.Snapshots
                     return osd;
                 },
                 ["micpill"] = CreateMicPill,
+                ["island-volume"] = () => CreateIsland(i => i.ShowVolume("Speakers", 62, false)),
+                ["island-device"] = () => CreateIsland(i => i.ShowDeviceSwitch("WH-1000XM5", true)),
+                ["island-mic"] = () => CreateIsland(i => i.ShowMicMute(true)),
+                ["island-compact"] = () => CreateIsland(null, playing: true),
+                ["island-media"] = () => CreateIsland(i => i.ExpandMedia(), playing: true),
             };
             var selected = only?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -217,6 +222,20 @@ namespace QuickAudioSwitcher.Tests.Snapshots
             return window;
         }
 
+        private static Window CreateIsland(Action<DynamicIslandWindow>? show, bool playing = false)
+        {
+            var settings = new AppSettings();
+            settings.DynamicIsland.Enabled = true;
+            var nowPlaying = new Mocks.MockNowPlayingService();
+            // Set before the window exists so no queued change notification can override the state we pose below.
+            if (playing)
+                nowPlaying.Set(new QuickAudioSwitcher.Services.NowPlayingInfo("Blinding Lights", "The Weeknd", "Spotify", true, true, true));
+            var island = new DynamicIslandWindow(settings, new MockLicenseService(LicenseStatus.ProLifetime), nowPlaying);
+            if (playing) island.Refresh();
+            show?.Invoke(island);
+            return island;
+        }
+
         private static Window CreateOsd()
         {
             var osd = new OsdOverlayWindow(new AppSettings());
@@ -244,6 +263,14 @@ namespace QuickAudioSwitcher.Tests.Snapshots
             window.Top = -32000;
             window.Show();
             DoEvents();
+            if (window is DynamicIslandWindow island)
+            {
+                island.SkipAnimations();
+                // A VisualBrush stretches to the bounds of what is drawn; give the transparent canvas a faint fill so the
+                // snapshot keeps the island's real size and position instead of zooming in on the pill.
+                if (island.Content is System.Windows.Controls.Panel canvas)
+                    canvas.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            }
             // Overlays fade in from Opacity 0; snapshot them fully visible.
             if (window.FindName("RootBorder") is UIElement fading)
             {

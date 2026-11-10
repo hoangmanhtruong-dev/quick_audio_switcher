@@ -81,6 +81,9 @@ Chi tiết xem tại file log:
   <data name="Hotkey_NotAssigned" xml:space="preserve"><value>Chưa gán</value></data>
   <data name="Hotkey_RecordingPrompt" xml:space="preserve"><value>Bấm tổ hợp phím (Esc để hủy)...</value></data>
   <data name="Hotkey_ShiftOnly" xml:space="preserve"><value>Phím Shift đơn lẻ không thể dùng làm phím bổ trợ cho ký tự thông thường.</value></data>
+  <data name="Island_Next" xml:space="preserve"><value>Bài tiếp theo</value></data>
+  <data name="Island_PlayPause" xml:space="preserve"><value>Phát hoặc tạm dừng</value></data>
+  <data name="Island_Previous" xml:space="preserve"><value>Bài trước</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Theo Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>
@@ -113,6 +116,7 @@ Chi tiết xem tại file log:
   <data name="Osd_FocusOff" xml:space="preserve"><value>Đã tắt chế độ tập trung</value></data>
   <data name="Osd_FocusOn" xml:space="preserve"><value>Đã bật chế độ tập trung</value></data>
   <data name="Osd_FocusOnKeeping" xml:space="preserve"><value>Chế độ tập trung · chỉ {0}</value></data>
+  <data name="Osd_MediaPaused" xml:space="preserve"><value>Đã tạm dừng: thiết bị phát vừa ngắt kết nối</value></data>
   <data name="Osd_MicLive" xml:space="preserve"><value>ĐANG BẬT</value></data>
   <data name="Osd_MicMuted" xml:space="preserve"><value>ĐÃ TẮT TIẾNG</value></data>
   <data name="Osd_Playback" xml:space="preserve"><value>Loa phát (Playback)</value></data>
@@ -370,10 +374,22 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_FocusText" xml:space="preserve"><value>Tắt tiếng mọi ứng dụng trừ ứng dụng bạn đang dùng. Bấm lần nữa để bật lại.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Chế độ tập trung</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Nhập</value></data>
+  <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Giữ một viên thuốc nhỏ với bài đang phát khi có nhạc hoặc video. Rê chuột vào để bấm bài trước, phát/tạm dừng, bài sau.</value></data>
+  <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Hiện bài đang phát</value></data>
+  <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
+  <data name="Settings_IslandText" xml:space="preserve"><value>Hiện thay đổi âm lượng, thiết bị và mic trong một viên thuốc ở đầu màn hình, thay cho thẻ OSD cũ.</value></data>
+  <data name="Settings_IslandTitle" xml:space="preserve"><value>Dùng Dynamic Island</value></data>
+  <data name="Settings_MicLockLevelText" xml:space="preserve"><value>Mức thu âm mà micro được đưa về.</value></data>
+  <data name="Settings_MicLockLevelTitle" xml:space="preserve"><value>Mức cần giữ</value></data>
+  <data name="Settings_MicLockSection" xml:space="preserve"><value>Mức micro</value></data>
+  <data name="Settings_MicLockText" xml:space="preserve"><value>Giữ micro mặc định ở mức này, để các app không tự hạ mic.</value></data>
+  <data name="Settings_MicLockTitle" xml:space="preserve"><value>Khoá mức micro</value></data>
   <data name="Settings_MoveDown" xml:space="preserve"><value>Xuống dưới</value></data>
   <data name="Settings_MoveUp" xml:space="preserve"><value>Lên trên</value></data>
   <data name="Settings_PaletteText" xml:space="preserve"><value>Gõ vài chữ để đổi thiết bị, kích hoạt hồ sơ hoặc chạy một thao tác</value></data>
   <data name="Settings_PaletteTitle" xml:space="preserve"><value>Bảng lệnh nhanh</value></data>
+  <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>Rút tai nghe hoặc tai nghe tắt nguồn thì nhạc tạm dừng, không bất ngờ phát ra loa.</value></data>
+  <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Tạm dừng khi thiết bị phát bị ngắt</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Loa</value></data>

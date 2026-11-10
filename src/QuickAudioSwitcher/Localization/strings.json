@@ -1534,5 +1534,69 @@
  "Trial_OfferMessage": {
   "en": "You can try every Pro feature free for {0} days: auto-switch rules, audio profiles, per-app output routing, hijack guard and smart ducking.\n\nStart your free trial now?",
   "vi": "Bạn có thể dùng thử miễn phí toàn bộ tính năng Pro trong {0} ngày: quy tắc tự chuyển, hồ sơ âm thanh, định tuyến theo ứng dụng, chống chiếm loa và smart ducking.\n\nBắt đầu dùng thử ngay?"
+ },
+ "Island_Previous": {
+  "en": "Previous track",
+  "vi": "Bài trước"
+ },
+ "Island_PlayPause": {
+  "en": "Play or pause",
+  "vi": "Phát hoặc tạm dừng"
+ },
+ "Island_Next": {
+  "en": "Next track",
+  "vi": "Bài tiếp theo"
+ },
+ "Osd_MediaPaused": {
+  "en": "Paused: output device disconnected",
+  "vi": "Đã tạm dừng: thiết bị phát vừa ngắt kết nối"
+ },
+ "Settings_IslandSection": {
+  "en": "Dynamic Island",
+  "vi": "Dynamic Island"
+ },
+ "Settings_IslandTitle": {
+  "en": "Use the Dynamic Island",
+  "vi": "Dùng Dynamic Island"
+ },
+ "Settings_IslandText": {
+  "en": "Shows volume, device and mic changes in a pill at the top of the screen instead of the classic card.",
+  "vi": "Hiện thay đổi âm lượng, thiết bị và mic trong một viên thuốc ở đầu màn hình, thay cho thẻ OSD cũ."
+ },
+ "Settings_IslandNowPlayingTitle": {
+  "en": "Show what is playing",
+  "vi": "Hiện bài đang phát"
+ },
+ "Settings_IslandNowPlayingText": {
+  "en": "Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.",
+  "vi": "Giữ một viên thuốc nhỏ với bài đang phát khi có nhạc hoặc video. Rê chuột vào để bấm bài trước, phát/tạm dừng, bài sau."
+ },
+ "Settings_PauseOnDisconnectTitle": {
+  "en": "Pause when the output disconnects",
+  "vi": "Tạm dừng khi thiết bị phát bị ngắt"
+ },
+ "Settings_PauseOnDisconnectText": {
+  "en": "If your headphones are unplugged or switch off, playback pauses instead of suddenly playing on the speakers.",
+  "vi": "Rút tai nghe hoặc tai nghe tắt nguồn thì nhạc tạm dừng, không bất ngờ phát ra loa."
+ },
+ "Settings_MicLockSection": {
+  "en": "Microphone level",
+  "vi": "Mức micro"
+ },
+ "Settings_MicLockTitle": {
+  "en": "Lock the microphone level",
+  "vi": "Khoá mức micro"
+ },
+ "Settings_MicLockText": {
+  "en": "Keeps the default microphone at this level, so apps cannot lower it on their own.",
+  "vi": "Giữ micro mặc định ở mức này, để các app không tự hạ mic."
+ },
+ "Settings_MicLockLevelTitle": {
+  "en": "Locked level",
+  "vi": "Mức cần giữ"
+ },
+ "Settings_MicLockLevelText": {
+  "en": "The input level the microphone is put back to.",
+  "vi": "Mức thu âm mà micro được đưa về."
  }
 }
