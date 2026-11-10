@@ -997,13 +997,33 @@ namespace QuickAudioSwitcher.ViewModels
 
         public string MaxVolumeText => _maxVolumePercent >= 100 ? Loc.Get("Settings_NoLimit") : $"{_maxVolumePercent}%";
 
+        private readonly Action? _onPinChanged;
+
+        /// <summary>Pro: Windows or a driver changing the default output is undone by switching back to this device.</summary>
+        public bool IsPinnedDefault
+        {
+            get => IsPlayback && string.Equals(_devicesSettings.PinnedPlaybackDeviceId, Id, StringComparison.OrdinalIgnoreCase);
+            set
+            {
+                if (!IsPlayback || IsPinnedDefault == value) return;
+                _devicesSettings.PinnedPlaybackDeviceId = value ? Id : null;
+                OnPropertyChanged();
+                _onChangedCallback();
+                _onPinChanged?.Invoke();   // only one device can be the home device: the other rows uncheck
+            }
+        }
+
+        public void RefreshPinState() => OnPropertyChanged(nameof(IsPinnedDefault));
+
         public DeviceItemViewModel(
             AudioDeviceInfo info,
             DevicesSettings devicesSettings,
-            Action onChangedCallback)
+            Action onChangedCallback,
+            Action? onPinChanged = null)
         {
             _devicesSettings = devicesSettings;
             _onChangedCallback = onChangedCallback;
+            _onPinChanged = onPinChanged;
 
             Id = info.Id;
             HardwareName = info.Name;
@@ -1057,6 +1077,20 @@ namespace QuickAudioSwitcher.ViewModels
         {
             get => _settings.DynamicIsland.ShowNowPlaying;
             set { if (_settings.DynamicIsland.ShowNowPlaying == value) return; _settings.DynamicIsland.ShowNowPlaying = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        /// <summary>What a double-click on the tray icon does (see TrayDoubleClickAction).</summary>
+        public string TrayDoubleClickAction
+        {
+            get => QuickAudioSwitcher.Core.Services.TrayDoubleClickAction.Normalize(_settings.General.TrayDoubleClickAction);
+            set
+            {
+                string v = QuickAudioSwitcher.Core.Services.TrayDoubleClickAction.Normalize(value);
+                if (_settings.General.TrayDoubleClickAction == v) return;
+                _settings.General.TrayDoubleClickAction = v;
+                OnPropertyChanged();
+                _onChangedCallback();
+            }
         }
 
         public bool IslandShowMicInUse
@@ -1205,7 +1239,7 @@ namespace QuickAudioSwitcher.ViewModels
                 if (!_showHiddenDevices && _settings.Devices.HiddenDeviceIds.Contains(r.Id))
                     continue;
 
-                RenderDevices.Add(new DeviceItemViewModel(r, _settings.Devices, _onChangedCallback));
+                RenderDevices.Add(new DeviceItemViewModel(r, _settings.Devices, _onChangedCallback, RefreshPinStates));
             }
 
             var captures = _deviceService.GetActiveDevices(EDataFlow.eCapture);
@@ -1216,6 +1250,11 @@ namespace QuickAudioSwitcher.ViewModels
 
                 CaptureDevices.Add(new DeviceItemViewModel(c, _settings.Devices, _onChangedCallback));
             }
+        }
+
+        private void RefreshPinStates()
+        {
+            foreach (var device in RenderDevices) device.RefreshPinState();
         }
 
         public void ApplyToModel(AppSettings settings)

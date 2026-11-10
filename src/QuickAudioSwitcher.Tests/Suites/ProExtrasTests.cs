@@ -33,6 +33,14 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P32_Flyout_SliderEndsAtDeviceLimit", Test_Flyout_MaxPercent);
             registry.Add("Test_P32_NowPlaying_PositionExtrapolatesAndClamps", Test_NowPlaying_Position);
             registry.Add("Test_P32_Island_MicInUseIsOnByDefault", Test_Island_Defaults);
+            registry.Add("Test_P33_DeviceCycler_VisitsEveryDeviceAndWraps", Test_Cycler);
+            registry.Add("Test_P33_TrayAction_UnknownFallsBackToCycleOutput", Test_TrayAction);
+            registry.Add("Test_P33_Pin_ExternalChangeIsUndone_AppChoiceIsRespected", Test_Pin_Revert);
+            registry.Add("Test_P33_Pin_PinnedDeviceAppearingBecomesDefault", Test_Pin_Appears);
+            registry.Add("Test_P33_Pin_GatedAndIgnoresMics", Test_Pin_Gated);
+            registry.Add("Test_P33_Pin_BacksOffWhenSomethingKeepsFightingIt", Test_Pin_BackOff);
+            registry.Add("Test_P33_AppIcon_ReadsTheIconOfARunningProcess", Test_AppIcon);
+            registry.Add("Test_P33_SettingsViewModel_PinIsExclusive_TrayActionRoundTrips", Test_Settings_Pin);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -303,6 +311,147 @@ namespace QuickAudioSwitcher.Tests.Suites
             var vm = new ProExtrasViewModel(s, () => { });
             vm.IslandShowMicInUse = false;
             Assert.IsFalse(s.DynamicIsland.ShowMicInUse);
+        }
+
+        // ------------------------------------------------------------------ cycling, tray action, pin, icons (v3.3)
+
+        private static void Test_Cycler()
+        {
+            var a = RenderVol("{a}", "A", 0.5f);
+            var b = RenderVol("{b}", "B", 0.5f);
+            var c = RenderVol("{c}", "C", 0.5f);
+            var all = new[] { a, b, c };
+            Assert.AreEqual("{b}", DeviceCycler.Next(all, "{a}")!.Id);
+            Assert.AreEqual("{c}", DeviceCycler.Next(all, "{b}")!.Id, "The third device is reachable (the old code only flipped between two)");
+            Assert.AreEqual("{a}", DeviceCycler.Next(all, "{c}")!.Id, "Wraps around");
+            Assert.AreEqual("{a}", DeviceCycler.Next(all, "{gone}")!.Id, "Unknown current -> start at the first");
+            Assert.IsTrue(DeviceCycler.Next(new[] { a }, "{a}") == null, "Nothing to switch to with one device");
+            Assert.IsTrue(DeviceCycler.Next(Array.Empty<AudioDeviceInfo>(), null) == null);
+        }
+
+        private static void Test_TrayAction()
+        {
+            Assert.AreEqual(TrayDoubleClickAction.CycleOutput, TrayDoubleClickAction.Normalize(null));
+            Assert.AreEqual(TrayDoubleClickAction.CycleOutput, TrayDoubleClickAction.Normalize("Dance"));
+            Assert.AreEqual(TrayDoubleClickAction.NextProfile, TrayDoubleClickAction.Normalize("nextprofile"), "Case does not matter");
+            Assert.AreEqual(TrayDoubleClickAction.None, TrayDoubleClickAction.Normalize("None"));
+            Assert.AreEqual(6, TrayDoubleClickAction.All.Count);
+            Assert.AreEqual("CycleOutput", new AppSettings().General.TrayDoubleClickAction, "The classic behaviour stays the default");
+        }
+
+        private static (MockAudioDeviceService dev, SettingsManager mgr, DefaultDevicePin pin) CreatePin(
+            LicenseStatus license = LicenseStatus.ProLifetime, string? pinned = "{hp}", bool headphonesPresent = true)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.50f, isDefault: true));
+            if (headphonesPresent) dev.AddDevice(RenderVol("{hp}", "Headphones", 0.30f));
+            dev.AddDevice(Mic("{mic}", "Microphone", 0.60f));
+            var mgr = NewSettings();
+            mgr.CurrentSettings.Devices.PinnedPlaybackDeviceId = pinned;
+            // Immediate scheduling: the "wait for Windows to settle" delay runs at once.
+            var pin = new DefaultDevicePin(dev, mgr, new MockLicenseService(license), (_, a) => a());
+            pin.Start();
+            return (dev, mgr, pin);
+        }
+
+        private static string? DefaultRenderId(MockAudioDeviceService dev) =>
+            dev.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia)?.Id;
+
+        private static void Test_Pin_Revert()
+        {
+            var (dev, _, pin) = CreatePin();
+            Assert.AreEqual("{hp}", DefaultRenderId(dev), "At start the pinned device becomes the default");
+
+            dev.SimulateExternalDefaultChange("{spk}");            // Windows or a driver switches away on its own
+            Assert.AreEqual("{hp}", DefaultRenderId(dev), "...and is put back");
+
+            dev.SetDefaultDevice("{spk}", ERole.eMultimedia);       // the user picks speakers through the app
+            Assert.AreEqual("{spk}", DefaultRenderId(dev), "A choice made through the app is never undone");
+            pin.Dispose();
+        }
+
+        private static void Test_Pin_Appears()
+        {
+            var (dev, _, pin) = CreatePin(headphonesPresent: false);
+            Assert.AreEqual("{spk}", DefaultRenderId(dev), "Pinned device not connected: nothing to do");
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 0.30f));
+            Assert.AreEqual("{hp}", DefaultRenderId(dev), "When the pinned device shows up it becomes the default");
+            pin.Dispose();
+        }
+
+        private static void Test_Pin_Gated()
+        {
+            var (dev, _, pin) = CreatePin(LicenseStatus.Free);
+            Assert.AreEqual("{spk}", DefaultRenderId(dev), "Pro feature: nothing happens for free users");
+            dev.SimulateExternalDefaultChange("{hp}");
+            dev.SimulateExternalDefaultChange("{spk}");
+            Assert.AreEqual("{spk}", DefaultRenderId(dev));
+            pin.Dispose();
+
+            var (dev2, _, pin2) = CreatePin(pinned: null);
+            dev2.SimulateExternalDefaultChange("{hp}");
+            Assert.AreEqual("{hp}", DefaultRenderId(dev2), "No pin -> the default is left to Windows");
+            pin2.Dispose();
+
+            var (dev3, _, pin3) = CreatePin();
+            dev3.SimulateExternalDefaultChange("{mic}");            // a recording device became default: not our business
+            Assert.AreEqual("{hp}", DefaultRenderId(dev3), "Microphones never trigger the pin");
+            pin3.Dispose();
+        }
+
+        private static void Test_Pin_BackOff()
+        {
+            var (dev, _, pin) = CreatePin();
+            int reverts = 0;
+            pin.Reverted += (_, _) => reverts++;
+            for (int i = 0; i < 10; i++) dev.SimulateExternalDefaultChange("{spk}");   // something keeps switching it away
+            // The start-up switch (1) counts too: at most five per minute, then it stops fighting.
+            Assert.AreEqual(DefaultDevicePin.MaxRevertsPerMinute - 1, reverts, "Stops after the per-minute limit");
+            Assert.AreEqual("{spk}", DefaultRenderId(dev), "After backing off it leaves the device alone");
+            pin.Dispose();
+        }
+
+        private static void Test_AppIcon()
+        {
+            int pid = Environment.ProcessId;
+            string? path = QuickAudioSwitcher.Services.AppIconProvider.GetExecutablePath(pid);
+            Assert.IsTrue(!string.IsNullOrEmpty(path) && System.IO.File.Exists(path), "The path of a running process is found");
+            Assert.IsTrue(QuickAudioSwitcher.Services.AppIconProvider.GetExecutablePath(0) == null, "Pid 0 has no icon");
+            Assert.IsTrue(QuickAudioSwitcher.Services.AppIconProvider.GetIcon(null, 0) == null, "No process and no icon file -> no icon, no crash");
+            Assert.IsTrue(QuickAudioSwitcher.Services.AppIconProvider.GetIcon("@{pkg?ms-resource:x}", 0) == null, "Resource strings are not file paths");
+            var icon = QuickAudioSwitcher.Services.AppIconProvider.GetIcon(null, pid);
+            Assert.IsTrue(icon != null && icon.IsFrozen, "The icon of an executable is read and frozen (safe to share)");
+        }
+
+        private static void Test_Settings_Pin()
+        {
+            var settings = new AppSettings();
+            var a = new AudioDeviceInfo("{a}", "A", "A", EDataFlow.eRender, DeviceState.Active, true, true, 0.5f, false, false, null, null);
+            var b = new AudioDeviceInfo("{b}", "B", "B", EDataFlow.eRender, DeviceState.Active, false, false, 0.5f, false, false, null, null);
+            var micDevice = Mic("{m}", "Mic", 0.5f);
+            int pinChanges = 0, changes = 0;
+            DeviceItemViewModel? rowA = null, rowB = null;
+            void Refresh() { pinChanges++; rowA!.RefreshPinState(); rowB!.RefreshPinState(); }
+            rowA = new DeviceItemViewModel(a, settings.Devices, () => changes++, Refresh);
+            rowB = new DeviceItemViewModel(b, settings.Devices, () => changes++, Refresh);
+            var rowMic = new DeviceItemViewModel(micDevice, settings.Devices, () => changes++, Refresh);
+
+            rowA.IsPinnedDefault = true;
+            Assert.AreEqual("{a}", settings.Devices.PinnedPlaybackDeviceId);
+            rowB.IsPinnedDefault = true;
+            Assert.AreEqual("{b}", settings.Devices.PinnedPlaybackDeviceId, "Only one device can be the home device");
+            Assert.IsFalse(rowA.IsPinnedDefault, "The previously pinned row unchecks itself");
+            rowB.IsPinnedDefault = false;
+            Assert.IsTrue(settings.Devices.PinnedPlaybackDeviceId == null, "Unchecking removes the pin");
+            rowMic.IsPinnedDefault = true;
+            Assert.IsTrue(settings.Devices.PinnedPlaybackDeviceId == null, "Microphones cannot be pinned");
+            Assert.AreEqual(3, pinChanges);
+
+            var extras = new ProExtrasViewModel(settings, () => changes++);
+            extras.TrayDoubleClickAction = "OpenFlyout";
+            Assert.AreEqual("OpenFlyout", settings.General.TrayDoubleClickAction);
+            extras.TrayDoubleClickAction = "bogus";
+            Assert.AreEqual("CycleOutput", settings.General.TrayDoubleClickAction, "An unknown value falls back to the default");
         }
 
         // ------------------------------------------------------------------ mic lock

@@ -59,6 +59,7 @@ namespace QuickAudioSwitcher
         private MediaPauseOnDisconnect? _mediaPause;
         private MicLevelLock? _micLock;
         private VolumeMemory? _volumeMemory;
+        private DefaultDevicePin? _devicePin;
         private DeviceVolumeLimiter? _volumeLimiter;
         private bool _volumeNoticeOpen;
         private INowPlayingService? _nowPlaying;
@@ -236,6 +237,12 @@ namespace QuickAudioSwitcher
                     _osdService.ShowVolume(Loc.Format("Osd_VolumeLimit", DeviceNameFor(ev.DeviceId)), (int)Math.Round(ev.To * 100), false);
                 });
                 _volumeLimiter.Start();
+
+                // Pro: a pinned output device is put back when Windows or a driver switches away from it on its own
+                _devicePin = new DefaultDevicePin(_deviceService, _settingsManager, _licenseService);
+                _devicePin.Reverted += (_, ev) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Format("Osd_PinRestored", DeviceNameFor(ev.PinnedId)), Wpf.Ui.Controls.SymbolRegular.Pin24));
+                _devicePin.Start();
                 _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(ShowVolumeMemoryNoticeIfNeeded);
 
                 // Pro: follow newly connected headphones/speakers and return when they disconnect
@@ -973,6 +980,7 @@ namespace QuickAudioSwitcher
             _micLock?.Dispose();
             _volumeMemory?.Dispose();
             _volumeLimiter?.Dispose();
+            _devicePin?.Dispose();
             _nowPlaying?.Dispose();
 
             if (_ownsMutex && _singleInstanceMutex != null)

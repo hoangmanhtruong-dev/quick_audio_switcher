@@ -107,3 +107,4 @@ Người dùng chọn cả 7 mục; mục 1 mặc định BẬT và phải có t
 - [x] 8. Thông báo thân thiện khi bấm "Unlock Pro" mà add-on chưa mở bán (thay hộp thoại lỗi tiếng Anh).
 - 2026-11-10: xong mục 1, 2, 8 (+ Island/OSD tôn trọng toàn màn hình exclusive, + sửa lỗi cũ: cửa sổ cha gọi mua Pro lần 2 cùng Paywall). Còn: 3 (Island nâng cấp, trừ phần toàn màn hình đã xong), 4, 5, 6; 7 không khả thi.
 - 2026-11-10: xong mục 3 (trừ chọn màn hình). Còn: 4 (Chat Mix), 5 (dock), 6 (OneDrive).
+- 2026-11-10: tham khảo EarTrumpet / SoundSwitch (GPL-3.0: chỉ lấy ý tưởng, không chép code) / Windows Sound Mixer; xong 3 mục: (a) icon app trong mixer, (b) double-click icon khay chọn được hành động (+ sửa lỗi cũ: chỉ đổi qua lại 2 thiết bị đầu), (c) ghim thiết bị phát mặc định (Pro; thay đổi bằng chính app luôn được tôn trọng). Còn đề xuất: trigger theo tiêu đề cửa sổ, Island hỏi trước khi chuyển, nút "Thử loa" + cân bằng trái/phải.

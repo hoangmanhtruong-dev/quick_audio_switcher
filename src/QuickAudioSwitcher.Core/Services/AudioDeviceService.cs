@@ -387,8 +387,13 @@ namespace QuickAudioSwitcher.Core.Services
             return null;
         }
 
+        private long _lastDefaultSetTicks;
+
+        public DateTime LastDefaultSetByAppUtc => new(System.Threading.Interlocked.Read(ref _lastDefaultSetTicks), DateTimeKind.Utc);
+
         public void SetDefaultDevice(string deviceId, ERole role = ERole.eMultimedia)
         {
+            System.Threading.Interlocked.Exchange(ref _lastDefaultSetTicks, DateTime.UtcNow.Ticks);
             if (string.IsNullOrWhiteSpace(deviceId))
                 throw new ArgumentException("Device ID cannot be null or empty.", nameof(deviceId));
 

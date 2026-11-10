@@ -107,8 +107,23 @@ namespace QuickAudioSwitcher.Tests.Mocks
             }
         }
 
+        private DateTime _lastDefaultSetByApp = DateTime.MinValue;
+        public DateTime LastDefaultSetByAppUtc => _lastDefaultSetByApp;
+
+        /// <summary>Windows or a driver changes the default on its own (the app did not ask for it).</summary>
+        public void SimulateExternalDefaultChange(string deviceId)
+        {
+            lock (_syncLock)
+            {
+                if (!_devices.TryGetValue(deviceId, out var device)) throw new InvalidOperationException($"Device not found: {deviceId}");
+                if (device.DataFlow == EDataFlow.eRender) _defaultRenderConsoleId = deviceId; else _defaultCaptureConsoleId = deviceId;
+            }
+            DefaultDeviceChanged?.Invoke(this, (deviceId, ERole.eMultimedia));
+        }
+
         public void SetDefaultDevice(string deviceId, ERole role = ERole.eMultimedia)
         {
+            _lastDefaultSetByApp = DateTime.UtcNow;
             lock (_syncLock)
             {
                 if (!_devices.TryGetValue(deviceId, out var device))

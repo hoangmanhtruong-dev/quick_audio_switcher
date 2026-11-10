@@ -123,6 +123,8 @@ namespace QuickAudioSwitcher.Core.Models
         public bool RunElevatedCompanion { get; set; } = false;
         public string Language { get; set; } = "System";
         public string Theme { get; set; } = "System";
+        /// <summary>What a double-click on the tray icon does; see <c>TrayDoubleClickAction</c>.</summary>
+        public string TrayDoubleClickAction { get; set; } = "CycleOutput";
         public int VolumeStepPercent { get; set; } = 2;
         public double LogarithmicCurveExponent { get; set; } = 2.0;
         public bool PreventAutoHijack { get; set; } = false;
@@ -206,6 +208,12 @@ namespace QuickAudioSwitcher.Core.Models
         /// <summary>Pro: keep the default microphone at <see cref="MicLockLevelPercent"/> (stops apps from auto-lowering it).</summary>
         public bool MicLockEnabled { get; set; } = false;
         public int MicLockLevelPercent { get; set; } = 80;
+
+        /// <summary>
+        /// Pro: the playback device that is put back as the default when Windows or a driver switches away from it
+        /// by itself. Null = no pin.
+        /// </summary>
+        public string? PinnedPlaybackDeviceId { get; set; }
 
         /// <summary>
         /// Pro: remember each playback device's volume and, when a device reconnects LOUDER than it was (Bluetooth / USB

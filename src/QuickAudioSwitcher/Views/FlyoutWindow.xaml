@@ -251,9 +251,18 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
 
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding DisplayName}"
-                                                       FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="2,0,0,2"
-                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" ToolTip="{Binding DisplayName}"/>
+                                            <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="2,0,0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                       RenderOptions.BitmapScalingMode="HighQuality" Focusable="False"
+                                                       Visibility="{Binding HasIcon, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
+                                                           FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" ToolTip="{Binding DisplayName}"/>
+                                            </Grid>
                                             <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding VolumePercentText}" Style="{StaticResource LevelText}"/>
 
                                             <ui:Button Grid.Row="1" Grid.Column="0" Style="{StaticResource IconButton}" Click="OnSessionMuteClick"

@@ -126,6 +126,7 @@ Details are in the log file:
   <data name="Osd_MediaPaused" xml:space="preserve"><value>Paused: output device disconnected</value></data>
   <data name="Osd_MicLive" xml:space="preserve"><value>ON</value></data>
   <data name="Osd_MicMuted" xml:space="preserve"><value>MUTED</value></data>
+  <data name="Osd_PinRestored" xml:space="preserve"><value>Back to {0} (pinned)</value></data>
   <data name="Osd_Playback" xml:space="preserve"><value>Playback device</value></data>
   <data name="Osd_ProOnly" xml:space="preserve"><value>{0} is a Pro feature</value></data>
   <data name="Osd_Profile" xml:space="preserve"><value>Audio profile</value></data>
@@ -405,14 +406,25 @@ Save them before closing?</value></data>
   <data name="Settings_PaletteTitle" xml:space="preserve"><value>Command palette</value></data>
   <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>If your headphones are unplugged or switch off, playback pauses instead of suddenly playing on the speakers.</value></data>
   <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Pause when the output disconnects</value></data>
+  <data name="Settings_PinDefault" xml:space="preserve"><value>Pin as default</value></data>
+  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: if Windows or a driver switches the default output to something else on its own, switch back to this device. Switching with Quick Audio Switcher is always respected.</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Flip between the last two speakers or headphones you used, like Alt+Tab for audio</value></data>
   <data name="Settings_SwapTitle" xml:space="preserve"><value>Switch back to the previous output</value></data>
+  <data name="Settings_TrayDoubleClickText" xml:space="preserve"><value>What happens when you double-click the Quick Audio Switcher icon.</value></data>
+  <data name="Settings_TrayDoubleClickTitle" xml:space="preserve"><value>Double-click the tray icon</value></data>
+  <data name="Settings_TraySection" xml:space="preserve"><value>Tray icon</value></data>
   <data name="Settings_VolMemSection" xml:space="preserve"><value>Volume safety</value></data>
   <data name="Settings_VolMemText" xml:space="preserve"><value>If a device comes back louder than you left it, it is lowered. It never raises the volume.</value></data>
   <data name="Settings_VolMemTitle" xml:space="preserve"><value>Remember volume when a device reconnects</value></data>
+  <data name="Tray_Action_CycleOutput" xml:space="preserve"><value>Switch to the next output device</value></data>
+  <data name="Tray_Action_NextProfile" xml:space="preserve"><value>Switch to the next profile</value></data>
+  <data name="Tray_Action_None" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="Tray_Action_OpenFlyout" xml:space="preserve"><value>Open the volume panel</value></data>
+  <data name="Tray_Action_OpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <data name="Tray_Action_ToggleMic" xml:space="preserve"><value>Mute or unmute the microphone</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Exit Quick Audio Switcher</value></data>
   <data name="Tray_NoProfiles" xml:space="preserve"><value>(No profiles yet)</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Open control panel</value></data>

@@ -1690,5 +1690,53 @@
  "Settings_IslandMicText": {
   "en": "An orange dot appears on the island while an app is recording, so you always know who is listening.",
   "vi": "Hiện chấm cam trên Island khi có app đang thu âm, để bạn luôn biết ai đang nghe."
+ },
+ "Settings_TraySection": {
+  "en": "Tray icon",
+  "vi": "Icon khay"
+ },
+ "Settings_TrayDoubleClickTitle": {
+  "en": "Double-click the tray icon",
+  "vi": "Nhấp đúp icon khay"
+ },
+ "Settings_TrayDoubleClickText": {
+  "en": "What happens when you double-click the Quick Audio Switcher icon.",
+  "vi": "Điều xảy ra khi bạn nhấp đúp vào icon Quick Audio Switcher."
+ },
+ "Tray_Action_CycleOutput": {
+  "en": "Switch to the next output device",
+  "vi": "Chuyển sang thiết bị phát kế tiếp"
+ },
+ "Tray_Action_OpenFlyout": {
+  "en": "Open the volume panel",
+  "vi": "Mở bảng âm lượng"
+ },
+ "Tray_Action_NextProfile": {
+  "en": "Switch to the next profile",
+  "vi": "Chuyển sang profile kế tiếp"
+ },
+ "Tray_Action_ToggleMic": {
+  "en": "Mute or unmute the microphone",
+  "vi": "Tắt hoặc bật mic"
+ },
+ "Tray_Action_OpenSettings": {
+  "en": "Open Settings",
+  "vi": "Mở Cài đặt"
+ },
+ "Tray_Action_None": {
+  "en": "Do nothing",
+  "vi": "Không làm gì"
+ },
+ "Settings_PinDefault": {
+  "en": "Pin as default",
+  "vi": "Ghim làm mặc định"
+ },
+ "Settings_PinDefaultTip": {
+  "en": "Pro: if Windows or a driver switches the default output to something else on its own, switch back to this device. Switching with Quick Audio Switcher is always respected.",
+  "vi": "Pro: nếu Windows hoặc driver tự đổi thiết bị phát mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng."
+ },
+ "Osd_PinRestored": {
+  "en": "Back to {0} (pinned)",
+  "vi": "Đã quay về {0} (đã ghim)"
  }
 }

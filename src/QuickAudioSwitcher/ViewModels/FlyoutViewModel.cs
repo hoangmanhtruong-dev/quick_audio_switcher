@@ -1,3 +1,4 @@
+using QuickAudioSwitcher.Services;
 using QuickAudioSwitcher.Localization;
 using System;
 using System.Collections.Generic;
@@ -817,6 +818,7 @@ namespace QuickAudioSwitcher.ViewModels
                         ProcessName = s.ProcessName,
                         DisplayName = s.DisplayName,
                         ProcessId = (uint)s.PrimaryProcessId,
+                        Icon = s.GroupKey.StartsWith('#') ? null : AppIconProvider.GetIcon(s.IconPath, s.PrimaryProcessId),
                         Volume = s.Volume,
                         IsMuted = s.IsMuted,
                         PeakValue = s.PeakValue

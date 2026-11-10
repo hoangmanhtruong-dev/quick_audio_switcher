@@ -23,5 +23,8 @@ namespace QuickAudioSwitcher.Core.Services
 
         /// <summary>Live endpoint peak level 0..1 (0 when unknown). Default keeps older implementations compiling.</summary>
         float GetDevicePeak(string deviceId) => 0f;
+
+        /// <summary>When the app itself last asked Windows to change a default device (UTC); MinValue = never.</summary>
+        DateTime LastDefaultSetByAppUtc => DateTime.MinValue;
     }
 }

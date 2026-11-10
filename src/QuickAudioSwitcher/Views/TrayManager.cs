@@ -168,7 +168,9 @@ namespace QuickAudioSwitcher.Views
             return nint.Zero;
         }
 
-        private void OnTrayMiddleClick(object sender, RoutedEventArgs e)
+        private void OnTrayMiddleClick(object sender, RoutedEventArgs e) => ToggleMicMute();
+
+        private void ToggleMicMute()
         {
             _deviceService.ToggleDefaultMicMute();
             var mic = _deviceService.GetDefaultDevice(EDataFlow.eCapture);
@@ -176,17 +178,43 @@ namespace QuickAudioSwitcher.Views
             _osdService.ShowMicMute(isMuted);
         }
 
+        /// <summary>What a double-click does is a setting (Settings -> General). The default cycles through ALL output devices.</summary>
         private void OnTrayDoubleClick()
         {
-            var renders = _deviceService.GetActiveDevices(EDataFlow.eRender);
-            if (renders.Count >= 2)
+            switch (TrayDoubleClickAction.Normalize(_settings.General.TrayDoubleClickAction))
             {
-                var currentDefault = _deviceService.GetDefaultDevice(EDataFlow.eRender);
-                var nextDevice = renders.FirstOrDefault(d => d.Id != currentDefault?.Id) ?? renders[0];
-                _deviceService.SetDefaultDevice(nextDevice.Id, ERole.eMultimedia);
-                _deviceService.SetDefaultDevice(nextDevice.Id, ERole.eConsole);
-                _osdService.ShowDeviceSwitch(nextDevice.DisplayName, true);
+                case TrayDoubleClickAction.OpenFlyout:
+                    _flyout.ShowFlyout();
+                    break;
+                case TrayDoubleClickAction.NextProfile:
+                    _profileManager?.ActivateNextProfile();   // the app announces the profile it switched to
+                    break;
+                case TrayDoubleClickAction.ToggleMicMute:
+                    ToggleMicMute();
+                    break;
+                case TrayDoubleClickAction.OpenSettings:
+                    OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
+                    break;
+                case TrayDoubleClickAction.None:
+                    break;
+                default:
+                    CycleOutputDevice();
+                    break;
             }
+        }
+
+        private void CycleOutputDevice()
+        {
+            var hidden = _settings.Devices.HiddenDeviceIds;
+            var renders = _deviceService.GetActiveDevices(EDataFlow.eRender)
+                .Where(d => !d.IsHidden && !hidden.Contains(d.Id)).ToList();
+            var currentDefault = _deviceService.GetDefaultDevice(EDataFlow.eRender);
+            var next = DeviceCycler.Next(renders, currentDefault?.Id);
+            if (next == null) return;
+
+            _deviceService.SetDefaultDevice(next.Id, ERole.eMultimedia);
+            _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
+            _osdService.ShowDeviceSwitch(next.DisplayName, true);
         }
 
         public void PopulateProfilesMenu()

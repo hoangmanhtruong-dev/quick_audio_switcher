@@ -126,6 +126,7 @@ Chi tiết xem tại file log:
   <data name="Osd_MediaPaused" xml:space="preserve"><value>Đã tạm dừng: thiết bị phát vừa ngắt kết nối</value></data>
   <data name="Osd_MicLive" xml:space="preserve"><value>ĐANG BẬT</value></data>
   <data name="Osd_MicMuted" xml:space="preserve"><value>ĐÃ TẮT TIẾNG</value></data>
+  <data name="Osd_PinRestored" xml:space="preserve"><value>Đã quay về {0} (đã ghim)</value></data>
   <data name="Osd_Playback" xml:space="preserve"><value>Loa phát (Playback)</value></data>
   <data name="Osd_ProOnly" xml:space="preserve"><value>{0} là tính năng Pro</value></data>
   <data name="Osd_Profile" xml:space="preserve"><value>Hồ sơ âm thanh (Profile)</value></data>
@@ -405,14 +406,25 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_PaletteTitle" xml:space="preserve"><value>Bảng lệnh nhanh</value></data>
   <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>Rút tai nghe hoặc tai nghe tắt nguồn thì nhạc tạm dừng, không bất ngờ phát ra loa.</value></data>
   <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Tạm dừng khi thiết bị phát bị ngắt</value></data>
+  <data name="Settings_PinDefault" xml:space="preserve"><value>Ghim làm mặc định</value></data>
+  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: nếu Windows hoặc driver tự đổi thiết bị phát mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng.</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Loa</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Chuyển qua lại giữa hai loa/tai nghe dùng gần nhất, như Alt+Tab cho âm thanh</value></data>
   <data name="Settings_SwapTitle" xml:space="preserve"><value>Quay lại thiết bị phát trước đó</value></data>
+  <data name="Settings_TrayDoubleClickText" xml:space="preserve"><value>Điều xảy ra khi bạn nhấp đúp vào icon Quick Audio Switcher.</value></data>
+  <data name="Settings_TrayDoubleClickTitle" xml:space="preserve"><value>Nhấp đúp icon khay</value></data>
+  <data name="Settings_TraySection" xml:space="preserve"><value>Icon khay</value></data>
   <data name="Settings_VolMemSection" xml:space="preserve"><value>An toàn âm lượng</value></data>
   <data name="Settings_VolMemText" xml:space="preserve"><value>Nếu thiết bị quay lại to hơn lúc bạn dùng, nó được hạ xuống. Không bao giờ tự tăng.</value></data>
   <data name="Settings_VolMemTitle" xml:space="preserve"><value>Nhớ âm lượng khi thiết bị kết nối lại</value></data>
+  <data name="Tray_Action_CycleOutput" xml:space="preserve"><value>Chuyển sang thiết bị phát kế tiếp</value></data>
+  <data name="Tray_Action_NextProfile" xml:space="preserve"><value>Chuyển sang profile kế tiếp</value></data>
+  <data name="Tray_Action_None" xml:space="preserve"><value>Không làm gì</value></data>
+  <data name="Tray_Action_OpenFlyout" xml:space="preserve"><value>Mở bảng âm lượng</value></data>
+  <data name="Tray_Action_OpenSettings" xml:space="preserve"><value>Mở Cài đặt</value></data>
+  <data name="Tray_Action_ToggleMic" xml:space="preserve"><value>Tắt hoặc bật mic</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Thoát Quick Audio Switcher</value></data>
   <data name="Tray_NoProfiles" xml:space="preserve"><value>(Chưa có hồ sơ nào)</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Mở bảng điều khiển</value></data>

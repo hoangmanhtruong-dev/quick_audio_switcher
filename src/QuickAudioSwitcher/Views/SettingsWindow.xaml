@@ -136,6 +136,9 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                         <CheckBox IsChecked="{Binding IsHidden, Mode=TwoWay}" Content="{loc:Tr Settings_101}" Margin="0,0,12,0"/>
                         <CheckBox IsChecked="{Binding PreventAutoHijack, Mode=TwoWay}" Content="{loc:Tr Settings_102}"/>
+                        <CheckBox IsChecked="{Binding IsPinnedDefault, Mode=TwoWay}" Content="{loc:Tr Settings_PinDefault}" Margin="12,0,0,0"
+                                  ToolTip="{loc:Tr Settings_PinDefaultTip}"
+                                  Visibility="{Binding IsPlayback, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
                     </StackPanel>
                     <!-- Pro: per-device maximum volume (playback devices only) -->
                     <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,10,0,0"
@@ -284,6 +287,23 @@
                                 <ComboBoxItem Content="{loc:Tr Lang_System}" Tag="System"/>
                                 <ComboBoxItem Content="English" Tag="en-US"/>
                                 <ComboBoxItem Content="Tiếng Việt" Tag="vi-VN"/>
+                            </ComboBox>
+                        </ui:CardControl>
+
+                        <TextBlock Text="{loc:Tr Settings_TraySection}" Style="{StaticResource QasSectionTitle}"/>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorClick24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_TrayDoubleClickTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_TrayDoubleClickText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ComboBox x:Name="CmbTrayDoubleClick" Width="260" SelectedValuePath="Tag" SelectedValue="{Binding ProExtras.TrayDoubleClickAction, Mode=TwoWay}"
+                                      AutomationProperties.Name="{loc:Tr Settings_TrayDoubleClickTitle}">
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_CycleOutput}" Tag="CycleOutput"/>
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_OpenFlyout}" Tag="OpenFlyout"/>
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_NextProfile}" Tag="NextProfile"/>
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_ToggleMic}" Tag="ToggleMicMute"/>
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_OpenSettings}" Tag="OpenSettings"/>
+                                <ComboBoxItem Content="{loc:Tr Tray_Action_None}" Tag="None"/>
                             </ComboBox>
                         </ui:CardControl>
 

@@ -28,6 +28,10 @@ namespace QuickAudioSwitcher.ViewModels
         public string DisplayName { get; set; } = "";
         public uint ProcessId { get; set; }
 
+        /// <summary>The application's icon, when it could be read.</summary>
+        public System.Windows.Media.ImageSource? Icon { get; set; }
+        public bool HasIcon => Icon != null;
+
         public float Volume
         {
             get => _volume;

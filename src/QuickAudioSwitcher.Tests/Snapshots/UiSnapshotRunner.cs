@@ -181,7 +181,7 @@ namespace QuickAudioSwitcher.Tests.Snapshots
         {
             var sessions = new MockAudioSessionService();
             sessions.AddSession("spotify", 4100, "Spotify", 0.55f);
-            sessions.AddSession("discord", 4200, "Discord", 0.80f);
+            sessions.AddSession("discord", Environment.ProcessId, "Discord", 0.80f); // a real pid, so the row shows a real icon
             sessions.AddSession("chrome", 4300, "Google Chrome", 0.35f, isMuted: true);
             sessions.SetSessionPeakValue("spotify", 0.6f);
             sessions.SetSessionPeakValue("discord", 0.2f);

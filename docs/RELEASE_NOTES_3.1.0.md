@@ -35,3 +35,13 @@
 - Ảnh bìa bài hát trên Island và thẻ nhạc, thanh tua bấm được để tua bài.
 - Tai nghe Bluetooth hiện pin khi vừa kết nối.
 - Chấm cam (hoặc "Zoom đang dùng micro") khi có app đang thu âm.
+
+## More in 3.1.0
+- App icons in the mixer, so Chrome, Discord and Spotify are recognised at a glance.
+- Choose what a double-click on the tray icon does (next output, open the panel, next profile, mute the mic, open Settings, or nothing). The default now cycles through every output device; it used to flip only between the first two.
+- (Pro) Pin a playback device as the default: if Windows or a driver switches away on its own, Quick Audio Switcher switches back. Choices you make in the app are always respected.
+
+## Thêm trong 3.1.0
+- Icon ứng dụng trong mixer, nhận ra Chrome, Discord, Spotify ngay lập tức.
+- Chọn việc nhấp đúp icon khay làm gì (thiết bị phát kế tiếp, mở bảng âm lượng, profile kế tiếp, tắt mic, mở Cài đặt, hoặc không làm gì). Mặc định giờ xoay vòng qua mọi thiết bị phát, trước đây chỉ đổi qua lại hai thiết bị đầu tiên.
+- (Pro) Ghim một thiết bị phát làm mặc định: nếu Windows hoặc driver tự đổi đi, Quick Audio Switcher đổi lại. Lựa chọn của bạn trong app luôn được tôn trọng.
