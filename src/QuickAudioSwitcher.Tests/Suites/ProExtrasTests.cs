@@ -59,6 +59,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P43_SleepTimer_FadesPausesAndRestoresTheVolume", Test_Sleep_Full);
             registry.Add("Test_P43_SleepTimer_CancelAndTakeOver", Test_Sleep_Cancel);
             registry.Add("Test_P43_SleepTimer_ProGateAndLimits", Test_Sleep_Gate);
+            registry.Add("Test_P50_DragAndDrop_RouteToDevice", Test_Drag_RouteToDevice);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -843,6 +844,23 @@ namespace QuickAudioSwitcher.Tests.Suites
             timer.Cancel();
             Assert.IsTrue(timer.EndsAtUtc == null, "No end time without a timer");
             timer.Dispose();
+        }
+
+        private static void Test_Drag_RouteToDevice()
+        {
+            var vm = new QuickAudioSwitcher.ViewModels.FlyoutSessionViewModel { GroupKey = "spotify", ProcessName = "spotify" };
+            var def = QuickAudioSwitcher.ViewModels.RoutingDeviceOption.CreateDefault("Default");
+            var hp = new QuickAudioSwitcher.ViewModels.RoutingDeviceOption { Id = "{hp}", DisplayName = "Headphones" };
+            vm.UpdateAvailableDevices([def, hp], null);
+
+            Assert.IsTrue(vm.RouteToDevice("{hp}"), "Dropping an app on a listed device routes it");
+            Assert.AreEqual("{hp}", vm.SelectedPlaybackDevice!.Id);
+            Assert.IsFalse(vm.RouteToDevice("{gone}"), "A device that is not offered is ignored");
+            Assert.IsFalse(vm.RouteToDevice(""), "Empty id is ignored");
+
+            var sys = new QuickAudioSwitcher.ViewModels.FlyoutSessionViewModel { GroupKey = "#systemsounds" };
+            sys.UpdateAvailableDevices([def, hp], null);
+            Assert.IsFalse(sys.RouteToDevice("{hp}"), "System sounds cannot be routed");
         }
 
         private static void Test_Trimmer()

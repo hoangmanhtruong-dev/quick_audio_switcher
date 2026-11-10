@@ -317,6 +317,45 @@ namespace QuickAudioSwitcher.Views
             Topmost = ViewModel.IsPinned;
         }
 
+        // ---- Drag an app onto an output device to route it there (the ComboBox stays for keyboard users) ----
+        private const string SessionDragFormat = "QAS.Session";
+        private Point _sessionDragOrigin;
+
+        private void OnSessionDragStart(object sender, MouseButtonEventArgs e) =>
+            _sessionDragOrigin = e.GetPosition(null);
+
+        private void OnSessionDragMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || sender is not FrameworkElement el || el.DataContext is not FlyoutSessionViewModel session) return;
+            if (!session.CanRoute) return;
+            var now = e.GetPosition(null);
+            if (Math.Abs(now.X - _sessionDragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(now.Y - _sessionDragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            DragDrop.DoDragDrop(el, new DataObject(SessionDragFormat, session), DragDropEffects.Move);
+        }
+
+        private void OnDeviceDragOver(object sender, DragEventArgs e)
+        {
+            bool ok = e.Data.GetDataPresent(SessionDragFormat);
+            e.Effects = ok ? DragDropEffects.Move : DragDropEffects.None;
+            if (ok && sender is Border b) b.BorderBrush = (System.Windows.Media.Brush)FindResource("AccentFillColorDefaultBrush");
+            e.Handled = true;
+        }
+
+        private void OnDeviceDragLeave(object sender, DragEventArgs e)
+        {
+            if (sender is Border b) b.ClearValue(Border.BorderBrushProperty);
+        }
+
+        private void OnDeviceDrop(object sender, DragEventArgs e)
+        {
+            if (sender is not Border b) return;
+            b.ClearValue(Border.BorderBrushProperty);
+            if (e.Data.GetData(SessionDragFormat) is FlyoutSessionViewModel session && b.DataContext is DeviceViewModel device)
+                session.RouteToDevice(device.Id);
+            e.Handled = true;
+        }
+
         private void OnDeviceCardClicked(object sender, MouseButtonEventArgs e)
         {
             // Do not trigger device switch when clicking inside interactive controls (Slider, Thumb, Button, RadioButton)

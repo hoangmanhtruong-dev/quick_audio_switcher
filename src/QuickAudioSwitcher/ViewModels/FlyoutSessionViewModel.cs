@@ -97,6 +97,16 @@ namespace QuickAudioSwitcher.ViewModels
         /// <summary>Windows cannot route the shared "System sounds" session per app, so no output picker for it.</summary>
         public bool CanRoute => !string.Equals(GroupKey, "#systemsounds", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>Routes this app to the given playback device (drag-and-drop target). False when it cannot.</summary>
+        public bool RouteToDevice(string deviceId)
+        {
+            if (!CanRoute || string.IsNullOrEmpty(deviceId)) return false;
+            var option = AvailablePlaybackDevices.FirstOrDefault(o => string.Equals(o.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+            if (option == null) return false;
+            SelectedPlaybackDevice = option;
+            return true;
+        }
+
         // Alias for tests/compatibility
         public ObservableCollection<RoutingDeviceOption> AvailableDevices => AvailablePlaybackDevices;
 

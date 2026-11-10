@@ -140,7 +140,8 @@
                     <ItemsControl x:Name="OutputDevicesList" ItemsSource="{Binding OutputDevices}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource DeviceCard}" MouseLeftButtonUp="OnDeviceCardClicked">
+                                <Border Style="{StaticResource DeviceCard}" MouseLeftButtonUp="OnDeviceCardClicked"
+                                        AllowDrop="True" DragOver="OnDeviceDragOver" DragLeave="OnDeviceDragLeave" Drop="OnDeviceDrop">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -251,7 +252,8 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
 
-                                            <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="2,0,0,2">
+                                            <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="2,0,0,2" Background="Transparent"
+                                                  PreviewMouseLeftButtonDown="OnSessionDragStart" PreviewMouseMove="OnSessionDragMove">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
