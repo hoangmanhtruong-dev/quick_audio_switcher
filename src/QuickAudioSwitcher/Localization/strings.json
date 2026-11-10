@@ -1738,5 +1738,13 @@
  "Osd_PinRestored": {
   "en": "Back to {0} (pinned)",
   "vi": "Đã quay về {0} (đã ghim)"
+ },
+ "Settings_AltScrollTitle": {
+  "en": "Alt + scroll changes the app's volume",
+  "vi": "Alt + cuộn chuột chỉnh âm lượng app"
+ },
+ "Settings_AltScrollText": {
+  "en": "Hold Alt and use the mouse wheel to change the volume of the app in front. Turning this off also removes the mouse hook it needs.",
+  "vi": "Giữ Alt và lăn chuột để chỉnh âm lượng app đang mở. Tắt đi thì app cũng gỡ hẳn hook chuột mà tính năng này cần."
  }
 }

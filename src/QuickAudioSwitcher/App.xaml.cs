@@ -48,6 +48,8 @@ namespace QuickAudioSwitcher
         private MicStatusPillWindow? _micPillWindow;
         private SettingsWindow? _settingsWindow;
         private SmartDuckingEngine? _smartDuckingEngine;
+        private DuckingLifecycle? _duckingLifecycle;
+        private MemoryTrimmer? _memoryTrimmer;
         private InputHookService _inputHook = null!;
         private ILicenseService _licenseService = null!;
         private StoreReviewService? _reviewService;
@@ -258,6 +260,11 @@ namespace QuickAudioSwitcher
 
                 _flyout = new FlyoutWindow(_deviceService, _sessionService, _routingService, _licenseService, Settings, _spatialAudioService);
 
+                // The app lives hidden in the tray: when none of its windows has been in use for a minute, hand back unused memory.
+                _memoryTrimmer = new MemoryTrimmer(isBusy: IsUserUsingAWindow);
+                _flyout.IsVisibleChanged += (_, ev) => { if (ev.NewValue is false) _memoryTrimmer?.TrimSoon(); };
+                _memoryTrimmer.TrimSoon();
+
                 // 4. Khởi tạo Khay hệ thống
                 _trayManager = new TrayManager(_flyout, _deviceService, _osdService, Settings, _profileManager);
 
@@ -316,7 +323,10 @@ namespace QuickAudioSwitcher
 
                 // 5.3 Khởi tạo Smart Real-Time Audio Ducking Engine (Milestone 3)
                 _smartDuckingEngine = new SmartDuckingEngine(_sessionService, _settingsManager, licenseService: _licenseService);
-                _smartDuckingEngine.Start();
+                // Runs only while Smart Ducking is switched on (and Pro): a running engine polls 40x/s and keeps the
+                // peak meters going, which must not cost CPU for users who never enabled it.
+                _duckingLifecycle = new DuckingLifecycle(_smartDuckingEngine, _settingsManager, _licenseService);
+                _duckingLifecycle.Start();
 
                 // 6. Khởi tạo Input Hook & Phím tắt
                 _inputHook = new InputHookService(
@@ -324,6 +334,10 @@ namespace QuickAudioSwitcher
                     mouseHookService: new MouseHookService(Settings.Hotkeys.FocusedAppVolumeScroll),
                     windowResolver: new ForegroundWindowResolver(),
                     sessionService: _sessionService);
+
+                // The mouse hook follows the Alt+scroll setting at runtime (settings import/reset swap the settings object).
+                _settingsManager.SettingsChanged += (_, changed) =>
+                    _inputHook?.MouseHook.ApplySettings(changed.Hotkeys.FocusedAppVolumeScroll);
 
                 // Đăng ký các sự kiện phím tắt (Non-blocking BeginInvoke chống AppHangB1)
                 _inputHook.FlyoutShortcutTriggered += (s, ev) =>
@@ -709,6 +723,22 @@ namespace QuickAudioSwitcher
             }
         }
 
+        /// <summary>True while one of the interactive windows (not the overlays) is open: memory trimming then waits.</summary>
+        private bool IsUserUsingAWindow()
+        {
+            try
+            {
+                return Dispatcher.Invoke(() => Windows.OfType<Window>().Any(w => w.IsVisible &&
+                        (w is FlyoutWindow || w is SettingsWindow || w is PaywallWindow || w is OnboardingWindow ||
+                         w is CommandPaletteWindow || w is NoticeDialog)),
+                    System.Windows.Threading.DispatcherPriority.Background, CancellationToken.None, TimeSpan.FromSeconds(2));
+            }
+            catch
+            {
+                return true; // when in doubt, do not trim
+            }
+        }
+
         private string DeviceNameFor(string deviceId) =>
             _deviceService.GetActiveDevices(EDataFlow.eRender)
                 .FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? "";
@@ -929,7 +959,7 @@ namespace QuickAudioSwitcher
                     {
                         DiagnosticLogger.Instance.LogInfo($"[ShowSettingsInternal] Creating new SettingsWindow for tab={tab}");
                         _settingsWindow = new SettingsWindow(_settingsManager, _deviceService, _profileManager, _ruleEngine!, _licenseService);
-                        _settingsWindow.Closed += (s, ev) => _settingsWindow = null;
+                        _settingsWindow.Closed += (s, ev) => { _settingsWindow = null; _memoryTrimmer?.TrimSoon(); };
                         _settingsWindow.SelectTab(tab);
                         _settingsWindow.Show();
                         _settingsWindow.BringToFront();
@@ -962,6 +992,8 @@ namespace QuickAudioSwitcher
             _sessionLockWatcher?.Dispose();
             _pttService?.Dispose();
             _chimeService?.Dispose();
+            _duckingLifecycle?.Dispose();
+            _memoryTrimmer?.Dispose();
             _smartDuckingEngine?.Dispose();
             _nightModeTimer?.Stop();
             _nightModeTimer = null;

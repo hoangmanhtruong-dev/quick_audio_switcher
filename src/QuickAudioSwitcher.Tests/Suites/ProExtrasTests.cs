@@ -41,6 +41,13 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P33_Pin_BacksOffWhenSomethingKeepsFightingIt", Test_Pin_BackOff);
             registry.Add("Test_P33_AppIcon_ReadsTheIconOfARunningProcess", Test_AppIcon);
             registry.Add("Test_P33_SettingsViewModel_PinIsExclusive_TrayActionRoundTrips", Test_Settings_Pin);
+            registry.Add("Test_P40_PeakMonitoring_IsReferenceCounted", Test_Peak_RefCount);
+            registry.Add("Test_P40_Ducking_SurvivesTheFlyoutClosing", Test_Peak_DuckingSurvivesFlyout);
+            registry.Add("Test_P40_Flyout_BorrowsPeakMeasuringOncePerShow", Test_Peak_FlyoutIdempotent);
+            registry.Add("Test_P40_Perf_MicWatcherPollCost", Test_Perf_MicWatcher);
+            registry.Add("Test_P40_DuckingLifecycle_RunsOnlyWhileEnabledAndPro", Test_DuckingLifecycle);
+            registry.Add("Test_P40_MemoryTrimmer_WaitsWhileBusyThenTrimsOnce", Test_Trimmer);
+            registry.Add("Test_P40_MouseHook_ExistsOnlyWhileAltScrollIsOn", Test_MouseHook_Follows);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -452,6 +459,150 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.AreEqual("OpenFlyout", settings.General.TrayDoubleClickAction);
             extras.TrayDoubleClickAction = "bogus";
             Assert.AreEqual("CycleOutput", settings.General.TrayDoubleClickAction, "An unknown value falls back to the default");
+        }
+
+        // ------------------------------------------------------------------ peak measuring shared between features (v4 / P0)
+
+        private static void Test_Peak_RefCount()
+        {
+            var sessions = new MockAudioSessionService();
+            sessions.StartPeakMonitoring();      // the flyout opens
+            sessions.StartPeakMonitoring();      // smart ducking starts
+            sessions.StopPeakMonitoring();       // the flyout closes
+            Assert.IsTrue(sessions.IsPeakMonitoringActive, "Still needed by the second user");
+            sessions.StopPeakMonitoring();
+            Assert.IsFalse(sessions.IsPeakMonitoringActive, "Nobody needs it any more");
+            sessions.StopPeakMonitoring();       // an extra stop must not go negative
+            sessions.StartPeakMonitoring();
+            Assert.IsTrue(sessions.IsPeakMonitoringActive, "A stray stop does not break the next start");
+        }
+
+        private static void Test_Peak_DuckingSurvivesFlyout()
+        {
+            var sessions = new MockAudioSessionService();
+            using var engine = new SmartDuckingEngine(sessions, settings: new SmartDuckingSettings { Enabled = true });
+            engine.Start();
+            Assert.IsTrue(sessions.IsPeakMonitoringActive, "Ducking measures while it runs");
+
+            sessions.StartPeakMonitoring();      // the user opens the flyout...
+            sessions.StopPeakMonitoring();       // ...and closes it again
+            Assert.IsTrue(sessions.IsPeakMonitoringActive, "Closing the flyout must not blind smart ducking");
+
+            engine.Stop();
+            Assert.IsFalse(sessions.IsPeakMonitoringActive, "Ducking gives the measuring back when it stops");
+        }
+
+        private static void Test_Peak_FlyoutIdempotent()
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.5f, isDefault: true));
+            var sessions = new MockAudioSessionService();
+            var vm = new FlyoutViewModel(dev, sessions, new MockAudioRoutingService(), new MockLicenseService(LicenseStatus.ProLifetime),
+                null, new AppSettings(), dispatcher: a => a());
+            vm.StartPeakMonitoring();
+            vm.StartPeakMonitoring();            // shown twice without hiding in between
+            vm.StopPeakMonitoring();
+            Assert.IsFalse(sessions.IsPeakMonitoringActive, "One hide releases it, however often it was shown");
+            vm.StopPeakMonitoring();             // hidden again: nothing to release
+            Assert.IsFalse(sessions.IsPeakMonitoringActive);
+        }
+
+        private static void Test_MouseHook_Follows()
+        {
+            var off = new FocusedAppVolumeScrollSettings { Enabled = false };
+            using var hook = new MouseHookService(off);
+            Assert.IsFalse(hook.Start(), "Switched off: no hook is installed");
+            Assert.IsFalse(hook.IsHookActive);
+
+            hook.ApplySettings(new FocusedAppVolumeScrollSettings { Enabled = true });
+            Assert.IsTrue(hook.IsHookActive, "Switched on at runtime: the hook is installed");
+
+            hook.ApplySettings(new FocusedAppVolumeScrollSettings { Enabled = false });
+            Assert.IsFalse(hook.IsHookActive, "Switched off again: the hook is removed, not just ignored");
+
+            hook.ApplySettings(new FocusedAppVolumeScrollSettings { Enabled = true, UseMouseWheel = false });
+            Assert.IsFalse(hook.IsHookActive, "Without the mouse wheel there is nothing to hook");
+        }
+
+        private static void Test_Trimmer()
+        {
+            bool busy = true;
+            using var trimmer = new QuickAudioSwitcher.Services.MemoryTrimmer(() => busy, () => { }, TimeSpan.FromMilliseconds(40));
+            trimmer.TrimSoon();
+            System.Threading.Thread.Sleep(250);
+            Assert.AreEqual(0, trimmer.TrimCount, "Nothing is trimmed while a window is in use");
+
+            busy = false;
+            for (int i = 0; i < 40 && trimmer.TrimCount == 0; i++) System.Threading.Thread.Sleep(25);
+            Assert.AreEqual(1, trimmer.TrimCount, "Once the user is away it trims (it kept retrying while busy)");
+
+            System.Threading.Thread.Sleep(200);
+            Assert.AreEqual(1, trimmer.TrimCount, "One trim per request, no endless loop");
+        }
+
+        private static void Test_DuckingLifecycle()
+        {
+            var sessions = new MockAudioSessionService();
+            var mgr = NewSettings();                                   // smart ducking is off by default
+            using var engine = new SmartDuckingEngine(sessions, mgr, licenseService: new MockLicenseService(LicenseStatus.ProLifetime));
+            using var life = new DuckingLifecycle(engine, mgr, new MockLicenseService(LicenseStatus.ProLifetime));
+            life.Start();
+            Assert.IsFalse(engine.IsRunning, "Disabled: the engine must not run (it would poll 40x/s for nothing)");
+            Assert.IsFalse(sessions.IsPeakMonitoringActive, "...and must not keep the peak meters going");
+
+            mgr.CurrentSettings.SmartDucking.Enabled = true;
+            mgr.SaveSettings(mgr.CurrentSettings);                     // raises SettingsChanged
+            Assert.IsTrue(engine.IsRunning, "Switched on in Settings -> it starts");
+            Assert.IsTrue(sessions.IsPeakMonitoringActive);
+
+            mgr.CurrentSettings.SmartDucking.Enabled = false;
+            mgr.SaveSettings(mgr.CurrentSettings);
+            Assert.IsFalse(engine.IsRunning, "Switched off -> it stops again");
+            Assert.IsFalse(sessions.IsPeakMonitoringActive, "...and gives the peak measuring back");
+
+            var freeSessions = new MockAudioSessionService();
+            var freeMgr = NewSettings();
+            freeMgr.CurrentSettings.SmartDucking.Enabled = true;
+            using var freeEngine = new SmartDuckingEngine(freeSessions, freeMgr);
+            using var freeLife = new DuckingLifecycle(freeEngine, freeMgr, new MockLicenseService(LicenseStatus.Free));
+            freeLife.Start();
+            Assert.IsFalse(freeEngine.IsRunning, "Pro feature: a free user never starts it, even with the setting on");
+        }
+
+        /// <summary>
+        /// Performance probe on the REAL audio stack: what one 500 ms poll of the mic watcher costs. Prints the numbers
+        /// (run with --filter ProExtrasTests) and keeps a generous budget so a regression cannot slip in unnoticed.
+        /// </summary>
+        private static void Test_Perf_MicWatcher()
+        {
+            using var devices = new AudioDeviceService();
+            using var watcher = new MicrophoneWatcher(devices);
+
+            const int rounds = 100;
+            watcher.CheckActiveMicrophoneProcesses(); // warm up
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < rounds; i++) watcher.CheckActiveMicrophoneProcesses();
+            double total = sw.Elapsed.TotalMilliseconds / rounds;
+
+            sw.Restart();
+            for (int i = 0; i < rounds; i++) watcher.ReadConsentStoreRegistry();
+            double registry = sw.Elapsed.TotalMilliseconds / rounds;
+
+            watcher.Poll(); // warm up the cached session manager
+            sw.Restart();
+            for (int i = 0; i < rounds; i++) watcher.Poll();
+            double poll = sw.Elapsed.TotalMilliseconds / rounds;
+
+            int keys = 0;
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"))
+            {
+                if (k != null) keys = k.GetSubKeyNames().Length;
+            }
+
+            Console.WriteLine($"  [perf] mic watcher poll: {total:F2} ms total, {registry:F2} ms of it registry ({keys} app keys) -> full check at 2 Hz = {total * 2 / 10:F2}% of one core");
+            Console.WriteLine($"  [perf] mic watcher FAST poll (what the loop runs): {poll:F2} ms -> at 2 Hz = {poll * 2 / 10:F2}% of one core");
+            Assert.IsTrue(poll < 25, $"One mic poll must stay cheap, got {poll:F1} ms");
+            Assert.IsTrue(poll <= total + 0.5, $"The fast path must not cost more than the full check ({poll:F2} vs {total:F2} ms)");
         }
 
         // ------------------------------------------------------------------ mic lock

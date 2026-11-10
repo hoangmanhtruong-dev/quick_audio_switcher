@@ -383,6 +383,13 @@
                             </StackPanel>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorHover24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_AltScrollTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_AltScrollText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkAltScroll" IsChecked="{Binding ProExtras.AltScrollVolumeEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_AltScrollTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Keyboard24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_042}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_043}" Style="{StaticResource RowText}"/></StackPanel>

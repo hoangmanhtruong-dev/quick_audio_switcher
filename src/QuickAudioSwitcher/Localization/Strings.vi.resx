@@ -375,6 +375,8 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_118" xml:space="preserve"><value>Hủy thay đổi</value></data>
   <data name="Settings_119" xml:space="preserve"><value>Đóng</value></data>
   <data name="Settings_120" xml:space="preserve"><value>Lưu &amp; Áp dụng</value></data>
+  <data name="Settings_AltScrollText" xml:space="preserve"><value>Giữ Alt và lăn chuột để chỉnh âm lượng app đang mở. Tắt đi thì app cũng gỡ hẳn hook chuột mà tính năng này cần.</value></data>
+  <data name="Settings_AltScrollTitle" xml:space="preserve"><value>Alt + cuộn chuột chỉnh âm lượng app</value></data>
   <data name="Settings_AutoConnectSection" xml:space="preserve"><value>Khi thiết bị được kết nối</value></data>
   <data name="Settings_AutoConnectText" xml:space="preserve"><value>Khi ngắt kết nối, quay lại thiết bị bạn đang dùng trước đó. Bỏ qua tay cầm game và thiết bị đã ẩn.</value></data>
   <data name="Settings_AutoConnectTitle" xml:space="preserve"><value>Tự chuyển sang tai nghe / loa vừa kết nối</value></data>

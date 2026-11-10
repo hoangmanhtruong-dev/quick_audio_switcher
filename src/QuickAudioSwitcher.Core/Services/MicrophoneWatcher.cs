@@ -22,6 +22,15 @@ public class MicrophoneWatcher : IMicrophoneWatcher
     private bool _isMicActive;
     private bool _disposed;
 
+    // Polling fast path: re-activating the capture session manager and re-reading ~15 registry keys every
+    // 500 ms cost about 3 ms per poll. The manager is kept while the default microphone stays the same, and the
+    // consent store (a slower, secondary source) is read every few polls.
+    private const int RegistryEveryNPolls = 4;
+    private int _pollCount;
+    private List<string> _lastRegistryApps = [];
+    private string? _cachedCaptureId;
+    private IAudioSessionManager2? _cachedSessionManager;
+
     public bool IsRunning => _pollTask != null && !_pollTask.IsCompleted;
     public bool IsMicActive => _isMicActive;
     public IReadOnlyList<string> ActiveMicProcesses { get; private set; } = [];
@@ -83,6 +92,9 @@ public class MicrophoneWatcher : IMicrophoneWatcher
             _pollTask = null;
             _pollCts?.Dispose();
             _pollCts = null;
+            ReleaseCachedSessionManager();
+            _lastRegistryApps = [];
+            _pollCount = 0;
             UpdateState(false, []);
         }
     }
@@ -95,7 +107,7 @@ public class MicrophoneWatcher : IMicrophoneWatcher
         {
             try
             {
-                CheckActiveMicrophoneProcesses();
+                Poll();
                 await timer.WaitForNextTickAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -107,6 +119,43 @@ public class MicrophoneWatcher : IMicrophoneWatcher
                 QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx6);
                 // Shield polling loop
             }
+        }
+    }
+
+    /// <summary>One polling tick: cached WASAPI sessions every time, the registry every few ticks.</summary>
+    public void Poll()
+    {
+        var activeApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var app in EnumerateWasapiCaptureSessions(useCache: true)) activeApps.Add(app);
+        }
+        catch (System.Exception ex)
+        {
+            QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(ex);
+            ReleaseCachedSessionManager(); // start fresh next time
+        }
+
+        if (_pollCount++ % RegistryEveryNPolls == 0)
+        {
+            try { _lastRegistryApps = ReadConsentStoreRegistry(); }
+            catch (System.Exception ex) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(ex); }
+        }
+        foreach (var app in _lastRegistryApps) activeApps.Add(app);
+
+        var list = activeApps.ToList();
+        UpdateState(list.Count > 0, list);
+    }
+
+    private void ReleaseCachedSessionManager()
+    {
+        var mgr = _cachedSessionManager;
+        _cachedSessionManager = null;
+        _cachedCaptureId = null;
+        if (mgr != null)
+        {
+            try { Marshal.ReleaseComObject(mgr); }
+            catch (System.Exception ex) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(ex); }
         }
     }
 
@@ -199,7 +248,7 @@ public class MicrophoneWatcher : IMicrophoneWatcher
         return activeApps;
     }
 
-    private List<string> EnumerateWasapiCaptureSessions()
+    private List<string> EnumerateWasapiCaptureSessions(bool useCache = false)
     {
         var results = new List<string>();
         if (_deviceEnumerator == null) return results;
@@ -214,9 +263,41 @@ public class MicrophoneWatcher : IMicrophoneWatcher
 
         try
         {
-            Guid iid = typeof(IAudioSessionManager2).GUID;
-            hr = captureDev.Activate(ref iid, ClsCtx.CLSCTX_ALL, IntPtr.Zero, out object sessionMgrObj);
-            if (AudioHResults.IsSuccess(hr) && sessionMgrObj is IAudioSessionManager2 sessionMgr)
+            IAudioSessionManager2? sessionMgr = null;
+            bool owned = true; // true: released at the end of this call; false: the cached one stays alive
+
+            if (useCache)
+            {
+                captureDev.GetId(out string captureId);
+                if (_cachedSessionManager != null && string.Equals(_cachedCaptureId, captureId, StringComparison.Ordinal))
+                {
+                    sessionMgr = _cachedSessionManager;
+                    owned = false;
+                }
+                else
+                {
+                    ReleaseCachedSessionManager();
+                }
+            }
+
+            if (sessionMgr == null)
+            {
+                Guid iid = typeof(IAudioSessionManager2).GUID;
+                hr = captureDev.Activate(ref iid, ClsCtx.CLSCTX_ALL, IntPtr.Zero, out object sessionMgrObj);
+                if (AudioHResults.IsSuccess(hr) && sessionMgrObj is IAudioSessionManager2 activated)
+                {
+                    sessionMgr = activated;
+                    if (useCache)
+                    {
+                        captureDev.GetId(out string newId);
+                        _cachedSessionManager = activated;
+                        _cachedCaptureId = newId;
+                        owned = false;
+                    }
+                }
+            }
+
+            if (sessionMgr != null)
             {
                 try
                 {
@@ -269,7 +350,7 @@ public class MicrophoneWatcher : IMicrophoneWatcher
                 }
                 finally
                 {
-                    Marshal.ReleaseComObject(sessionMgr);
+                    if (owned) Marshal.ReleaseComObject(sessionMgr);
                 }
             }
         }

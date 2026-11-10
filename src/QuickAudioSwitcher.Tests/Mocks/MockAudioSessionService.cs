@@ -20,6 +20,7 @@ namespace QuickAudioSwitcher.Tests.Mocks
 
         public event EventHandler? SessionsChanged;
         public event EventHandler<(string GroupKey, float Volume, bool IsMuted)>? SessionVolumeChanged;
+        private int _peakUsers;
         public bool IsPeakMonitoringActive { get; private set; }
 
         public IReadOnlyList<(string GroupKey, float Volume, DateTime Timestamp)> VolumeHistory
@@ -191,14 +192,18 @@ namespace QuickAudioSwitcher.Tests.Mocks
 
         public void StartPeakMonitoring()
         {
-            lock (_lock) { IsPeakMonitoringActive = true; }
+            lock (_lock) { _peakUsers++; IsPeakMonitoringActive = true; }
         }
 
         public void StopPeakMonitoring()
         {
-            lock (_lock) { IsPeakMonitoringActive = false; }
+            lock (_lock)
+            {
+                if (_peakUsers > 0) _peakUsers--;
+                IsPeakMonitoringActive = _peakUsers > 0;
+            }
         }
 
-        public void Dispose() => StopPeakMonitoring();
+        public void Dispose() { lock (_lock) { _peakUsers = 0; IsPeakMonitoringActive = false; } }
     }
 }

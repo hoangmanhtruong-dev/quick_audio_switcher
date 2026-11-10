@@ -375,6 +375,8 @@ Save them before closing?</value></data>
   <data name="Settings_118" xml:space="preserve"><value>Discard changes</value></data>
   <data name="Settings_119" xml:space="preserve"><value>Close</value></data>
   <data name="Settings_120" xml:space="preserve"><value>Save &amp; apply</value></data>
+  <data name="Settings_AltScrollText" xml:space="preserve"><value>Hold Alt and use the mouse wheel to change the volume of the app in front. Turning this off also removes the mouse hook it needs.</value></data>
+  <data name="Settings_AltScrollTitle" xml:space="preserve"><value>Alt + scroll changes the app's volume</value></data>
   <data name="Settings_AutoConnectSection" xml:space="preserve"><value>When a device connects</value></data>
   <data name="Settings_AutoConnectText" xml:space="preserve"><value>When it disconnects, go back to the device you were using before. Game controllers and hidden devices are ignored.</value></data>
   <data name="Settings_AutoConnectTitle" xml:space="preserve"><value>Switch to new headphones and speakers automatically</value></data>

@@ -1079,6 +1079,13 @@ namespace QuickAudioSwitcher.ViewModels
             set { if (_settings.DynamicIsland.ShowNowPlaying == value) return; _settings.DynamicIsland.ShowNowPlaying = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
+        /// <summary>Alt + mouse wheel changes the volume of the app in front. Off = the mouse hook is removed.</summary>
+        public bool AltScrollVolumeEnabled
+        {
+            get => _settings.Hotkeys.FocusedAppVolumeScroll.Enabled;
+            set { if (_settings.Hotkeys.FocusedAppVolumeScroll.Enabled == value) return; _settings.Hotkeys.FocusedAppVolumeScroll.Enabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         /// <summary>What a double-click on the tray icon does (see TrayDoubleClickAction).</summary>
         public string TrayDoubleClickAction
         {

@@ -32,6 +32,8 @@ namespace QuickAudioSwitcher.Core.Services
         private IAudioSessionManager2? _currentSessionManager;
         private CancellationTokenSource? _peakCts;
         private bool _isMonitoringPeak;
+        /// <summary>How many parts of the app currently need live peak levels (the flyout, smart ducking...).</summary>
+        private int _peakUsers;
         private bool _disposed;
 
         public event EventHandler? SessionsChanged;
@@ -473,6 +475,7 @@ namespace QuickAudioSwitcher.Core.Services
         {
             lock (_peakLock)
             {
+                _peakUsers++;
                 if (_isMonitoringPeak) return;
                 _isMonitoringPeak = true;
                 _peakCts = new CancellationTokenSource();
@@ -484,6 +487,9 @@ namespace QuickAudioSwitcher.Core.Services
         {
             lock (_peakLock)
             {
+                // Reference counted: closing the flyout must not stop the measuring that smart ducking still needs.
+                if (_peakUsers > 0) _peakUsers--;
+                if (_peakUsers > 0) return;
                 if (!_isMonitoringPeak) return;
                 _isMonitoringPeak = false;
                 _peakCts?.Cancel();
@@ -654,6 +660,7 @@ namespace QuickAudioSwitcher.Core.Services
             if (_disposed) return;
             _disposed = true;
 
+            lock (_peakLock) { _peakUsers = 0; }
             StopPeakMonitoring();
 
             FlushSettings();

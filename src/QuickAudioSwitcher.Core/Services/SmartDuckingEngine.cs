@@ -37,6 +37,7 @@ namespace QuickAudioSwitcher.Core.Services
 
         private CancellationTokenSource? _cts;
         private Task? _loopTask;
+        private bool _ownsPeakMonitoring;
 
         public event EventHandler<DuckingState>? StateChanged;
 
@@ -108,6 +109,7 @@ namespace QuickAudioSwitcher.Core.Services
                 try
                 {
                     _audioSessionService.StartPeakMonitoring();
+                    _ownsPeakMonitoring = true;
                 }
                 catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
 
@@ -121,6 +123,7 @@ namespace QuickAudioSwitcher.Core.Services
         {
             CancellationTokenSource? ctsToDispose = null;
             Task? taskToWait = null;
+            bool releasePeak = false;
 
             lock (_lock)
             {
@@ -131,6 +134,8 @@ namespace QuickAudioSwitcher.Core.Services
                 taskToWait = _loopTask;
                 _cts = null;
                 _loopTask = null;
+                releasePeak = _ownsPeakMonitoring;
+                _ownsPeakMonitoring = false;
 
                 try
                 {
@@ -144,6 +149,13 @@ namespace QuickAudioSwitcher.Core.Services
                     RestoreAllBaselines();
                     TransitionTo(DuckingState.Idle);
                 }
+            }
+
+            // Give back the peak measuring this engine asked for (others may still be using it).
+            if (releasePeak)
+            {
+                try { _audioSessionService.StopPeakMonitoring(); }
+                catch (System.Exception swallowedEx4) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx4); }
             }
 
             // Fix SVC-04: Wait for loop task before disposing CancellationTokenSource

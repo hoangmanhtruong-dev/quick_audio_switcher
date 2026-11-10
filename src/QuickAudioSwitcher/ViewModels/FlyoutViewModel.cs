@@ -424,13 +424,19 @@ namespace QuickAudioSwitcher.ViewModels
             }
         }
 
+        private bool _holdsPeakMonitoring;
+
         public void StartPeakMonitoring()
         {
+            if (_holdsPeakMonitoring) return;
+            _holdsPeakMonitoring = true;
             _sessionService?.StartPeakMonitoring();
         }
 
         public void StopPeakMonitoring()
         {
+            if (!_holdsPeakMonitoring) return;
+            _holdsPeakMonitoring = false;
             _sessionService?.StopPeakMonitoring();
         }
 

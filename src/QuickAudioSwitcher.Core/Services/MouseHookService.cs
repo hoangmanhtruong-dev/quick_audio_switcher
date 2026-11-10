@@ -13,7 +13,7 @@ public readonly record struct MouseWheelEvent(short RawDelta, uint Timestamp);
 public class MouseHookService : IDisposable
 {
     private readonly object _syncLock = new();
-    private readonly FocusedAppVolumeScrollSettings _settings;
+    private FocusedAppVolumeScrollSettings _settings;
     private readonly Channel<MouseWheelEvent> _channel;
     private readonly CancellationTokenSource _cts = new();
 
@@ -54,6 +54,25 @@ public class MouseHookService : IDisposable
 
     private void OnProcessExit(object? sender, EventArgs e) => Dispose();
     private void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e) => Dispose();
+
+    /// <summary>True while the low-level mouse hook is installed.</summary>
+    public bool IsHookActive => _hookThread != null && _hookThread.IsAlive;
+
+    /// <summary>
+    /// Follows the setting: the hook exists only while Alt+scroll is switched on, so a user who turns it off has no
+    /// low-level mouse hook in the system at all (some antivirus and anti-cheat tools treat those with suspicion).
+    /// <paramref name="settings"/> replaces the remembered settings object (a settings reset or import swaps it).
+    /// </summary>
+    public void ApplySettings(FocusedAppVolumeScrollSettings settings)
+    {
+        lock (_syncLock)
+        {
+            if (_disposed) return;
+            _settings = settings ?? _settings;
+            if (_settings.Enabled && _settings.UseMouseWheel) Start();
+            else Stop();
+        }
+    }
 
     public bool Start()
     {
