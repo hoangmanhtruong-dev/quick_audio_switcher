@@ -158,7 +158,7 @@ Details are in the log file:
   <data name="Paywall_012" xml:space="preserve"><value>Recommended</value></data>
   <data name="Paywall_013" xml:space="preserve"><value>Pay once, use it forever on Windows</value></data>
   <data name="Paywall_014" xml:space="preserve"><value>One-time purchase</value></data>
-  <data name="Paywall_015" xml:space="preserve"><value>Start 30-day free trial</value></data>
+  <data name="Paywall_015" xml:space="preserve"><value>Start free trial</value></data>
   <data name="Paywall_016" xml:space="preserve"><value>Unlock Pro · $3.99</value></data>
   <data name="Paywall_017" xml:space="preserve"><value>Restore purchase</value></data>
   <data name="Paywall_018" xml:space="preserve"><value>Secured by Microsoft Store</value></data>
@@ -460,13 +460,13 @@ Mic: {2}</value></data>
   <data name="Tray_ToggleMic" xml:space="preserve"><value>Mute / unmute microphone</value></data>
   <data name="Tray_Tooltip" xml:space="preserve"><value>Quick Audio Switcher (click to open)</value></data>
   <data name="Trial_Active" xml:space="preserve"><value>Pro trial active · {0} days left</value></data>
-  <data name="Trial_Expired" xml:space="preserve"><value>Your 30-day trial has ended</value></data>
+  <data name="Trial_Expired" xml:space="preserve"><value>The free Pro offer has ended</value></data>
   <data name="Trial_OfferMessage" xml:space="preserve"><value>You can try every Pro feature free for {0} days: auto-switch rules, audio profiles, per-app output routing, hijack guard and smart ducking.
 
 Start your free trial now?</value></data>
   <data name="Trial_OfferStart" xml:space="preserve"><value>Start free trial</value></data>
   <data name="Trial_OfferTitle" xml:space="preserve"><value>Try Pro free</value></data>
-  <data name="Trial_StartedMessage" xml:space="preserve"><value>Your 30-day free trial of all Pro features has started.</value></data>
+  <data name="Trial_StartedMessage" xml:space="preserve"><value>Your free trial of all Pro features has started. It ends when the free Pro offer ends.</value></data>
   <data name="Trial_StartedTitle" xml:space="preserve"><value>Trial started</value></data>
   <data name="Trigger_Focus" xml:space="preserve"><value>When one of these apps is in front</value></data>
   <data name="Trigger_Launch" xml:space="preserve"><value>When one of these apps starts</value></data>

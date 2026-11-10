@@ -44,7 +44,7 @@ namespace QuickAudioSwitcher.Views
                 BtnStartTrial.IsEnabled = false;
                 BtnStartTrial.Opacity = 0.7;
             }
-            else if (_licenseService.IsTrialExpired)
+            else if (_licenseService.IsTrialExpired || FreeProProgram.IsOver(_licenseService.FreeProEndsUtc, DateTime.UtcNow))
             {
                 TxtTrialButton.Text = Loc.Get("Trial_Expired");
                 BtnStartTrial.IsEnabled = false;

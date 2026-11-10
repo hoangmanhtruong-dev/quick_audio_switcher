@@ -19,5 +19,7 @@ namespace QuickAudioSwitcher.Core.Services
         Task<PurchaseResult> PurchaseProAsync();
         Task<bool> RestorePurchasesAsync();
         bool StartTrial();
+        /// <summary>The fixed day the free Pro programme ends (UTC), or null when there is no such date.</summary>
+        DateTime? FreeProEndsUtc => null;
     }
 }

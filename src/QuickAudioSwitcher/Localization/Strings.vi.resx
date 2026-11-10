@@ -158,7 +158,7 @@ Chi tiết xem tại file log:
   <data name="Paywall_012" xml:space="preserve"><value>Khuyên dùng</value></data>
   <data name="Paywall_013" xml:space="preserve"><value>Trả một lần, dùng mãi mãi trên Windows</value></data>
   <data name="Paywall_014" xml:space="preserve"><value>Mua một lần</value></data>
-  <data name="Paywall_015" xml:space="preserve"><value>Dùng thử miễn phí 30 ngày</value></data>
+  <data name="Paywall_015" xml:space="preserve"><value>Dùng thử miễn phí</value></data>
   <data name="Paywall_016" xml:space="preserve"><value>Mở khóa Pro · $3.99</value></data>
   <data name="Paywall_017" xml:space="preserve"><value>Khôi phục giao dịch đã mua</value></data>
   <data name="Paywall_018" xml:space="preserve"><value>Bảo mật bởi Microsoft Store</value></data>
@@ -460,13 +460,13 @@ Micro: {2}</value></data>
   <data name="Tray_ToggleMic" xml:space="preserve"><value>Tắt/Bật Micro</value></data>
   <data name="Tray_Tooltip" xml:space="preserve"><value>Quick Audio Switcher (Nhấp để mở bảng điều khiển)</value></data>
   <data name="Trial_Active" xml:space="preserve"><value>Đang dùng thử Pro · còn {0} ngày</value></data>
-  <data name="Trial_Expired" xml:space="preserve"><value>Đã hết 30 ngày dùng thử</value></data>
+  <data name="Trial_Expired" xml:space="preserve"><value>Ưu đãi Pro miễn phí đã kết thúc</value></data>
   <data name="Trial_OfferMessage" xml:space="preserve"><value>Bạn có thể dùng thử miễn phí toàn bộ tính năng Pro trong {0} ngày: quy tắc tự chuyển, hồ sơ âm thanh, định tuyến theo ứng dụng, chống chiếm loa và smart ducking.
 
 Bắt đầu dùng thử ngay?</value></data>
   <data name="Trial_OfferStart" xml:space="preserve"><value>Dùng thử miễn phí</value></data>
   <data name="Trial_OfferTitle" xml:space="preserve"><value>Dùng thử Pro miễn phí</value></data>
-  <data name="Trial_StartedMessage" xml:space="preserve"><value>Chúc mừng! Bạn đã kích hoạt 30 ngày dùng thử miễn phí toàn bộ tính năng Pro của Quick Audio Switcher.</value></data>
+  <data name="Trial_StartedMessage" xml:space="preserve"><value>Bạn đã kích hoạt dùng thử miễn phí toàn bộ tính năng Pro. Thời gian dùng thử kết thúc cùng lúc với ưu đãi Pro miễn phí.</value></data>
   <data name="Trial_StartedTitle" xml:space="preserve"><value>Kích hoạt dùng thử thành công</value></data>
   <data name="Trigger_Focus" xml:space="preserve"><value>Khi một trong các ứng dụng này đang ở phía trước</value></data>
   <data name="Trigger_Launch" xml:space="preserve"><value>Khi một trong các ứng dụng này được mở</value></data>

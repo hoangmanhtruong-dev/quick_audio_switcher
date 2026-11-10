@@ -724,6 +724,7 @@ namespace QuickAudioSwitcher
                 var license = _settingsManager.CurrentSettings.License;
                 if (license.TrialOfferShown || _licenseService == null) return;
                 if (_licenseService.IsPro || _licenseService.IsTrialStarted) return;
+                if (FreeProProgram.IsOver(_licenseService.FreeProEndsUtc, DateTime.UtcNow)) return;   // programme over: nothing to offer
 
                 license.TrialOfferShown = true;
                 _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
@@ -731,7 +732,7 @@ namespace QuickAudioSwitcher
                 var answer = AppDialog.Show(new DialogOptions
                 {
                     Title = Loc.Get("Trial_OfferTitle"),
-                    Message = Loc.Format("Trial_OfferMessage", StoreLicenseService.TrialLengthDays),
+                    Message = Loc.Format("Trial_OfferMessage", Math.Max(1, (int)Math.Ceiling(((_licenseService.FreeProEndsUtc ?? DateTime.UtcNow.AddDays(FreeProProgram.OfferDays)) - DateTime.UtcNow).TotalDays))),
                     Buttons = MessageBoxButton.YesNo,
                     Icon = Wpf.Ui.Controls.SymbolRegular.Premium24,
                     PrimaryText = Loc.Get("Trial_OfferStart"),
@@ -827,7 +828,8 @@ namespace QuickAudioSwitcher
                 license.PromoEndNoticeShownUtc = DateTime.UtcNow;
                 _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
 
-                var endDate = PromoEndNotice.OfferEndsOn(DateTime.Now);
+                var endUtc = _licenseService?.FreeProEndsUtc ?? license.FreeProEndsUtc;
+                var endDate = endUtc.HasValue ? endUtc.Value.ToLocalTime().Date : PromoEndNotice.OfferEndsOn(DateTime.Now);
                 AppDialog.Show(new DialogOptions
                 {
                     Title = Loc.Get("Promo_EndTitle"),

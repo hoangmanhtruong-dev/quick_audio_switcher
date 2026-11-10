@@ -61,6 +61,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P43_SleepTimer_ProGateAndLimits", Test_Sleep_Gate);
             registry.Add("Test_P50_DragAndDrop_RouteToDevice", Test_Drag_RouteToDevice);
             registry.Add("Test_P51_PromoEndNotice_OnlyOnceAndNotForNewInstalls", Test_Promo_End);
+            registry.Add("Test_P51_FreeProProgram_CutsTrialAtTheFixedDate", Test_FreePro_Cutoff);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -878,6 +879,30 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.IsFalse(PromoEndNotice.ShouldShow(existing, true), "Only once");
 
             Assert.AreEqual(new DateTime(2026, 11, 13), PromoEndNotice.OfferEndsOn(new DateTime(2026, 11, 10, 22, 30, 0)), "3 more days");
+        }
+
+        private static void Test_FreePro_Cutoff()
+        {
+            var t0 = new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+            var cutoff = FreeProProgram.NewCutoff(t0);
+            Assert.AreEqual(t0.AddDays(3), cutoff);
+
+            // A trial that started a week ago would run 23 more days: it now stops at the cutoff.
+            var started = t0.AddDays(-7);
+            Assert.AreEqual(cutoff, FreeProProgram.EffectiveTrialEnd(started, 30, cutoff));
+            // A trial that would end before the cutoff anyway is unchanged.
+            var old = t0.AddDays(-29);
+            Assert.AreEqual(old.AddDays(30), FreeProProgram.EffectiveTrialEnd(old, 30, cutoff));
+            // Without a cutoff nothing changes.
+            Assert.AreEqual(started.AddDays(30), FreeProProgram.EffectiveTrialEnd(started, 30, null));
+
+            Assert.IsFalse(FreeProProgram.IsOver(cutoff, t0.AddDays(2.9)));
+            Assert.IsTrue(FreeProProgram.IsOver(cutoff, t0.AddDays(3)));
+            Assert.IsFalse(FreeProProgram.IsOver(null, t0.AddDays(99)));
+
+            // The earlier date always wins, so deleting settings.json cannot push the end date out.
+            Assert.AreEqual(cutoff, FreeProProgram.Earliest(cutoff, cutoff.AddDays(10)));
+            Assert.AreEqual(cutoff, FreeProProgram.Earliest(null, cutoff));
         }
 
         private static void Test_Trimmer()

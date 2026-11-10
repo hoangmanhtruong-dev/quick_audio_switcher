@@ -212,12 +212,12 @@
   "vi": "Đang dùng thử Pro · còn {0} ngày"
  },
  "Trial_Expired": {
-  "en": "Your 30-day trial has ended",
-  "vi": "Đã hết 30 ngày dùng thử"
+  "en": "The free Pro offer has ended",
+  "vi": "Ưu đãi Pro miễn phí đã kết thúc"
  },
  "Trial_StartedMessage": {
-  "en": "Your 30-day free trial of all Pro features has started.",
-  "vi": "Chúc mừng! Bạn đã kích hoạt 30 ngày dùng thử miễn phí toàn bộ tính năng Pro của Quick Audio Switcher."
+  "en": "Your free trial of all Pro features has started. It ends when the free Pro offer ends.",
+  "vi": "Bạn đã kích hoạt dùng thử miễn phí toàn bộ tính năng Pro. Thời gian dùng thử kết thúc cùng lúc với ưu đãi Pro miễn phí."
  },
  "Trial_StartedTitle": {
   "en": "Trial started",
@@ -1040,8 +1040,8 @@
   "vi": "Mua một lần"
  },
  "Paywall_015": {
-  "en": "Start 30-day free trial",
-  "vi": "Dùng thử miễn phí 30 ngày"
+  "en": "Start free trial",
+  "vi": "Dùng thử miễn phí"
  },
  "Paywall_016": {
   "en": "Unlock Pro · $3.99",

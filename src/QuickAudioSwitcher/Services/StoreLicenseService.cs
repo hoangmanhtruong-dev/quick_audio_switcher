@@ -35,6 +35,12 @@ namespace QuickAudioSwitcher.Services
         public const int TrialLengthDays = 30;
 
         private int _trialDurationDays = TrialLengthDays;
+        private DateTime? _freeProEndsUtc;
+
+        /// <summary>The fixed day the free Pro programme ends for everyone.</summary>
+        public DateTime? FreeProEndsUtc { get { lock (_lock) return _freeProEndsUtc; } }
+
+        private DateTime TrialEndUtc => FreeProProgram.EffectiveTrialEnd(_trialStartDateUtc!.Value, _trialDurationDays, _freeProEndsUtc);
 
         public event EventHandler<LicenseStatus>? LicenseChanged;
 
@@ -83,7 +89,7 @@ namespace QuickAudioSwitcher.Services
                 lock (_lock)
                 {
                     if (!_isTrialStarted || !_trialStartDateUtc.HasValue) return false;
-                    return (DateTime.UtcNow - _trialStartDateUtc.Value).TotalDays < _trialDurationDays;
+                    return DateTime.UtcNow < TrialEndUtc;
                 }
             }
         }
@@ -95,7 +101,7 @@ namespace QuickAudioSwitcher.Services
                 lock (_lock)
                 {
                     if (!_isTrialStarted || !_trialStartDateUtc.HasValue) return false;
-                    return (DateTime.UtcNow - _trialStartDateUtc.Value).TotalDays >= _trialDurationDays;
+                    return DateTime.UtcNow >= TrialEndUtc;
                 }
             }
         }
@@ -107,7 +113,7 @@ namespace QuickAudioSwitcher.Services
                 lock (_lock)
                 {
                     if (!_isTrialStarted || !_trialStartDateUtc.HasValue) return 0;
-                    double remaining = _trialDurationDays - (DateTime.UtcNow - _trialStartDateUtc.Value).TotalDays;
+                    double remaining = (TrialEndUtc - DateTime.UtcNow).TotalDays;
                     return remaining > 0 ? (int)Math.Ceiling(remaining) : 0;
                 }
             }
@@ -117,6 +123,15 @@ namespace QuickAudioSwitcher.Services
         {
             _windowHandle = windowHandle;
             _settingsManager = settingsManager;
+
+            try
+            {
+                LoadFreeProEnd();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[StoreLicenseService] Error loading the free Pro end date", ex);
+            }
 
             try
             {
@@ -158,6 +173,41 @@ namespace QuickAudioSwitcher.Services
         }
 
         private const string PackageTrialKey = "TrialStartUtcTicks";
+        private const string PackageFreeProEndKey = "FreeProEndsUtcTicks";
+
+        /// <summary>
+        /// Reads the programme end date from settings.json and the package hive (earliest wins, like the trial start);
+        /// the first run of this version fixes it at now + 3 days and writes it to both.
+        /// </summary>
+        private void LoadFreeProEnd()
+        {
+            var license = _settingsManager?.CurrentSettings.License;
+            DateTime? fromPackage = null;
+            if (IsRunningPackaged())
+            {
+                try
+                {
+                    var values = global::Windows.Storage.ApplicationData.Current.LocalSettings.Values;
+                    if (values.TryGetValue(PackageFreeProEndKey, out var raw) && raw is long ticks && ticks > 0)
+                        fromPackage = new DateTime(ticks, DateTimeKind.Utc);
+                }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            }
+
+            var end = FreeProProgram.Earliest(license?.FreeProEndsUtc, fromPackage) ?? FreeProProgram.NewCutoff(DateTime.UtcNow);
+            _freeProEndsUtc = end;
+
+            if (IsRunningPackaged() && fromPackage != end)
+            {
+                try { global::Windows.Storage.ApplicationData.Current.LocalSettings.Values[PackageFreeProEndKey] = end.ToUniversalTime().Ticks; }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            }
+            if (license != null && _settingsManager != null && license.FreeProEndsUtc != end)
+            {
+                license.FreeProEndsUtc = end;
+                _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
+            }
+        }
 
         private static DateTime? Earliest(DateTime? a, DateTime? b) =>
             a.HasValue && b.HasValue ? (a.Value <= b.Value ? a : b) : a ?? b;
@@ -198,6 +248,7 @@ namespace QuickAudioSwitcher.Services
             lock (_lock)
             {
                 if (_isTrialStarted) return false;
+                if (FreeProProgram.IsOver(_freeProEndsUtc, DateTime.UtcNow)) return false;   // the programme has ended
                 _isTrialStarted = true;
                 _trialStartDateUtc = DateTime.UtcNow;
 
