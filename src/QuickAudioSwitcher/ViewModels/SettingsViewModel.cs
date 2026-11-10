@@ -1,3 +1,4 @@
+using QuickAudioSwitcher.Services;
 using QuickAudioSwitcher.Localization;
 using System;
 using System.Collections.Generic;
@@ -2334,13 +2335,13 @@ namespace QuickAudioSwitcher.ViewModels
             catch (Exception ex)
             {
                 DiagnosticLogger.Instance.LogError("[Settings] Import failed", ex);
-                MessageBox.Show(Loc.Format("SettingsVm_ImportFailed", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Show(Loc.Format("SettingsVm_ImportFailed", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         public void ResetDefaults()
         {
-            var confirm = MessageBox.Show(
+            var confirm = AppDialog.Show(
                 Loc.Get("SettingsVm_ResetConfirm"),
                 Loc.Get("SettingsVm_ResetTitle"),
                 MessageBoxButton.YesNo,

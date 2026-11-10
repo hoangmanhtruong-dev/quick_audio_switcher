@@ -1642,5 +1642,37 @@
  "Pro_NotYetAvailable": {
   "en": "Pro is not on sale yet. Your free trial includes every Pro feature, and you can start it right from this window.",
   "vi": "Bản Pro chưa mở bán. Dùng thử miễn phí đã gồm đầy đủ tính năng Pro, bạn có thể bắt đầu ngay trong cửa sổ này."
+ },
+ "Common_OK": {
+  "en": "OK",
+  "vi": "OK"
+ },
+ "Common_Yes": {
+  "en": "Yes",
+  "vi": "Có"
+ },
+ "Common_No": {
+  "en": "No",
+  "vi": "Không"
+ },
+ "Common_Cancel": {
+  "en": "Cancel",
+  "vi": "Hủy"
+ },
+ "Common_NotNow": {
+  "en": "Not now",
+  "vi": "Để sau"
+ },
+ "Trial_OfferStart": {
+  "en": "Start free trial",
+  "vi": "Dùng thử miễn phí"
+ },
+ "VolMem_KeepOn": {
+  "en": "Keep it on",
+  "vi": "Giữ bật"
+ },
+ "VolMem_TurnOff": {
+  "en": "Turn off",
+  "vi": "Tắt"
  }
 }

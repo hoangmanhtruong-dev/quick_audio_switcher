@@ -1,3 +1,4 @@
+using QuickAudioSwitcher.Services;
 using QuickAudioSwitcher.Localization;
 using System;
 using System.Windows;
@@ -64,7 +65,7 @@ namespace QuickAudioSwitcher.Views
         {
             if (ViewModel.HasChanges)
             {
-                var result = MessageBox.Show(
+                var result = AppDialog.Show(
                     Loc.Get("SettingsWin_UnsavedPrompt"),
                     Loc.Get("SettingsWin_UnsavedTitle"),
                     MessageBoxButton.YesNoCancel,

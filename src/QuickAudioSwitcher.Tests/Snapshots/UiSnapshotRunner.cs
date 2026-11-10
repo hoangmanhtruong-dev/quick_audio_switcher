@@ -93,6 +93,28 @@ namespace QuickAudioSwitcher.Tests.Snapshots
                     return osd;
                 },
                 ["micpill"] = CreateMicPill,
+                ["dialog-volume"] = () => new NoticeDialog(new DialogOptions
+                {
+                    Title = Loc.Get("VolMem_NoticeTitle"), Message = Loc.Get("VolMem_NoticeText"),
+                    Buttons = System.Windows.MessageBoxButton.YesNo, Icon = Wpf.Ui.Controls.SymbolRegular.ShieldCheckmark24,
+                    PrimaryText = Loc.Get("VolMem_KeepOn"), SecondaryText = Loc.Get("VolMem_TurnOff"),
+                }),
+                ["dialog-trial"] = () => new NoticeDialog(new DialogOptions
+                {
+                    Title = Loc.Get("Trial_OfferTitle"), Message = Loc.Format("Trial_OfferMessage", 30),
+                    Buttons = System.Windows.MessageBoxButton.YesNo, Icon = Wpf.Ui.Controls.SymbolRegular.Premium24,
+                    PrimaryText = Loc.Get("Trial_OfferStart"), SecondaryText = Loc.Get("Common_NotNow"),
+                }),
+                ["dialog-error"] = () => new NoticeDialog(new DialogOptions
+                {
+                    Title = Loc.Get("Common_Error"), Message = Loc.Format("SettingsVm_ImportFailed", "Unexpected end of file"),
+                    Buttons = System.Windows.MessageBoxButton.OK, Image = System.Windows.MessageBoxImage.Error,
+                }),
+                ["dialog-confirm"] = () => new NoticeDialog(new DialogOptions
+                {
+                    Title = Loc.Get("SettingsWin_UnsavedTitle"), Message = Loc.Get("SettingsWin_UnsavedPrompt"),
+                    Buttons = System.Windows.MessageBoxButton.YesNoCancel, Image = System.Windows.MessageBoxImage.Question,
+                }),
                 ["island-volume"] = () => CreateIsland(i => i.ShowVolume("Speakers", 62, false)),
                 ["island-device"] = () => CreateIsland(i => i.ShowDeviceSwitch("WH-1000XM5", true)),
                 ["island-mic"] = () => CreateIsland(i => i.ShowMicMute(true)),

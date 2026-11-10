@@ -90,7 +90,7 @@ namespace QuickAudioSwitcher.Views
                 if (ok)
                 {
                     TrialRequested?.Invoke(this, EventArgs.Empty);
-                    MessageBox.Show(
+                    AppDialog.Show(
                         Loc.Get("Trial_StartedMessage"),
                         Loc.Get("Trial_StartedTitle"),
                         MessageBoxButton.OK,
@@ -127,7 +127,7 @@ namespace QuickAudioSwitcher.Views
                     var res = await _licenseService.PurchaseProAsync();
                     if (res.IsSuccess)
                     {
-                        MessageBox.Show(
+                        AppDialog.Show(
                             Loc.Get("Pro_PurchaseSuccess"),
                             Loc.Get("Pro_UpgradeTitle"),
                             MessageBoxButton.OK,
@@ -137,7 +137,7 @@ namespace QuickAudioSwitcher.Views
                     else if (res.Status == PurchaseStatus.NotAvailable)
                     {
                         // Not on sale yet: say so in plain words instead of a raw error.
-                        MessageBox.Show(
+                        AppDialog.Show(
                             Loc.Get("Pro_NotYetAvailable"),
                             Loc.Get("Pro_Title"),
                             MessageBoxButton.OK,
@@ -145,7 +145,7 @@ namespace QuickAudioSwitcher.Views
                     }
                     else if (res.Status != PurchaseStatus.NotPurchased)
                     {
-                        MessageBox.Show(
+                        AppDialog.Show(
                             Loc.Format("Pro_PurchaseFailed", res.ErrorMessage ?? res.Status.ToString()),
                             Loc.Get("Pro_PurchaseFailedTitle"),
                             MessageBoxButton.OK,
@@ -154,7 +154,7 @@ namespace QuickAudioSwitcher.Views
                 }
                 else
                 {
-                    MessageBox.Show(
+                    AppDialog.Show(
                         Loc.Get("Pro_StoreUnavailable"),
                         Loc.Get("Pro_Title"),
                         MessageBoxButton.OK,
@@ -176,7 +176,7 @@ namespace QuickAudioSwitcher.Views
                 bool ok = await _licenseService.RestorePurchasesAsync();
                 if (ok && _licenseService.IsPro)
                 {
-                    MessageBox.Show(
+                    AppDialog.Show(
                         Loc.Get("Pro_RestoreSuccess"),
                         Loc.Get("Pro_RestoreTitle"),
                         MessageBoxButton.OK,
@@ -185,7 +185,7 @@ namespace QuickAudioSwitcher.Views
                 }
                 else
                 {
-                    MessageBox.Show(
+                    AppDialog.Show(
                         Loc.Get("Pro_RestoreNotFound"),
                         Loc.Get("Pro_RestoreTitle"),
                         MessageBoxButton.OK,
@@ -194,7 +194,7 @@ namespace QuickAudioSwitcher.Views
             }
             else
             {
-                MessageBox.Show(
+                AppDialog.Show(
                     Loc.Get("Pro_StoreUnavailable"),
                     Loc.Get("Pro_RestoreTitle"),
                     MessageBoxButton.OK,

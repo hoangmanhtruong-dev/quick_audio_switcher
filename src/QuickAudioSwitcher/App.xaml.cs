@@ -569,7 +569,7 @@ namespace QuickAudioSwitcher
             catch (Exception ex)
             {
                 DiagnosticLogger.Instance.LogError("Startup failed", ex);
-                MessageBox.Show(Loc.Format("App_StartupError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                AppDialog.Show(Loc.Format("App_StartupError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
             }
         }
@@ -680,11 +680,15 @@ namespace QuickAudioSwitcher
                 license.TrialOfferShown = true;
                 _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
 
-                var answer = MessageBox.Show(
-                    Loc.Format("Trial_OfferMessage", StoreLicenseService.TrialLengthDays),
-                    Loc.Get("Trial_OfferTitle"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Information);
+                var answer = AppDialog.Show(new DialogOptions
+                {
+                    Title = Loc.Get("Trial_OfferTitle"),
+                    Message = Loc.Format("Trial_OfferMessage", StoreLicenseService.TrialLengthDays),
+                    Buttons = MessageBoxButton.YesNo,
+                    Icon = Wpf.Ui.Controls.SymbolRegular.Premium24,
+                    PrimaryText = Loc.Get("Trial_OfferStart"),
+                    SecondaryText = Loc.Get("Common_NotNow"),
+                });
                 if (answer == MessageBoxResult.Yes)
                 {
                     _licenseService.StartTrial();
@@ -721,11 +725,15 @@ namespace QuickAudioSwitcher
                 if (_licenseService == null || !_licenseService.IsPro) return;
 
                 _volumeNoticeOpen = true;
-                var answer = MessageBox.Show(
-                    Loc.Get("VolMem_NoticeText"),
-                    Loc.Get("VolMem_NoticeTitle"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Information);
+                var answer = AppDialog.Show(new DialogOptions
+                {
+                    Title = Loc.Get("VolMem_NoticeTitle"),
+                    Message = Loc.Get("VolMem_NoticeText"),
+                    Buttons = MessageBoxButton.YesNo,
+                    Icon = Wpf.Ui.Controls.SymbolRegular.ShieldCheckmark24,
+                    PrimaryText = Loc.Get("VolMem_KeepOn"),
+                    SecondaryText = Loc.Get("VolMem_TurnOff"),
+                });
                 if (answer == MessageBoxResult.No) devices.RememberVolumeOnReconnect = false;
                 devices.VolumeMemoryNoticeShown = true;
                 _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
@@ -927,7 +935,7 @@ namespace QuickAudioSwitcher
                 catch (Exception ex)
                 {
                     DiagnosticLogger.Instance.LogError("Could not open Settings", ex);
-                    MessageBox.Show(Loc.Format("App_OpenSettingsError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    AppDialog.Show(Loc.Format("App_OpenSettingsError", ex.Message), Loc.Get("Common_Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             });
         }

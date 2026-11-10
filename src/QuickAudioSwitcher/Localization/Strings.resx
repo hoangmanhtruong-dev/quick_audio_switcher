@@ -20,13 +20,18 @@
 Details are in the log file:
 %LOCALAPPDATA%\QuickAudioSwitcher\logs\diagnostic.log</value></data>
   <data name="App_StartupError" xml:space="preserve"><value>Quick Audio Switcher could not start: {0}</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Common_Microphone" xml:space="preserve"><value>Microphone</value></data>
   <data name="Common_Muted" xml:space="preserve"><value>Muted</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
+  <data name="Common_NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
   <data name="Common_On" xml:space="preserve"><value>On</value></data>
   <data name="Common_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Common_Speakers" xml:space="preserve"><value>Speakers</value></data>
   <data name="Common_SystemDefault" xml:space="preserve"><value>System default</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Core_SystemSounds" xml:space="preserve"><value>System sounds</value></data>
   <data name="Editor_AddApp" xml:space="preserve"><value>Add app</value></data>
   <data name="Editor_AppOverrides" xml:space="preserve"><value>App volumes</value></data>
@@ -418,6 +423,7 @@ Mic: {2}</value></data>
   <data name="Trial_OfferMessage" xml:space="preserve"><value>You can try every Pro feature free for {0} days: auto-switch rules, audio profiles, per-app output routing, hijack guard and smart ducking.
 
 Start your free trial now?</value></data>
+  <data name="Trial_OfferStart" xml:space="preserve"><value>Start free trial</value></data>
   <data name="Trial_OfferTitle" xml:space="preserve"><value>Try Pro free</value></data>
   <data name="Trial_StartedMessage" xml:space="preserve"><value>Your 30-day free trial of all Pro features has started.</value></data>
   <data name="Trial_StartedTitle" xml:space="preserve"><value>Trial started</value></data>
@@ -425,8 +431,10 @@ Start your free trial now?</value></data>
   <data name="Trigger_Launch" xml:space="preserve"><value>When one of these apps starts</value></data>
   <data name="Trigger_Mic" xml:space="preserve"><value>When any app starts using the microphone</value></data>
   <data name="Trigger_Time" xml:space="preserve"><value>During certain hours of the day</value></data>
+  <data name="VolMem_KeepOn" xml:space="preserve"><value>Keep it on</value></data>
   <data name="VolMem_NoticeText" xml:space="preserve"><value>Some Bluetooth and USB devices come back at full volume when they reconnect. Quick Audio Switcher can remember the volume you used and bring it back down when a device reconnects louder than that. It never raises the volume.
 
 It is on by default. Keep it on?</value></data>
   <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Volume memory</value></data>
+  <data name="VolMem_TurnOff" xml:space="preserve"><value>Turn off</value></data>
 </root>

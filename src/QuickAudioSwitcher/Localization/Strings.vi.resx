@@ -20,13 +20,18 @@
 Chi tiết xem tại file log:
 %LOCALAPPDATA%\QuickAudioSwitcher\logs\diagnostic.log</value></data>
   <data name="App_StartupError" xml:space="preserve"><value>Lỗi khởi tạo Quick Audio Switcher: {0}</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Hủy</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Lỗi</value></data>
   <data name="Common_Microphone" xml:space="preserve"><value>Microphone</value></data>
   <data name="Common_Muted" xml:space="preserve"><value>Đã tắt tiếng</value></data>
+  <data name="Common_No" xml:space="preserve"><value>Không</value></data>
+  <data name="Common_NotNow" xml:space="preserve"><value>Để sau</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
   <data name="Common_On" xml:space="preserve"><value>Đang bật</value></data>
   <data name="Common_Settings" xml:space="preserve"><value>Cài đặt</value></data>
   <data name="Common_Speakers" xml:space="preserve"><value>Loa</value></data>
   <data name="Common_SystemDefault" xml:space="preserve"><value>Mặc định hệ thống</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Có</value></data>
   <data name="Core_SystemSounds" xml:space="preserve"><value>Âm thanh hệ thống</value></data>
   <data name="Editor_AddApp" xml:space="preserve"><value>Thêm ứng dụng</value></data>
   <data name="Editor_AppOverrides" xml:space="preserve"><value>Âm lượng từng ứng dụng</value></data>
@@ -418,6 +423,7 @@ Micro: {2}</value></data>
   <data name="Trial_OfferMessage" xml:space="preserve"><value>Bạn có thể dùng thử miễn phí toàn bộ tính năng Pro trong {0} ngày: quy tắc tự chuyển, hồ sơ âm thanh, định tuyến theo ứng dụng, chống chiếm loa và smart ducking.
 
 Bắt đầu dùng thử ngay?</value></data>
+  <data name="Trial_OfferStart" xml:space="preserve"><value>Dùng thử miễn phí</value></data>
   <data name="Trial_OfferTitle" xml:space="preserve"><value>Dùng thử Pro miễn phí</value></data>
   <data name="Trial_StartedMessage" xml:space="preserve"><value>Chúc mừng! Bạn đã kích hoạt 30 ngày dùng thử miễn phí toàn bộ tính năng Pro của Quick Audio Switcher.</value></data>
   <data name="Trial_StartedTitle" xml:space="preserve"><value>Kích hoạt dùng thử thành công</value></data>
@@ -425,8 +431,10 @@ Bắt đầu dùng thử ngay?</value></data>
   <data name="Trigger_Launch" xml:space="preserve"><value>Khi một trong các ứng dụng này được mở</value></data>
   <data name="Trigger_Mic" xml:space="preserve"><value>Khi có ứng dụng bắt đầu dùng micro</value></data>
   <data name="Trigger_Time" xml:space="preserve"><value>Trong một khung giờ mỗi ngày</value></data>
+  <data name="VolMem_KeepOn" xml:space="preserve"><value>Giữ bật</value></data>
   <data name="VolMem_NoticeText" xml:space="preserve"><value>Một số thiết bị Bluetooth và USB tự bật lại ở âm lượng tối đa khi kết nối lại. Quick Audio Switcher có thể nhớ mức âm lượng bạn hay dùng và hạ xuống khi thiết bị kết nối lại to hơn mức đó. Nó không bao giờ tự tăng âm lượng.
 
 Tính năng này đang bật sẵn. Giữ bật chứ?</value></data>
   <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Nhớ âm lượng</value></data>
+  <data name="VolMem_TurnOff" xml:space="preserve"><value>Tắt</value></data>
 </root>
