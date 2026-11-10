@@ -382,6 +382,8 @@ Save them before closing?</value></data>
   <data name="Settings_AutoConnectTitle" xml:space="preserve"><value>Switch to new headphones and speakers automatically</value></data>
   <data name="Settings_BackupText" xml:space="preserve"><value>Profiles, rules, hotkeys and device names in one file. Your Pro license is not included.</value></data>
   <data name="Settings_BackupTitle" xml:space="preserve"><value>Back up or move your settings</value></data>
+  <data name="Settings_CommsLinkText" xml:space="preserve"><value>When your calls use the same device as your media, switching output also moves Discord, Teams and Zoom to it. A call device you set separately in Windows is left alone.</value></data>
+  <data name="Settings_CommsLinkTitle" xml:space="preserve"><value>Move calls with the output device</value></data>
   <data name="Settings_DeviceIcon" xml:space="preserve"><value>Icon</value></data>
   <data name="Settings_DeviceMaxVolume" xml:space="preserve"><value>Max volume</value></data>
   <data name="Settings_DeviceMaxVolumeTip" xml:space="preserve"><value>Pro: this device never goes above this volume.</value></data>
@@ -409,7 +411,7 @@ Save them before closing?</value></data>
   <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>If your headphones are unplugged or switch off, playback pauses instead of suddenly playing on the speakers.</value></data>
   <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Pause when the output disconnects</value></data>
   <data name="Settings_PinDefault" xml:space="preserve"><value>Pin as default</value></data>
-  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: if Windows or a driver switches the default output to something else on its own, switch back to this device. Switching with Quick Audio Switcher is always respected.</value></data>
+  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: if Windows or a driver switches the default device to something else on its own, switch back to this one. Switching with Quick Audio Switcher is always respected.</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>

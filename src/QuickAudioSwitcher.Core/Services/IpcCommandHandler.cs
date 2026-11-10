@@ -84,8 +84,7 @@ namespace QuickAudioSwitcher.Core.Services
                 var renderMatch = FindMatchingDevice(renders, target);
                 if (renderMatch != null)
                 {
-                    _deviceService.SetDefaultDevice(renderMatch.Id, ERole.eMultimedia);
-                    _deviceService.SetDefaultDevice(renderMatch.Id, ERole.eConsole);
+                    DeviceSwitch.SetOutput(_deviceService, renderMatch.Id, true);
                     _onOsdDeviceSwitch?.Invoke(renderMatch.DisplayName ?? renderMatch.Name, true);
                     return IpcResponse.Ok($"Switched playback device to '{renderMatch.DisplayName ?? renderMatch.Name}'", sw.ElapsedMilliseconds);
                 }

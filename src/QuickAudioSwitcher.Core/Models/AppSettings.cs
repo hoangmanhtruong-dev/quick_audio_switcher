@@ -215,6 +215,15 @@ namespace QuickAudioSwitcher.Core.Models
         /// </summary>
         public string? PinnedPlaybackDeviceId { get; set; }
 
+        /// <summary>Pro: the microphone put back as the default when Windows or a driver switches away on its own.</summary>
+        public string? PinnedCaptureDeviceId { get; set; }
+
+        /// <summary>
+        /// When the call (communications) device is the same as the media device, switching output moves both, like
+        /// Windows' own "Set default". A separately chosen call device is left alone.
+        /// </summary>
+        public bool KeepCommunicationsLinked { get; set; } = true;
+
         /// <summary>
         /// Pro: remember each playback device's volume and, when a device reconnects LOUDER than it was (Bluetooth / USB
         /// devices that reset to 100%), bring it back down. Never raises a volume. On by default, but it only starts

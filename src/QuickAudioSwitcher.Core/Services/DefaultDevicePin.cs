@@ -7,9 +7,9 @@ using QuickAudioSwitcher.Core.Interop;
 namespace QuickAudioSwitcher.Core.Services
 {
     /// <summary>
-    /// Pro: "home" output device. When Windows or a driver (a Bluetooth headset that connects, a monitor that wakes
-    /// up, a game controller) switches the default playback device to something else on its own, switch back to the
-    /// pinned device.
+    /// Pro: "home" device, one instance for playback and one for the microphone. When Windows or a driver (a Bluetooth
+    /// headset that connects, a monitor that wakes up, a game controller or VR headset that grabs the microphone)
+    /// switches the default device to something else on its own, switch back to the pinned device.
     ///
     /// Changes made through Quick Audio Switcher (flyout, hotkeys, profiles, rules) are the user's own choice and are
     /// never undone. If something keeps fighting the pin, it backs off instead of looping.
@@ -22,6 +22,7 @@ namespace QuickAudioSwitcher.Core.Services
         public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(700);
         public const int MaxRevertsPerMinute = 5;
 
+        private readonly EDataFlow _flow;
         private readonly IAudioDeviceService _devices;
         private readonly SettingsManager _settingsManager;
         private readonly ILicenseService? _license;
@@ -37,8 +38,9 @@ namespace QuickAudioSwitcher.Core.Services
         public event EventHandler<(string PinnedId, string? ReplacedId)>? Reverted;
 
         public DefaultDevicePin(IAudioDeviceService devices, SettingsManager settingsManager, ILicenseService? license = null,
-            Action<TimeSpan, Action>? schedule = null, Func<DateTime>? clock = null)
+            Action<TimeSpan, Action>? schedule = null, Func<DateTime>? clock = null, EDataFlow flow = EDataFlow.eRender)
         {
+            _flow = flow;
             _devices = devices ?? throw new ArgumentNullException(nameof(devices));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _license = license;
@@ -50,7 +52,8 @@ namespace QuickAudioSwitcher.Core.Services
         {
             get
             {
-                string? id = _settingsManager.CurrentSettings.Devices.PinnedPlaybackDeviceId;
+                var devices = _settingsManager.CurrentSettings.Devices;
+                string? id = _flow == EDataFlow.eRender ? devices.PinnedPlaybackDeviceId : devices.PinnedCaptureDeviceId;
                 return string.IsNullOrWhiteSpace(id) ? null : id;
             }
         }
@@ -74,7 +77,7 @@ namespace QuickAudioSwitcher.Core.Services
         private bool IsPinnedActive()
         {
             string? pinned = PinnedId;
-            return pinned != null && _devices.GetActiveDevices(EDataFlow.eRender)
+            return pinned != null && _devices.GetActiveDevices(_flow)
                 .Any(d => string.Equals(d.Id, pinned, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -93,10 +96,12 @@ namespace QuickAudioSwitcher.Core.Services
         private void OnDefaultChanged(object? sender, (string DeviceId, ERole Role) e)
         {
             if (!IsEnabled) return;
-            if (e.Role != ERole.eMultimedia && e.Role != ERole.eConsole) return;
+            // A microphone default also matters for calls (a Bluetooth headset grabbing the communications role is the classic case).
+            bool roleMatters = e.Role == ERole.eMultimedia || e.Role == ERole.eConsole || (_flow == EDataFlow.eCapture && e.Role == ERole.eCommunications);
+            if (!roleMatters) return;
             if (string.Equals(e.DeviceId, PinnedId, StringComparison.OrdinalIgnoreCase)) return;
-            // Only playback devices matter (the event does not say which kind it was).
-            if (!_devices.GetActiveDevices(EDataFlow.eRender).Any(d => string.Equals(d.Id, e.DeviceId, StringComparison.OrdinalIgnoreCase))) return;
+            // Only devices of our own kind matter (the event does not say which kind it was).
+            if (!_devices.GetActiveDevices(_flow).Any(d => string.Equals(d.Id, e.DeviceId, StringComparison.OrdinalIgnoreCase))) return;
             if (AppChangedRecently()) return;
             _schedule(Settle, Enforce);
         }
@@ -122,7 +127,7 @@ namespace QuickAudioSwitcher.Core.Services
                 if (!IsEnabled) return;
                 string pinned = PinnedId!;
                 if (!IsPinnedActive()) return;
-                var current = _devices.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
+                var current = _devices.GetDefaultDevice(_flow, _flow == EDataFlow.eRender ? ERole.eMultimedia : ERole.eConsole);
                 if (current != null && string.Equals(current.Id, pinned, StringComparison.OrdinalIgnoreCase)) return;
                 if (AppChangedRecently()) return;
 
@@ -132,14 +137,17 @@ namespace QuickAudioSwitcher.Core.Services
                     while (_reverts.Count > 0 && now - _reverts.Peek() > TimeSpan.FromMinutes(1)) _reverts.Dequeue();
                     if (_reverts.Count >= MaxRevertsPerMinute)
                     {
-                        DiagnosticLogger.Instance.LogInfo("[DevicePin] Something keeps changing the default device; not switching back again for now.");
+                        DiagnosticLogger.Instance.LogInfo($"[DevicePin:{_flow}] Something keeps changing the default device; not switching back again for now.");
                         return;
                     }
                     _reverts.Enqueue(now);
                 }
 
                 string? replaced = current?.Id;
-                _devices.SetDefaultDevice(pinned, ERole.eMultimedia);
+                if (_flow == EDataFlow.eRender)
+                    DeviceSwitch.SetOutput(_devices, pinned, _settingsManager.CurrentSettings.Devices.KeepCommunicationsLinked);
+                else
+                    DeviceSwitch.SetInput(_devices, pinned);
                 _ourStamp = _devices.LastDefaultSetByAppUtc;
                 Reverted?.Invoke(this, (pinned, replaced));
             }

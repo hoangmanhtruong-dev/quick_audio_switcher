@@ -1002,11 +1002,12 @@ namespace QuickAudioSwitcher.ViewModels
         /// <summary>Pro: Windows or a driver changing the default output is undone by switching back to this device.</summary>
         public bool IsPinnedDefault
         {
-            get => IsPlayback && string.Equals(_devicesSettings.PinnedPlaybackDeviceId, Id, StringComparison.OrdinalIgnoreCase);
+            get => string.Equals(IsPlayback ? _devicesSettings.PinnedPlaybackDeviceId : _devicesSettings.PinnedCaptureDeviceId, Id, StringComparison.OrdinalIgnoreCase);
             set
             {
-                if (!IsPlayback || IsPinnedDefault == value) return;
-                _devicesSettings.PinnedPlaybackDeviceId = value ? Id : null;
+                if (IsPinnedDefault == value) return;
+                string? pinned = value ? Id : null;
+                if (IsPlayback) _devicesSettings.PinnedPlaybackDeviceId = pinned; else _devicesSettings.PinnedCaptureDeviceId = pinned;
                 OnPropertyChanged();
                 _onChangedCallback();
                 _onPinChanged?.Invoke();   // only one device can be the home device: the other rows uncheck
@@ -1104,6 +1105,12 @@ namespace QuickAudioSwitcher.ViewModels
         {
             get => _settings.DynamicIsland.ShowMicInUse;
             set { if (_settings.DynamicIsland.ShowMicInUse == value) return; _settings.DynamicIsland.ShowMicInUse = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool KeepCommunicationsLinked
+        {
+            get => _settings.Devices.KeepCommunicationsLinked;
+            set { if (_settings.Devices.KeepCommunicationsLinked == value) return; _settings.Devices.KeepCommunicationsLinked = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
         public bool PauseMediaOnOutputDisconnect
@@ -1255,13 +1262,14 @@ namespace QuickAudioSwitcher.ViewModels
                 if (!_showHiddenDevices && _settings.Devices.HiddenDeviceIds.Contains(c.Id))
                     continue;
 
-                CaptureDevices.Add(new DeviceItemViewModel(c, _settings.Devices, _onChangedCallback));
+                CaptureDevices.Add(new DeviceItemViewModel(c, _settings.Devices, _onChangedCallback, RefreshPinStates));
             }
         }
 
         private void RefreshPinStates()
         {
             foreach (var device in RenderDevices) device.RefreshPinState();
+            foreach (var device in CaptureDevices) device.RefreshPinState();
         }
 
         public void ApplyToModel(AppSettings settings)

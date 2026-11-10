@@ -212,8 +212,7 @@ namespace QuickAudioSwitcher.Views
             var next = DeviceCycler.Next(renders, currentDefault?.Id);
             if (next == null) return;
 
-            _deviceService.SetDefaultDevice(next.Id, ERole.eMultimedia);
-            _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
+            DeviceSwitch.SetOutput(_deviceService, next.Id, _settings.Devices.KeepCommunicationsLinked);
             _osdService.ShowDeviceSwitch(next.DisplayName, true);
         }
 

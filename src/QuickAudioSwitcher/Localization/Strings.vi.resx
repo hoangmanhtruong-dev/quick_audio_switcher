@@ -382,6 +382,8 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_AutoConnectTitle" xml:space="preserve"><value>Tự chuyển sang tai nghe / loa vừa kết nối</value></data>
   <data name="Settings_BackupText" xml:space="preserve"><value>Hồ sơ, quy tắc, phím tắt và tên thiết bị trong một file. Không bao gồm bản quyền Pro.</value></data>
   <data name="Settings_BackupTitle" xml:space="preserve"><value>Sao lưu hoặc chuyển cài đặt</value></data>
+  <data name="Settings_CommsLinkText" xml:space="preserve"><value>Khi cuộc gọi đang dùng chung thiết bị với nhạc/phim, đổi thiết bị phát cũng chuyển luôn Discord, Teams, Zoom. Thiết bị cuộc gọi bạn đã đặt riêng trong Windows thì app không đụng tới.</value></data>
+  <data name="Settings_CommsLinkTitle" xml:space="preserve"><value>Chuyển cả cuộc gọi theo thiết bị phát</value></data>
   <data name="Settings_DeviceIcon" xml:space="preserve"><value>Biểu tượng</value></data>
   <data name="Settings_DeviceMaxVolume" xml:space="preserve"><value>Âm lượng tối đa</value></data>
   <data name="Settings_DeviceMaxVolumeTip" xml:space="preserve"><value>Pro: thiết bị này không bao giờ vượt mức này.</value></data>
@@ -409,7 +411,7 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>Rút tai nghe hoặc tai nghe tắt nguồn thì nhạc tạm dừng, không bất ngờ phát ra loa.</value></data>
   <data name="Settings_PauseOnDisconnectTitle" xml:space="preserve"><value>Tạm dừng khi thiết bị phát bị ngắt</value></data>
   <data name="Settings_PinDefault" xml:space="preserve"><value>Ghim làm mặc định</value></data>
-  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: nếu Windows hoặc driver tự đổi thiết bị phát mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng.</value></data>
+  <data name="Settings_PinDefaultTip" xml:space="preserve"><value>Pro: nếu Windows hoặc driver tự đổi thiết bị mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng.</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Loa</value></data>

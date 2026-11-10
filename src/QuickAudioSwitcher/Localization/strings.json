@@ -1732,8 +1732,8 @@
   "vi": "Ghim làm mặc định"
  },
  "Settings_PinDefaultTip": {
-  "en": "Pro: if Windows or a driver switches the default output to something else on its own, switch back to this device. Switching with Quick Audio Switcher is always respected.",
-  "vi": "Pro: nếu Windows hoặc driver tự đổi thiết bị phát mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng."
+  "en": "Pro: if Windows or a driver switches the default device to something else on its own, switch back to this one. Switching with Quick Audio Switcher is always respected.",
+  "vi": "Pro: nếu Windows hoặc driver tự đổi thiết bị mặc định, app đổi lại về thiết bị này. Đổi bằng Quick Audio Switcher luôn được tôn trọng."
  },
  "Osd_PinRestored": {
   "en": "Back to {0} (pinned)",
@@ -1746,5 +1746,13 @@
  "Settings_AltScrollText": {
   "en": "Hold Alt and use the mouse wheel to change the volume of the app in front. Turning this off also removes the mouse hook it needs.",
   "vi": "Giữ Alt và lăn chuột để chỉnh âm lượng app đang mở. Tắt đi thì app cũng gỡ hẳn hook chuột mà tính năng này cần."
+ },
+ "Settings_CommsLinkTitle": {
+  "en": "Move calls with the output device",
+  "vi": "Chuyển cả cuộc gọi theo thiết bị phát"
+ },
+ "Settings_CommsLinkText": {
+  "en": "When your calls use the same device as your media, switching output also moves Discord, Teams and Zoom to it. A call device you set separately in Windows is left alone.",
+  "vi": "Khi cuộc gọi đang dùng chung thiết bị với nhạc/phim, đổi thiết bị phát cũng chuyển luôn Discord, Teams, Zoom. Thiết bị cuộc gọi bạn đã đặt riêng trong Windows thì app không đụng tới."
  }
 }

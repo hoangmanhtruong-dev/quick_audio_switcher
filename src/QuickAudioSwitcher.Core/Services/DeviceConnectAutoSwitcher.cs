@@ -133,8 +133,7 @@ namespace QuickAudioSwitcher.Core.Services
                 var current = _devices.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
                 if (!string.Equals(current?.Id, target.Id, StringComparison.OrdinalIgnoreCase))
                 {
-                    _devices.SetDefaultDevice(target.Id, ERole.eMultimedia);
-                    _devices.SetDefaultDevice(target.Id, ERole.eConsole);
+                    DeviceSwitch.SetOutput(_devices, target.Id, _settingsManager.CurrentSettings.Devices.KeepCommunicationsLinked);
                 }
                 Switched?.Invoke(this, (target, switchTo != null));
             }

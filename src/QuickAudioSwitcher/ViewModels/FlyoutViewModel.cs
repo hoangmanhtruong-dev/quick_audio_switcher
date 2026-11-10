@@ -462,8 +462,7 @@ namespace QuickAudioSwitcher.ViewModels
 
         public void SetDefaultOutputDevice(string deviceId)
         {
-            _deviceService.SetDefaultDevice(deviceId, ERole.eMultimedia);
-            _deviceService.SetDefaultDevice(deviceId, ERole.eConsole);
+            DeviceSwitch.SetOutput(_deviceService, deviceId, _settings?.Devices.KeepCommunicationsLinked ?? true);
             RefreshDevices();
         }
 

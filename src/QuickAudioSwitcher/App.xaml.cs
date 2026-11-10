@@ -62,6 +62,7 @@ namespace QuickAudioSwitcher
         private MicLevelLock? _micLock;
         private VolumeMemory? _volumeMemory;
         private DefaultDevicePin? _devicePin;
+        private DefaultDevicePin? _micPin;
         private DeviceVolumeLimiter? _volumeLimiter;
         private bool _volumeNoticeOpen;
         private INowPlayingService? _nowPlaying;
@@ -245,6 +246,12 @@ namespace QuickAudioSwitcher
                 _devicePin.Reverted += (_, ev) => Dispatcher.BeginInvoke(() =>
                     _osdService.ShowInfo(Loc.Format("Osd_PinRestored", DeviceNameFor(ev.PinnedId)), Wpf.Ui.Controls.SymbolRegular.Pin24));
                 _devicePin.Start();
+
+                // ...and the same for the microphone (VR headsets, game controllers and Bluetooth headsets like to grab it)
+                _micPin = new DefaultDevicePin(_deviceService, _settingsManager, _licenseService, flow: EDataFlow.eCapture);
+                _micPin.Reverted += (_, ev) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Format("Osd_PinRestored", DeviceNameFor(ev.PinnedId)), Wpf.Ui.Controls.SymbolRegular.Pin24));
+                _micPin.Start();
                 _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(ShowVolumeMemoryNoticeIfNeeded);
 
                 // Pro: follow newly connected headphones/speakers and return when they disconnect
@@ -740,7 +747,7 @@ namespace QuickAudioSwitcher
         }
 
         private string DeviceNameFor(string deviceId) =>
-            _deviceService.GetActiveDevices(EDataFlow.eRender)
+            _deviceService.GetActiveDevices(EDataFlow.eRender).Concat(_deviceService.GetActiveDevices(EDataFlow.eCapture))
                 .FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? "";
 
         /// <summary>One-time dialogs on the first visible launch: the Pro trial offer, then the volume memory notice.</summary>
@@ -816,8 +823,7 @@ namespace QuickAudioSwitcher
             }
             else
             {
-                _deviceService.SetDefaultDevice(target.Id, ERole.eMultimedia);
-                _deviceService.SetDefaultDevice(target.Id, ERole.eConsole);
+                DeviceSwitch.SetOutput(_deviceService, target.Id, Settings.Devices.KeepCommunicationsLinked);
                 _swapHistory.Record(target.Id);
                 _osdService.ShowDeviceSwitch(target.DisplayName, true);
             }
@@ -867,8 +873,7 @@ namespace QuickAudioSwitcher
                     dev.IsBluetooth ? Wpf.Ui.Controls.SymbolRegular.Headphones24 : Wpf.Ui.Controls.SymbolRegular.Speaker224,
                     () =>
                     {
-                        _deviceService.SetDefaultDevice(dev.Id, ERole.eMultimedia);
-                        _deviceService.SetDefaultDevice(dev.Id, ERole.eConsole);
+                        DeviceSwitch.SetOutput(_deviceService, dev.Id, Settings.Devices.KeepCommunicationsLinked);
                         _osdService.ShowDeviceSwitch(dev.DisplayName, true);
                     }, Loc.Get("Palette_KeywordsOutput")));
             }
@@ -927,8 +932,7 @@ namespace QuickAudioSwitcher
                     nextIndex = (idx + 1) % renders.Count;
                 }
                 var next = renders[nextIndex];
-                _deviceService.SetDefaultDevice(next.Id, ERole.eMultimedia);
-                _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
+                DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
                 _osdService.ShowDeviceSwitch(next.DisplayName, true);
             }
             else if (renders.Count == 1)
@@ -1013,6 +1017,7 @@ namespace QuickAudioSwitcher
             _volumeMemory?.Dispose();
             _volumeLimiter?.Dispose();
             _devicePin?.Dispose();
+            _micPin?.Dispose();
             _nowPlaying?.Dispose();
 
             if (_ownsMutex && _singleInstanceMutex != null)
