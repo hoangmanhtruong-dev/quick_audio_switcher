@@ -1119,6 +1119,12 @@ namespace QuickAudioSwitcher.ViewModels
             set { if (_settings.Devices.PauseMediaOnOutputDisconnect == value) return; _settings.Devices.PauseMediaOnOutputDisconnect = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
+        public bool SafeTransitionEnabled
+        {
+            get => _settings.Devices.SafeTransitionEnabled;
+            set { if (_settings.Devices.SafeTransitionEnabled == value) return; _settings.Devices.SafeTransitionEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         public bool RememberVolumeOnReconnect
         {
             get => _settings.Devices.RememberVolumeOnReconnect;

@@ -678,6 +678,13 @@
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkVolumeMemory" IsChecked="{Binding ProExtras.RememberVolumeOnReconnect, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_VolMemTitle}"/>
                         </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Headphones24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_SafeFadeTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_SafeFadeText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkSafeFade" IsChecked="{Binding ProExtras.SafeTransitionEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_SafeFadeTitle}"/>
+                        </ui:CardControl>
 
                         <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Call24"/></ui:CardControl.Icon>

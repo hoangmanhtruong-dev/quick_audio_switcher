@@ -131,6 +131,7 @@ namespace QuickAudioSwitcher.Core.Services
         {
             try
             {
+                if (VolumeRampGuard.IsRamping(e.DeviceId)) return;              // the app is fading it, not the user
                 lock (_lock)
                 {
                     if (!_renderIds.Contains(e.DeviceId)) return;               // not a playback device (or not active)

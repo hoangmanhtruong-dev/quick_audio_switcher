@@ -51,6 +51,11 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P41_MicPin_ExternalChangeUndone_AppChoiceRespected_RenderUntouched", Test_MicPin);
             registry.Add("Test_P41_DeviceSwitch_CommunicationsFollowOnlyWhenLinked", Test_DeviceSwitch);
             registry.Add("Test_P41_Settings_MicRowsCanBePinned", Test_Settings_MicPin);
+            registry.Add("Test_P42_EaseOutCubic_ShapeAndClamping", Test_Ease);
+            registry.Add("Test_P42_DeviceKinds_HeadphonesVsSpeakers", Test_DeviceKinds);
+            registry.Add("Test_P42_SafeTransition_FadesInSpeakersToHeadphones", Test_Safe_Fade);
+            registry.Add("Test_P42_SafeTransition_OnlyWhenItShould", Test_Safe_Gating);
+            registry.Add("Test_P42_SafeTransition_UserTakesOverStopsTheFade", Test_Safe_UserTakesOver);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -615,6 +620,134 @@ namespace QuickAudioSwitcher.Tests.Suites
             speakers.IsPinnedDefault = true;
             Assert.AreEqual("{s}", settings.Devices.PinnedPlaybackDeviceId, "Playback and recording are pinned independently");
             Assert.AreEqual("{mb}", settings.Devices.PinnedCaptureDeviceId, "Pinning a speaker does not disturb the microphone pin");
+        }
+
+        private static AudioDeviceInfo Dev(string id, string name, float volume, bool isDefault = false, bool bluetooth = false,
+            string? icon = null, bool muted = false) =>
+            new(id, name, name, EDataFlow.eRender, DeviceState.Active, isDefault, isDefault, volume, muted, false, null, icon, bluetooth);
+
+        private static void Test_Ease()
+        {
+            Assert.AreEqual(0.0, AudioMath.EaseOutCubic(0));
+            Assert.AreEqual(1.0, AudioMath.EaseOutCubic(1));
+            Assert.AreEqual(0.875, AudioMath.EaseOutCubic(0.5), "1 - (1 - 0.5)^3");
+            Assert.AreEqual(0.0, AudioMath.EaseOutCubic(-3), "Below 0 is clamped");
+            Assert.AreEqual(1.0, AudioMath.EaseOutCubic(9), "Above 1 is clamped");
+            Assert.AreEqual(0.0, AudioMath.EaseOutCubic(double.NaN), "NaN never escapes");
+            double last = -1;
+            for (int i = 0; i <= 100; i++)
+            {
+                double v = AudioMath.EaseOutCubic(i / 100.0);
+                Assert.IsTrue(v >= last, "The curve never goes backwards");
+                last = v;
+            }
+            Assert.IsTrue(AudioMath.EaseOutCubic(0.1) > 0.25, "It starts quickly (that is the ease-out)");
+        }
+
+        private static void Test_DeviceKinds()
+        {
+            Assert.IsTrue(DeviceKinds.IsPersonalAudio(Dev("{a}", "Headphones (Realtek)", 0.5f)));
+            Assert.IsTrue(DeviceKinds.IsPersonalAudio(Dev("{b}", "WH-1000XM5", 0.5f, bluetooth: true)), "A Bluetooth output is usually a headset");
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(Dev("{c}", "JBL Boombox Speaker", 0.5f, bluetooth: true)), "...unless it calls itself a speaker");
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(Dev("{d}", "Speakers (Realtek)", 0.5f)));
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(Dev("{e}", "LG TV (NVIDIA High Definition Audio)", 0.5f)));
+            Assert.IsTrue(DeviceKinds.IsPersonalAudio(Dev("{f}", "USB DAC", 0.5f, icon: "Headphones")), "The icon the user chose wins");
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(Dev("{g}", "Tai nghe gia dinh", 0.5f, icon: "Speakers")), "...in both directions");
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(Mic("{m}", "Headset Microphone", 0.5f)), "Only playback devices count");
+            Assert.IsFalse(DeviceKinds.IsPersonalAudio(null));
+        }
+
+        /// <summary>A fade rig: instant background work, time that moves 0.1 s per wait, every volume write recorded.</summary>
+        private static (MockAudioDeviceService dev, SafeTransition fade, List<float> writes, Action<Action<int>> onStep, SettingsManager mgr)
+            CreateFade(LicenseStatus license = LicenseStatus.ProLifetime, bool noticeShown = true, bool enabled = true,
+                bool headphonesPresentAtStart = true, Action<int>? duringStep = null)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(Dev("{spk}", "Speakers", 0.50f, isDefault: true));
+            if (headphonesPresentAtStart) dev.AddDevice(Dev("{hp}", "Headphones", 0.70f));
+            dev.AddDevice(Dev("{tv}", "LG TV", 0.40f));
+            var mgr = NewSettings();
+            mgr.CurrentSettings.Devices.SafeTransitionNoticeShown = noticeShown;
+            mgr.CurrentSettings.Devices.SafeTransitionEnabled = enabled;
+
+            double clock = 0; int steps = 0;
+            Action<int>? hook = duringStep;
+            var fade = new SafeTransition(dev, mgr, new MockLicenseService(license),
+                runBackground: a => a(), clock: () => new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc),
+                elapsedSeconds: () => clock, wait: _ => { clock += 0.1; steps++; hook?.Invoke(steps); });
+            var writes = new List<float>();
+            dev.DeviceVolumeChanged += (_, e) => { if (e.DeviceId == "{hp}") writes.Add(e.Volume); };
+            fade.Start();
+            return (dev, fade, writes, h => hook = h, mgr);
+        }
+
+        private static void Test_Safe_Fade()
+        {
+            var (dev, fade, writes, _, _) = CreateFade();
+            int completed = 0;
+            fade.Completed += (_, _) => completed++;
+
+            dev.SetDefaultDevice("{hp}", ERole.eMultimedia);          // speakers -> headphones
+
+            Assert.IsTrue(writes.Count >= 8, $"The volume moves in many small steps, got {writes.Count}");
+            Assert.AreEqual(0f, writes[0], "It starts silent: no blast while the fade is set up");
+            for (int i = 1; i < writes.Count; i++)
+                Assert.IsTrue(writes[i] >= writes[i - 1] - 0.0001f, "The volume only goes up during the fade");
+            Assert.AreEqual(0.70f, writes[^1], "It ends exactly at the level the headphones had");
+            Assert.AreEqual(1, completed);
+            Assert.IsFalse(VolumeRampGuard.IsRamping("{hp}"), "The ramp marker is released afterwards");
+            fade.Dispose();
+        }
+
+        private static void Test_Safe_Gating()
+        {
+            // headphones -> speakers: loud room, nothing to protect
+            var (dev1, fade1, writes1, _, _) = CreateFade();
+            dev1.SetDefaultDevice("{hp}", ERole.eMultimedia);
+            writes1.Clear();
+            dev1.SetDefaultDevice("{spk}", ERole.eMultimedia);
+            dev1.SetDefaultDevice("{tv}", ERole.eMultimedia);
+            Assert.AreEqual(0, writes1.Count, "Only speaker -> headphones fades; the other direction never does");
+            fade1.Dispose();
+
+            var (dev2, fade2, writes2, _, _) = CreateFade(noticeShown: false);
+            dev2.SetDefaultDevice("{hp}", ERole.eMultimedia);
+            Assert.AreEqual(0, writes2.Count, "Nothing happens before the user has been told");
+            fade2.Dispose();
+
+            var (dev3, fade3, writes3, _, _) = CreateFade(enabled: false);
+            dev3.SetDefaultDevice("{hp}", ERole.eMultimedia);
+            Assert.AreEqual(0, writes3.Count, "Setting off");
+            fade3.Dispose();
+
+            var (dev4, fade4, writes4, _, _) = CreateFade(LicenseStatus.Free);
+            dev4.SetDefaultDevice("{hp}", ERole.eMultimedia);
+            Assert.AreEqual(0, writes4.Count, "Pro feature");
+            fade4.Dispose();
+
+            var (dev5, fade5, writes5, _, _) = CreateFade(headphonesPresentAtStart: false);
+            dev5.AddDevice(Dev("{hp}", "Headphones", 0.70f));         // just connected: volume memory's business
+            dev5.SetDefaultDevice("{hp}", ERole.eMultimedia);
+            Assert.AreEqual(0, writes5.Count, "A device that has just appeared is not faded");
+            fade5.Dispose();
+        }
+
+        private static void Test_Safe_UserTakesOver()
+        {
+            MockAudioDeviceService? deviceRef = null;
+            var (dev, fade, writes, _, _) = CreateFade(duringStep: step =>
+            {
+                if (step == 4) deviceRef!.SetMasterVolume("{hp}", 0.95f);   // the user grabs the volume key mid-fade
+            });
+            deviceRef = dev;
+            int completed = 0;
+            fade.Completed += (_, _) => completed++;
+
+            dev.SetDefaultDevice("{hp}", ERole.eMultimedia);
+
+            Assert.AreEqual(0, completed, "A fade the user interrupted is not 'completed'");
+            Assert.AreEqual(0.95f, writes[^1], "The user's level is left exactly as they set it");
+            fade.Dispose();
         }
 
         private static void Test_Trimmer()

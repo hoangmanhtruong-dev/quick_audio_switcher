@@ -1600,12 +1600,12 @@
   "vi": "Mức thu âm mà micro được đưa về."
  },
  "VolMem_NoticeTitle": {
-  "en": "Volume memory",
-  "vi": "Nhớ âm lượng"
+  "en": "Volume safety",
+  "vi": "An toàn âm lượng"
  },
  "VolMem_NoticeText": {
-  "en": "Some Bluetooth and USB devices come back at full volume when they reconnect. Quick Audio Switcher can remember the volume you used and bring it back down when a device reconnects louder than that. It never raises the volume.\n\nIt is on by default. Keep it on?",
-  "vi": "Một số thiết bị Bluetooth và USB tự bật lại ở âm lượng tối đa khi kết nối lại. Quick Audio Switcher có thể nhớ mức âm lượng bạn hay dùng và hạ xuống khi thiết bị kết nối lại to hơn mức đó. Nó không bao giờ tự tăng âm lượng.\n\nTính năng này đang bật sẵn. Giữ bật chứ?"
+  "en": "Two things protect your ears when audio devices change:\n\n• A device that reconnects louder than you had it (Bluetooth and USB devices often come back at full volume) is brought back down. It never raises the volume.\n• When you switch from speakers to headphones, the sound fades in over about 1.5 seconds instead of starting at full level.\n\nBoth are on by default. Keep them on?",
+  "vi": "Hai việc bảo vệ tai bạn khi đổi thiết bị âm thanh:\n\n• Thiết bị kết nối lại to hơn mức bạn dùng (tai nghe Bluetooth, USB hay tự về mức tối đa) được hạ xuống. Không bao giờ tự tăng âm lượng.\n• Khi chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì bật to ngay.\n\nCả hai đang bật sẵn. Giữ bật chứ?"
  },
  "Osd_VolumeRestored": {
   "en": "{0}: volume lowered to {1}%",
@@ -1754,5 +1754,13 @@
  "Settings_CommsLinkText": {
   "en": "When your calls use the same device as your media, switching output also moves Discord, Teams and Zoom to it. A call device you set separately in Windows is left alone.",
   "vi": "Khi cuộc gọi đang dùng chung thiết bị với nhạc/phim, đổi thiết bị phát cũng chuyển luôn Discord, Teams, Zoom. Thiết bị cuộc gọi bạn đã đặt riêng trong Windows thì app không đụng tới."
+ },
+ "Settings_SafeFadeTitle": {
+  "en": "Fade in when switching to headphones",
+  "vi": "Tăng dần âm lượng khi chuyển sang tai nghe"
+ },
+ "Settings_SafeFadeText": {
+  "en": "Going from speakers to headphones, the sound rises over about 1.5 seconds instead of blasting at the speaker level. Touch the volume and it stops.",
+  "vi": "Chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì nổ ngay ở mức của loa. Bạn chạm vào âm lượng là nó dừng."
  }
 }

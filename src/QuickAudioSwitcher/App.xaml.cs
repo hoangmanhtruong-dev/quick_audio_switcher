@@ -62,6 +62,7 @@ namespace QuickAudioSwitcher
         private MicLevelLock? _micLock;
         private VolumeMemory? _volumeMemory;
         private DefaultDevicePin? _devicePin;
+        private SafeTransition? _safeTransition;
         private DefaultDevicePin? _micPin;
         private DeviceVolumeLimiter? _volumeLimiter;
         private bool _volumeNoticeOpen;
@@ -240,6 +241,10 @@ namespace QuickAudioSwitcher
                     _osdService.ShowVolume(Loc.Format("Osd_VolumeLimit", DeviceNameFor(ev.DeviceId)), (int)Math.Round(ev.To * 100), false);
                 });
                 _volumeLimiter.Start();
+
+                // Pro: speakers -> headphones fades the volume in instead of playing at the speaker level
+                _safeTransition = new SafeTransition(_deviceService, _settingsManager, _licenseService);
+                _safeTransition.Start();
 
                 // Pro: a pinned output device is put back when Windows or a driver switches away from it on its own
                 _devicePin = new DefaultDevicePin(_deviceService, _settingsManager, _licenseService);
@@ -767,7 +772,7 @@ namespace QuickAudioSwitcher
             try
             {
                 var devices = _settingsManager.CurrentSettings.Devices;
-                if (_volumeNoticeOpen || devices.VolumeMemoryNoticeShown) return;
+                if (_volumeNoticeOpen || (devices.VolumeMemoryNoticeShown && devices.SafeTransitionNoticeShown)) return;
                 if (_licenseService == null || !_licenseService.IsPro) return;
 
                 _volumeNoticeOpen = true;
@@ -780,8 +785,12 @@ namespace QuickAudioSwitcher
                     PrimaryText = Loc.Get("VolMem_KeepOn"),
                     SecondaryText = Loc.Get("VolMem_TurnOff"),
                 });
-                if (answer == MessageBoxResult.No) devices.RememberVolumeOnReconnect = false;
+                // One answer for both volume-safety features; they stay inactive until it was given.
+                bool keep = answer != MessageBoxResult.No;
+                devices.RememberVolumeOnReconnect = keep;
+                devices.SafeTransitionEnabled = keep;
                 devices.VolumeMemoryNoticeShown = true;
+                devices.SafeTransitionNoticeShown = true;
                 _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
             }
             catch (Exception ex)
@@ -1017,6 +1026,7 @@ namespace QuickAudioSwitcher
             _volumeMemory?.Dispose();
             _volumeLimiter?.Dispose();
             _devicePin?.Dispose();
+            _safeTransition?.Dispose();
             _micPin?.Dispose();
             _nowPlaying?.Dispose();
 

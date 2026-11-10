@@ -5,6 +5,18 @@ namespace QuickAudioSwitcher.Core.Services
     public static class AudioMath
     {
         private const double DynamicRangeDb = 60.0;
+
+        /// <summary>
+        /// Ease-out cubic, 1 - (1 - t)^3: a fast start that settles gently. Fades (fade-in, ducking) follow it because the
+        /// ear takes a straight line for a stiff, mechanical change. t is clamped to 0..1.
+        /// </summary>
+        public static double EaseOutCubic(double t)
+        {
+            if (double.IsNaN(t)) return 0.0;
+            t = Math.Clamp(t, 0.0, 1.0);
+            double u = 1.0 - t;
+            return 1.0 - u * u * u;
+        }
         private const double AttackAlpha = 0.65;
         private const double ReleaseAlpha = 0.18;
 

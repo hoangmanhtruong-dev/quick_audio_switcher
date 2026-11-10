@@ -225,6 +225,13 @@ namespace QuickAudioSwitcher.Core.Models
         public bool KeepCommunicationsLinked { get; set; } = true;
 
         /// <summary>
+        /// Pro: switching from speakers to headphones fades the volume in over ~1.5 s instead of playing at the speaker
+        /// level at once. On by default but only acts after the one-time notice (<see cref="SafeTransitionNoticeShown"/>).
+        /// </summary>
+        public bool SafeTransitionEnabled { get; set; } = true;
+        public bool SafeTransitionNoticeShown { get; set; } = false;
+
+        /// <summary>
         /// Pro: remember each playback device's volume and, when a device reconnects LOUDER than it was (Bluetooth / USB
         /// devices that reset to 100%), bring it back down. Never raises a volume. On by default, but it only starts
         /// acting once the one-time notice about it was shown (<see cref="VolumeMemoryNoticeShown"/>).

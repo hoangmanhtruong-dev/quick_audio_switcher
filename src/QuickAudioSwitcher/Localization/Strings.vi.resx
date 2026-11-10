@@ -415,6 +415,8 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Loa</value></data>
+  <data name="Settings_SafeFadeText" xml:space="preserve"><value>Chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì nổ ngay ở mức của loa. Bạn chạm vào âm lượng là nó dừng.</value></data>
+  <data name="Settings_SafeFadeTitle" xml:space="preserve"><value>Tăng dần âm lượng khi chuyển sang tai nghe</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Chuyển qua lại giữa hai loa/tai nghe dùng gần nhất, như Alt+Tab cho âm thanh</value></data>
   <data name="Settings_SwapTitle" xml:space="preserve"><value>Quay lại thiết bị phát trước đó</value></data>
   <data name="Settings_TrayDoubleClickText" xml:space="preserve"><value>Điều xảy ra khi bạn nhấp đúp vào icon Quick Audio Switcher.</value></data>
@@ -452,9 +454,12 @@ Bắt đầu dùng thử ngay?</value></data>
   <data name="Trigger_Mic" xml:space="preserve"><value>Khi có ứng dụng bắt đầu dùng micro</value></data>
   <data name="Trigger_Time" xml:space="preserve"><value>Trong một khung giờ mỗi ngày</value></data>
   <data name="VolMem_KeepOn" xml:space="preserve"><value>Giữ bật</value></data>
-  <data name="VolMem_NoticeText" xml:space="preserve"><value>Một số thiết bị Bluetooth và USB tự bật lại ở âm lượng tối đa khi kết nối lại. Quick Audio Switcher có thể nhớ mức âm lượng bạn hay dùng và hạ xuống khi thiết bị kết nối lại to hơn mức đó. Nó không bao giờ tự tăng âm lượng.
+  <data name="VolMem_NoticeText" xml:space="preserve"><value>Hai việc bảo vệ tai bạn khi đổi thiết bị âm thanh:
 
-Tính năng này đang bật sẵn. Giữ bật chứ?</value></data>
-  <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Nhớ âm lượng</value></data>
+• Thiết bị kết nối lại to hơn mức bạn dùng (tai nghe Bluetooth, USB hay tự về mức tối đa) được hạ xuống. Không bao giờ tự tăng âm lượng.
+• Khi chuyển từ loa sang tai nghe, âm thanh tăng dần trong khoảng 1,5 giây thay vì bật to ngay.
+
+Cả hai đang bật sẵn. Giữ bật chứ?</value></data>
+  <data name="VolMem_NoticeTitle" xml:space="preserve"><value>An toàn âm lượng</value></data>
   <data name="VolMem_TurnOff" xml:space="preserve"><value>Tắt</value></data>
 </root>

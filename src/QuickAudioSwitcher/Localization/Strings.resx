@@ -415,6 +415,8 @@ Save them before closing?</value></data>
   <data name="Settings_ProBadge" xml:space="preserve"><value>PRO</value></data>
   <data name="Settings_ProfileMic" xml:space="preserve"><value>Mic</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>
+  <data name="Settings_SafeFadeText" xml:space="preserve"><value>Going from speakers to headphones, the sound rises over about 1.5 seconds instead of blasting at the speaker level. Touch the volume and it stops.</value></data>
+  <data name="Settings_SafeFadeTitle" xml:space="preserve"><value>Fade in when switching to headphones</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Flip between the last two speakers or headphones you used, like Alt+Tab for audio</value></data>
   <data name="Settings_SwapTitle" xml:space="preserve"><value>Switch back to the previous output</value></data>
   <data name="Settings_TrayDoubleClickText" xml:space="preserve"><value>What happens when you double-click the Quick Audio Switcher icon.</value></data>
@@ -452,9 +454,12 @@ Start your free trial now?</value></data>
   <data name="Trigger_Mic" xml:space="preserve"><value>When any app starts using the microphone</value></data>
   <data name="Trigger_Time" xml:space="preserve"><value>During certain hours of the day</value></data>
   <data name="VolMem_KeepOn" xml:space="preserve"><value>Keep it on</value></data>
-  <data name="VolMem_NoticeText" xml:space="preserve"><value>Some Bluetooth and USB devices come back at full volume when they reconnect. Quick Audio Switcher can remember the volume you used and bring it back down when a device reconnects louder than that. It never raises the volume.
+  <data name="VolMem_NoticeText" xml:space="preserve"><value>Two things protect your ears when audio devices change:
 
-It is on by default. Keep it on?</value></data>
-  <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Volume memory</value></data>
+• A device that reconnects louder than you had it (Bluetooth and USB devices often come back at full volume) is brought back down. It never raises the volume.
+• When you switch from speakers to headphones, the sound fades in over about 1.5 seconds instead of starting at full level.
+
+Both are on by default. Keep them on?</value></data>
+  <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Volume safety</value></data>
   <data name="VolMem_TurnOff" xml:space="preserve"><value>Turn off</value></data>
 </root>
