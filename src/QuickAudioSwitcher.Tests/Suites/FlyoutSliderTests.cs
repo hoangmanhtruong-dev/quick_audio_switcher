@@ -27,6 +27,7 @@ namespace QuickAudioSwitcher.Tests.Suites
         public void RegisterTests(TestRegistry registry)
         {
             registry.Add("Test_FlyoutSlider_DragToZeroAndBack_NeverJumps", Test_DragToZeroAndBack);
+            registry.Add("Test_FlyoutSlider_FollowsVolumeChangedElsewhere_WithoutWritingItBack", Test_FollowsExternalChange);
         }
 
         private static void RunInSta(Action action)
@@ -55,6 +56,50 @@ namespace QuickAudioSwitcher.Tests.Suites
             System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
                 System.Windows.Threading.DispatcherPriority.Background, new Action(() => frame.Continue = false));
             System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+
+        /// <summary>
+        /// Regression: changing the volume with the Windows keys / tray mixer left the flyout slider where it was
+        /// (the view model never listened to device volume changes). The follow-up must not echo the value back.
+        /// </summary>
+        private static void Test_FollowsExternalChange()
+        {
+            RunInSta(() =>
+            {
+                var devices = new MockAudioDeviceService();
+                devices.AddDevice(new AudioDeviceInfo("{spk}", "Speakers", "Speakers", EDataFlow.eRender, DeviceState.Active,
+                    true, true, 1.0f, false, false, null, null));
+                var sessions = new MockAudioSessionService();
+                var vm = new FlyoutViewModel(devices, sessions, new AudioRoutingService(sessionService: sessions, deviceService: devices), dispatcher: a => a());
+                vm.Refresh();
+                var window = new FlyoutWindow(vm) { Left = -32000, Top = -32000, ShowActivated = false };
+                window.Show();
+                Pump();
+                window.UpdateLayout();
+
+                var slider = FindAll<Slider>(window).First(s => s.DataContext is DeviceViewModel);
+                var dev = (DeviceViewModel)slider.DataContext;
+                Assert.IsTrue(Math.Abs(slider.Value - 100) < 1.01, "Starts at 100%");
+
+                int events = 0;
+                devices.DeviceVolumeChanged += (_, _) => events++;
+
+                devices.SetMasterVolume("{spk}", 0.48f); // a volume key is pressed in Windows
+                Pump();
+                Assert.IsTrue(Math.Abs(slider.Value - 48) < 1.01, $"Slider should follow the system volume, got {slider.Value}");
+                Assert.AreEqual(1, events, "Updating the slider from the system must not write the value back to the device");
+
+                devices.SetMasterVolume("{spk}", 0.50f);
+                Pump();
+                Assert.IsTrue(Math.Abs(slider.Value - 50) < 1.01, $"Next change is followed too, got {slider.Value}");
+                Assert.AreEqual(2, events, "Still no echo writes");
+
+                devices.SetMasterMute("{spk}", true);    // the mute key
+                Pump();
+                Assert.IsTrue(dev.IsMuted, "Mute changed elsewhere is shown");
+
+                window.Close();
+            });
         }
 
         private static void Test_DragToZeroAndBack()

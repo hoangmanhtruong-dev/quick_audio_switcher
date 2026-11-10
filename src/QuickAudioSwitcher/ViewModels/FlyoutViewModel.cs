@@ -355,6 +355,7 @@ namespace QuickAudioSwitcher.ViewModels
 
             _deviceService.DevicesChanged += OnDevicesChanged;
             _deviceService.DefaultDeviceChanged += OnDefaultDeviceChanged;
+            _deviceService.DeviceVolumeChanged += OnDeviceVolumeChanged;
             _sessionService.SessionsChanged += OnSessionsChanged;
             _sessionService.SessionVolumeChanged += OnSessionVolumeChanged;
             _routingService.ProcessRouteChanged += OnProcessRouteChanged;
@@ -429,7 +430,11 @@ namespace QuickAudioSwitcher.ViewModels
         /// </summary>
         public void SetMasterVolume(string deviceId, float volume)
         {
+            // The slider reports every value change, including the ones we make ourselves when the volume was changed
+            // elsewhere (Windows keys, tray mixer). Those must not be written back to the device.
+            if (_applyingExternalVolume) return;
             volume = Math.Clamp(volume, 0f, 1f);
+            _lastLocalVolumeWrite[deviceId] = Environment.TickCount64;
             var dev = OutputDevices.FirstOrDefault(d => d.Id == deviceId);
             if (dev != null)
             {
@@ -469,6 +474,7 @@ namespace QuickAudioSwitcher.ViewModels
         /// <summary>Per-app volume: instant UI, coalesced background COM writes (latest value per app wins).</summary>
         public void SetSessionVolume(string groupKey, float linear)
         {
+            if (_applyingExternalVolume) return;
             var session = Sessions.FirstOrDefault(s => s.GroupKey == groupKey);
             if (session == null) return;
             session.Volume = linear;
@@ -544,6 +550,37 @@ namespace QuickAudioSwitcher.ViewModels
             });
         }
 
+        // ---------- volume changed somewhere else (Windows keys, tray mixer, another app) ----------
+
+        private bool _applyingExternalVolume;                       // UI thread only
+        private readonly Dictionary<string, long> _lastLocalVolumeWrite = new(StringComparer.OrdinalIgnoreCase);
+        private const long LocalEchoWindowMs = 600;
+
+        /// <summary>
+        /// Keeps the sliders in step with the real device volume. Ignored while the user drags a slider, and for a
+        /// short moment after our own writes (the echo of a value we just set must not pull the slider backwards).
+        /// </summary>
+        private void OnDeviceVolumeChanged(object? sender, (string DeviceId, float Volume, bool IsMuted) e)
+        {
+            _dispatcher(() =>
+            {
+                if (IsUserAdjustingVolume) return;
+                if (_lastLocalVolumeWrite.TryGetValue(e.DeviceId, out long at) && Environment.TickCount64 - at < LocalEchoWindowMs) return;
+
+                var dev = OutputDevices.Concat(InputDevices)
+                    .FirstOrDefault(d => string.Equals(d.Id, e.DeviceId, StringComparison.OrdinalIgnoreCase));
+                if (dev == null) return;
+
+                _applyingExternalVolume = true;
+                try
+                {
+                    dev.MasterVolume = e.Volume;
+                    dev.IsMuted = e.IsMuted;
+                }
+                finally { _applyingExternalVolume = false; }
+            });
+        }
+
         private void OnSessionsChanged(object? sender, EventArgs e)
         {
             _dispatcher(RefreshSessions);
@@ -554,10 +591,15 @@ namespace QuickAudioSwitcher.ViewModels
             _dispatcher(() =>
             {
                 var session = Sessions.FirstOrDefault(s => s.GroupKey == e.GroupKey);
-                if (session != null)
+                if (session != null && !IsUserAdjustingVolume)
                 {
-                    session.Volume = e.Volume;
-                    session.IsMuted = e.IsMuted;
+                    _applyingExternalVolume = true;
+                    try
+                    {
+                        session.Volume = e.Volume;
+                        session.IsMuted = e.IsMuted;
+                    }
+                    finally { _applyingExternalVolume = false; }
                 }
             });
         }
@@ -591,9 +633,14 @@ namespace QuickAudioSwitcher.ViewModels
             }
 
             var renders = _deviceService.GetActiveDevices(EDataFlow.eRender).Where(d => !d.IsHidden).ToList();
-            SyncDeviceList(OutputDevices, renders, EDataFlow.eRender);
             var captures = _deviceService.GetActiveDevices(EDataFlow.eCapture).Where(d => !d.IsHidden).ToList();
-            SyncDeviceList(InputDevices, captures, EDataFlow.eCapture);
+            _applyingExternalVolume = true; // values come from the devices; the sliders must not echo them back
+            try
+            {
+                SyncDeviceList(OutputDevices, renders, EDataFlow.eRender);
+                SyncDeviceList(InputDevices, captures, EDataFlow.eCapture);
+            }
+            finally { _applyingExternalVolume = false; }
 
             // Refresh Master Playback Routes: (Default) + Renders
             MasterPlaybackRoutes.Clear();
@@ -811,6 +858,7 @@ namespace QuickAudioSwitcher.ViewModels
 
             _deviceService.DevicesChanged -= OnDevicesChanged;
             _deviceService.DefaultDeviceChanged -= OnDefaultDeviceChanged;
+            _deviceService.DeviceVolumeChanged -= OnDeviceVolumeChanged;
             _sessionService.SessionsChanged -= OnSessionsChanged;
             _sessionService.SessionVolumeChanged -= OnSessionVolumeChanged;
             _routingService.ProcessRouteChanged -= OnProcessRouteChanged;
