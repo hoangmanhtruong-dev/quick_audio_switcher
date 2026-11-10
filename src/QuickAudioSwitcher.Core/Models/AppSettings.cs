@@ -65,7 +65,7 @@ namespace QuickAudioSwitcher.Core.Models
         private int _duckedVolumePercent = 20;
         private float _voiceThreshold = 0.03f;
         private int _fadeOutDurationMs = 200;
-        private int _silenceCooldownMs = 2000;
+        private int _silenceCooldownMs = 1500;
         private int _fadeInDurationMs = 500;
 
         public bool Enabled { get; set; } = false;

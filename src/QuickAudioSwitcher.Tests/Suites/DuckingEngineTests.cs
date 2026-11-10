@@ -57,7 +57,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.AreEqual(20, settings.DuckedVolumePercent, "Ducked volume percent should default to 20%");
             Assert.AreEqual(0.03f, settings.VoiceThreshold, "Voice threshold should default to 0.03f");
             Assert.AreEqual(200, settings.FadeOutDurationMs, "Fade-out duration should default to 200 ms");
-            Assert.AreEqual(2000, settings.SilenceCooldownMs, "Silence cooldown should default to 2000 ms");
+            Assert.AreEqual(1500, settings.SilenceCooldownMs, "Silence cooldown should default to 1500 ms");
             Assert.AreEqual(500, settings.FadeInDurationMs, "Fade-in duration should default to 500 ms");
 
             Assert.NotNull(settings.VoiceChatAppNames);
@@ -117,7 +117,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.NotNull(appSettings!.SmartDucking);
             Assert.IsFalse(appSettings.SmartDucking.Enabled);
             Assert.AreEqual(20, appSettings.SmartDucking.DuckedVolumePercent);
-            Assert.AreEqual(2000, appSettings.SmartDucking.SilenceCooldownMs);
+            Assert.AreEqual(1500, appSettings.SmartDucking.SilenceCooldownMs);
             Assert.AreEqual(0.03f, appSettings.SmartDucking.VoiceThreshold);
         }
 
