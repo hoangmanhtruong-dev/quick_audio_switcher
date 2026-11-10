@@ -112,6 +112,10 @@
         <DataTemplate x:Key="DeviceAliasTemplate">
             <Border Style="{StaticResource QasCard}" Padding="16,12">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -132,6 +136,16 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                         <CheckBox IsChecked="{Binding IsHidden, Mode=TwoWay}" Content="{loc:Tr Settings_101}" Margin="0,0,12,0"/>
                         <CheckBox IsChecked="{Binding PreventAutoHijack, Mode=TwoWay}" Content="{loc:Tr Settings_102}"/>
+                    </StackPanel>
+                    <!-- Pro: per-device maximum volume (playback devices only) -->
+                    <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,10,0,0"
+                                Visibility="{Binding IsPlayback, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                ToolTip="{loc:Tr Settings_DeviceMaxVolumeTip}">
+                        <TextBlock Text="{loc:Tr Settings_DeviceMaxVolume}" Style="{StaticResource RowText}" VerticalAlignment="Center" Margin="2,0,12,0"/>
+                        <Slider Width="220" Minimum="10" Maximum="100" SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="1"
+                                VerticalAlignment="Center" Value="{Binding MaxVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="{loc:Tr Settings_DeviceMaxVolume}"/>
+                        <TextBlock Text="{Binding MaxVolumeText}" Style="{StaticResource ValueBadge}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -616,6 +630,20 @@
                                         Value="{Binding ProExtras.MicLockLevelPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr Settings_MicLockLevelTitle}"/>
                                 <TextBlock x:Name="TxtMicLock" Text="{Binding ProExtras.MicLockLevelText}" Style="{StaticResource ValueBadge}"/>
                             </StackPanel>
+                        </ui:CardControl>
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Tr Settings_VolMemSection}" Style="{StaticResource QasSectionTitle}"/>
+                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
+                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="ShieldCheckmark24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_VolMemTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_VolMemText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkVolumeMemory" IsChecked="{Binding ProExtras.RememberVolumeOnReconnect, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_VolMemTitle}"/>
                         </ui:CardControl>
 
                         <TextBlock Text="{loc:Tr Settings_092}" Style="{StaticResource QasSectionTitle}"/>

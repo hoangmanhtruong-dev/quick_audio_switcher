@@ -1598,5 +1598,49 @@
  "Settings_MicLockLevelText": {
   "en": "The input level the microphone is put back to.",
   "vi": "Mức thu âm mà micro được đưa về."
+ },
+ "VolMem_NoticeTitle": {
+  "en": "Volume memory",
+  "vi": "Nhớ âm lượng"
+ },
+ "VolMem_NoticeText": {
+  "en": "Some Bluetooth and USB devices come back at full volume when they reconnect. Quick Audio Switcher can remember the volume you used and bring it back down when a device reconnects louder than that. It never raises the volume.\n\nIt is on by default. Keep it on?",
+  "vi": "Một số thiết bị Bluetooth và USB tự bật lại ở âm lượng tối đa khi kết nối lại. Quick Audio Switcher có thể nhớ mức âm lượng bạn hay dùng và hạ xuống khi thiết bị kết nối lại to hơn mức đó. Nó không bao giờ tự tăng âm lượng.\n\nTính năng này đang bật sẵn. Giữ bật chứ?"
+ },
+ "Osd_VolumeRestored": {
+  "en": "{0}: volume lowered to {1}%",
+  "vi": "{0}: đã hạ âm lượng về {1}%"
+ },
+ "Osd_VolumeLimit": {
+  "en": "{0}: volume limit",
+  "vi": "{0}: giới hạn âm lượng"
+ },
+ "Settings_VolMemSection": {
+  "en": "Volume safety",
+  "vi": "An toàn âm lượng"
+ },
+ "Settings_VolMemTitle": {
+  "en": "Remember volume when a device reconnects",
+  "vi": "Nhớ âm lượng khi thiết bị kết nối lại"
+ },
+ "Settings_VolMemText": {
+  "en": "If a device comes back louder than you left it, it is lowered. It never raises the volume.",
+  "vi": "Nếu thiết bị quay lại to hơn lúc bạn dùng, nó được hạ xuống. Không bao giờ tự tăng."
+ },
+ "Settings_DeviceMaxVolume": {
+  "en": "Max volume",
+  "vi": "Âm lượng tối đa"
+ },
+ "Settings_NoLimit": {
+  "en": "No limit",
+  "vi": "Không giới hạn"
+ },
+ "Settings_DeviceMaxVolumeTip": {
+  "en": "Pro: this device never goes above this volume.",
+  "vi": "Pro: thiết bị này không bao giờ vượt mức này."
+ },
+ "Pro_NotYetAvailable": {
+  "en": "Pro is not on sale yet. Your free trial includes every Pro feature, and you can start it right from this window.",
+  "vi": "Bản Pro chưa mở bán. Dùng thử miễn phí đã gồm đầy đủ tính năng Pro, bạn có thể bắt đầu ngay trong cửa sổ này."
  }
 }

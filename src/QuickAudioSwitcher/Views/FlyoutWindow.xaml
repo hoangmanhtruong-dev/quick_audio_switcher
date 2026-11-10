@@ -171,7 +171,7 @@
                                         <!-- Volume + live level for the active output -->
                                         <StackPanel Margin="30,4,40,2"
                                                     Visibility="{Binding IsDefaultConsole, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <Slider Minimum="0" Maximum="100" Value="{Binding MasterVolumePercent, Mode=TwoWay}"
+                                            <Slider Minimum="0" Maximum="{Binding MaxPercent}" Value="{Binding MasterVolumePercent, Mode=TwoWay}"
                                                     IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5"
                                                     ValueChanged="OnMasterSliderValueChanged" Tag="{Binding Id}"
                                                     AutomationProperties.Name="{Binding DisplayName}"/>

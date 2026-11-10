@@ -58,6 +58,9 @@ namespace QuickAudioSwitcher
         private DeviceConnectAutoSwitcher? _connectAutoSwitcher;
         private MediaPauseOnDisconnect? _mediaPause;
         private MicLevelLock? _micLock;
+        private VolumeMemory? _volumeMemory;
+        private DeviceVolumeLimiter? _volumeLimiter;
+        private bool _volumeNoticeOpen;
         private INowPlayingService? _nowPlaying;
         private DynamicIslandWindow? _island;
         private FocusModeController? _focusMode;
@@ -199,7 +202,8 @@ namespace QuickAudioSwitcher
                 _osdOverlay = new OsdOverlayWindow(Settings);
                 _nowPlaying = new NowPlayingService();
                 _island = new DynamicIslandWindow(Settings, _licenseService, _nowPlaying);
-                _osdService = new OsdNotificationService(_osdOverlay, _island);
+                _osdService = new OsdNotificationService(_osdOverlay, _island,
+                    isSuppressed: () => Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen());
                 _ = _nowPlaying.StartAsync();
                 // The island follows the settings toggle and the licence (trial ending turns it back into the classic OSD).
                 _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
@@ -216,6 +220,23 @@ namespace QuickAudioSwitcher
                 // Pro: keep the default microphone at the chosen input level
                 _micLock = new MicLevelLock(_deviceService, _settingsManager, _licenseService);
                 _micLock.Start();
+
+                // Pro volume safety: bring a device that reconnects louder than before back down, and per-device maximum volume
+                _volumeMemory = new VolumeMemory(_deviceService, _settingsManager, _licenseService);
+                _volumeMemory.Restored += (_, ev) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Format("Osd_VolumeRestored", DeviceNameFor(ev.DeviceId), (int)Math.Round(ev.To * 100)),
+                        Wpf.Ui.Controls.SymbolRegular.Speaker224));
+                _volumeMemory.Start();
+                _volumeLimiter = new DeviceVolumeLimiter(_deviceService, _settingsManager, _licenseService);
+                var lastLimitNotice = DateTime.MinValue;
+                _volumeLimiter.Limited += (_, ev) => Dispatcher.BeginInvoke(() =>
+                {
+                    if ((DateTime.UtcNow - lastLimitNotice).TotalMilliseconds < 1500) return; // holding a volume key must not flood the OSD
+                    lastLimitNotice = DateTime.UtcNow;
+                    _osdService.ShowVolume(Loc.Format("Osd_VolumeLimit", DeviceNameFor(ev.DeviceId)), (int)Math.Round(ev.To * 100), false);
+                });
+                _volumeLimiter.Start();
+                _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(ShowVolumeMemoryNoticeIfNeeded);
 
                 // Pro: follow newly connected headphones/speakers and return when they disconnect
                 _connectAutoSwitcher = new DeviceConnectAutoSwitcher(_deviceService, _settingsManager, _licenseService,
@@ -490,7 +511,7 @@ namespace QuickAudioSwitcher
                     Dispatcher.BeginInvoke(() =>
                     {
                         var onboarding = new OnboardingWindow(_settingsManager);
-                        onboarding.Closed += (_, _) => { _flyout.ShowFlyout(); ShowTrialOfferIfNeeded(); };
+                        onboarding.Closed += (_, _) => { _flyout.ShowFlyout(); ShowFirstRunNotices(); };
                         onboarding.Show();
                         onboarding.Activate();
                     });
@@ -506,7 +527,7 @@ namespace QuickAudioSwitcher
                     }
 
                     // Visible launches only: a minimized autostart must never pop a dialog.
-                    if (!isExplicitlyMinimized) Dispatcher.BeginInvoke(ShowTrialOfferIfNeeded, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    if (!isExplicitlyMinimized) Dispatcher.BeginInvoke(ShowFirstRunNotices, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 }
 
                 // Tự động kiểm tra bản cập nhật mới khi khởi chạy (nếu được bật)
@@ -672,6 +693,50 @@ namespace QuickAudioSwitcher
             catch (Exception ex)
             {
                 DiagnosticLogger.Instance.LogError("[Trial] Offer failed", ex);
+            }
+        }
+
+        private string DeviceNameFor(string deviceId) =>
+            _deviceService.GetActiveDevices(EDataFlow.eRender)
+                .FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? "";
+
+        /// <summary>One-time dialogs on the first visible launch: the Pro trial offer, then the volume memory notice.</summary>
+        private void ShowFirstRunNotices()
+        {
+            ShowTrialOfferIfNeeded();
+            ShowVolumeMemoryNoticeIfNeeded();
+        }
+
+        /// <summary>
+        /// Volume memory is on by default, but it never changes a volume before the user has been told about it:
+        /// the feature waits for <c>VolumeMemoryNoticeShown</c>, which is set only after this dialog was answered.
+        /// Pro users only (the feature is Pro), shown once.
+        /// </summary>
+        private void ShowVolumeMemoryNoticeIfNeeded()
+        {
+            try
+            {
+                var devices = _settingsManager.CurrentSettings.Devices;
+                if (_volumeNoticeOpen || devices.VolumeMemoryNoticeShown) return;
+                if (_licenseService == null || !_licenseService.IsPro) return;
+
+                _volumeNoticeOpen = true;
+                var answer = MessageBox.Show(
+                    Loc.Get("VolMem_NoticeText"),
+                    Loc.Get("VolMem_NoticeTitle"),
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (answer == MessageBoxResult.No) devices.RememberVolumeOnReconnect = false;
+                devices.VolumeMemoryNoticeShown = true;
+                _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[VolumeMemory] Notice failed", ex);
+            }
+            finally
+            {
+                _volumeNoticeOpen = false;
             }
         }
 
@@ -896,6 +961,8 @@ namespace QuickAudioSwitcher
             _connectAutoSwitcher?.Dispose();
             _mediaPause?.Dispose();
             _micLock?.Dispose();
+            _volumeMemory?.Dispose();
+            _volumeLimiter?.Dispose();
             _nowPlaying?.Dispose();
 
             if (_ownsMutex && _singleInstanceMutex != null)

@@ -975,6 +975,27 @@ namespace QuickAudioSwitcher.ViewModels
             }
         }
 
+        private int _maxVolumePercent = 100;
+
+        /// <summary>Pro: maximum volume of this playback device in percent; 100 = no limit.</summary>
+        public int MaxVolumePercent
+        {
+            get => _maxVolumePercent;
+            set
+            {
+                int v = Math.Clamp(value, 10, 100);
+                if (!SetProperty(ref _maxVolumePercent, v)) return;
+                OnPropertyChanged(nameof(MaxVolumeText));
+                // Copy-on-write: the limiter reads this dictionary from audio callback threads.
+                var copy = new Dictionary<string, int>(_devicesSettings.DeviceVolumeCaps);
+                if (v >= 100) copy.Remove(Id); else copy[Id] = v;
+                _devicesSettings.DeviceVolumeCaps = copy;
+                _onChangedCallback();
+            }
+        }
+
+        public string MaxVolumeText => _maxVolumePercent >= 100 ? Loc.Get("Settings_NoLimit") : $"{_maxVolumePercent}%";
+
         public DeviceItemViewModel(
             AudioDeviceInfo info,
             DevicesSettings devicesSettings,
@@ -994,6 +1015,7 @@ namespace QuickAudioSwitcher.ViewModels
             _customIcon = string.IsNullOrWhiteSpace(meta?.CustomIcon) ? AutoIcon : meta.CustomIcon;
             _isHidden = devicesSettings.HiddenDeviceIds.Contains(Id);
             _preventAutoHijack = meta?.PreventAutoHijack ?? false;
+            _maxVolumePercent = devicesSettings.DeviceVolumeCaps.TryGetValue(Id, out int cap) ? Math.Clamp(cap, 10, 100) : 100;
 
             IsControllerAudio = DevicesTabViewModel.IsControllerAudioEndpoint(Id, HardwareName);
         }
@@ -1040,6 +1062,12 @@ namespace QuickAudioSwitcher.ViewModels
         {
             get => _settings.Devices.PauseMediaOnOutputDisconnect;
             set { if (_settings.Devices.PauseMediaOnOutputDisconnect == value) return; _settings.Devices.PauseMediaOnOutputDisconnect = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool RememberVolumeOnReconnect
+        {
+            get => _settings.Devices.RememberVolumeOnReconnect;
+            set { if (_settings.Devices.RememberVolumeOnReconnect == value) return; _settings.Devices.RememberVolumeOnReconnect = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
         public bool MicLockEnabled

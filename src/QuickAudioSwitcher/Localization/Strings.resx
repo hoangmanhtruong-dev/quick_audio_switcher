@@ -126,6 +126,8 @@ Details are in the log file:
   <data name="Osd_SafeHearing" xml:space="preserve"><value>{0} 🌙 (Safe hearing)</value></data>
   <data name="Osd_UnexpectedError" xml:space="preserve"><value>Something went wrong. Details were saved to the log.</value></data>
   <data name="Osd_UpdatesAvailable" xml:space="preserve"><value>{0} update(s) available in Microsoft Store</value></data>
+  <data name="Osd_VolumeLimit" xml:space="preserve"><value>{0}: volume limit</value></data>
+  <data name="Osd_VolumeRestored" xml:space="preserve"><value>{0}: volume lowered to {1}%</value></data>
   <data name="Palette_Current" xml:space="preserve"><value>current</value></data>
   <data name="Palette_Hint" xml:space="preserve"><value>↑ ↓ to choose · Enter to run · Esc to close</value></data>
   <data name="Palette_KeywordsMic" xml:space="preserve"><value>microphone mic input recording micro thu am</value></data>
@@ -162,6 +164,7 @@ Details are in the log file:
   <data name="Paywall_B5Text" xml:space="preserve"><value>Always know whether your microphone is live.</value></data>
   <data name="Paywall_B5Title" xml:space="preserve"><value>Push-to-talk &amp; mic status pill</value></data>
   <data name="Paywall_FreeNote" xml:space="preserve"><value>Device switching, per-app volume, Alt + scroll and mic mute stay free forever.</value></data>
+  <data name="Pro_NotYetAvailable" xml:space="preserve"><value>Pro is not on sale yet. Your free trial includes every Pro feature, and you can start it right from this window.</value></data>
   <data name="Pro_PurchaseFailed" xml:space="preserve"><value>The purchase could not be completed: {0}</value></data>
   <data name="Pro_PurchaseFailedTitle" xml:space="preserve"><value>Purchase failed</value></data>
   <data name="Pro_PurchaseSuccess" xml:space="preserve"><value>Thank you! Quick Audio Switcher Pro is now unlocked.</value></data>
@@ -370,6 +373,8 @@ Save them before closing?</value></data>
   <data name="Settings_BackupText" xml:space="preserve"><value>Profiles, rules, hotkeys and device names in one file. Your Pro license is not included.</value></data>
   <data name="Settings_BackupTitle" xml:space="preserve"><value>Back up or move your settings</value></data>
   <data name="Settings_DeviceIcon" xml:space="preserve"><value>Icon</value></data>
+  <data name="Settings_DeviceMaxVolume" xml:space="preserve"><value>Max volume</value></data>
+  <data name="Settings_DeviceMaxVolumeTip" xml:space="preserve"><value>Pro: this device never goes above this volume.</value></data>
   <data name="Settings_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Settings_FocusText" xml:space="preserve"><value>Mute every app except the one you're using. Press again to bring them back.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Focus mode</value></data>
@@ -386,6 +391,7 @@ Save them before closing?</value></data>
   <data name="Settings_MicLockTitle" xml:space="preserve"><value>Lock the microphone level</value></data>
   <data name="Settings_MoveDown" xml:space="preserve"><value>Move down</value></data>
   <data name="Settings_MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="Settings_NoLimit" xml:space="preserve"><value>No limit</value></data>
   <data name="Settings_PaletteText" xml:space="preserve"><value>Type a few letters to switch a device, activate a profile or run an action</value></data>
   <data name="Settings_PaletteTitle" xml:space="preserve"><value>Command palette</value></data>
   <data name="Settings_PauseOnDisconnectText" xml:space="preserve"><value>If your headphones are unplugged or switch off, playback pauses instead of suddenly playing on the speakers.</value></data>
@@ -395,6 +401,9 @@ Save them before closing?</value></data>
   <data name="Settings_ProfileSpeakers" xml:space="preserve"><value>Speakers</value></data>
   <data name="Settings_SwapText" xml:space="preserve"><value>Flip between the last two speakers or headphones you used, like Alt+Tab for audio</value></data>
   <data name="Settings_SwapTitle" xml:space="preserve"><value>Switch back to the previous output</value></data>
+  <data name="Settings_VolMemSection" xml:space="preserve"><value>Volume safety</value></data>
+  <data name="Settings_VolMemText" xml:space="preserve"><value>If a device comes back louder than you left it, it is lowered. It never raises the volume.</value></data>
+  <data name="Settings_VolMemTitle" xml:space="preserve"><value>Remember volume when a device reconnects</value></data>
   <data name="Tray_Exit" xml:space="preserve"><value>Exit Quick Audio Switcher</value></data>
   <data name="Tray_NoProfiles" xml:space="preserve"><value>(No profiles yet)</value></data>
   <data name="Tray_Open" xml:space="preserve"><value>Open control panel</value></data>
@@ -416,4 +425,8 @@ Start your free trial now?</value></data>
   <data name="Trigger_Launch" xml:space="preserve"><value>When one of these apps starts</value></data>
   <data name="Trigger_Mic" xml:space="preserve"><value>When any app starts using the microphone</value></data>
   <data name="Trigger_Time" xml:space="preserve"><value>During certain hours of the day</value></data>
+  <data name="VolMem_NoticeText" xml:space="preserve"><value>Some Bluetooth and USB devices come back at full volume when they reconnect. Quick Audio Switcher can remember the volume you used and bring it back down when a device reconnects louder than that. It never raises the volume.
+
+It is on by default. Keep it on?</value></data>
+  <data name="VolMem_NoticeTitle" xml:space="preserve"><value>Volume memory</value></data>
 </root>

@@ -376,7 +376,7 @@ namespace QuickAudioSwitcher.Services
                 var product = await ResolveProProductAsync();
                 if (product == null)
                 {
-                    return PurchaseResult.Failed(PurchaseStatus.ServerError, "Pro add-on is not available from the Microsoft Store right now.");
+                    return PurchaseResult.Failed(PurchaseStatus.NotAvailable, "Pro add-on is not available from the Microsoft Store right now.");
                 }
 
                 // Purchase UI must be bound to an owner window in desktop apps.

@@ -205,6 +205,19 @@ namespace QuickAudioSwitcher.Core.Models
         public bool MicLockEnabled { get; set; } = false;
         public int MicLockLevelPercent { get; set; } = 80;
 
+        /// <summary>
+        /// Pro: remember each playback device's volume and, when a device reconnects LOUDER than it was (Bluetooth / USB
+        /// devices that reset to 100%), bring it back down. Never raises a volume. On by default, but it only starts
+        /// acting once the one-time notice about it was shown (<see cref="VolumeMemoryNoticeShown"/>).
+        /// </summary>
+        public bool RememberVolumeOnReconnect { get; set; } = true;
+        public bool VolumeMemoryNoticeShown { get; set; } = false;
+        /// <summary>Device id -> last volume (0..1) the user had it at.</summary>
+        public Dictionary<string, float> RememberedVolumes { get; set; } = [];
+
+        /// <summary>Pro: device id -> maximum volume in percent (1..99). Devices without an entry have no limit.</summary>
+        public Dictionary<string, int> DeviceVolumeCaps { get; set; } = [];
+
         private List<string> _blockedAutoHijackDeviceIds = [];
         public List<string> BlockedAutoHijackDeviceIds
         {

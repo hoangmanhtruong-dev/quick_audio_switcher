@@ -102,30 +102,7 @@ namespace QuickAudioSwitcher.Views
         {
             var paywall = new PaywallWindow(_licenseService);
             paywall.Owner = this;
-            paywall.PurchaseRequested += async (s, e) =>
-            {
-                if (_licenseService != null)
-                {
-                    var res = await _licenseService.PurchaseProAsync();
-                    if (res.IsSuccess)
-                    {
-                        paywall.Close();
-                        MessageBox.Show(Loc.Get("Pro_PurchaseSuccess"), Loc.Get("Pro_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                }
-            };
-            paywall.RestoreRequested += async (s, e) =>
-            {
-                if (_licenseService != null)
-                {
-                    bool ok = await _licenseService.RestorePurchasesAsync();
-                    if (ok && _licenseService.IsPro)
-                    {
-                        paywall.Close();
-                        MessageBox.Show(Loc.Get("Pro_RestoreSuccess"), Loc.Get("Pro_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                }
-            };
+            // The paywall buys and restores by itself (and shows the result); nothing more to do here.
             paywall.ShowDialog();
         }
 

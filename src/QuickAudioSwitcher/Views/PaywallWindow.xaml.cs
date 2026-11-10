@@ -134,6 +134,15 @@ namespace QuickAudioSwitcher.Views
                             MessageBoxImage.Information);
                         Close();
                     }
+                    else if (res.Status == PurchaseStatus.NotAvailable)
+                    {
+                        // Not on sale yet: say so in plain words instead of a raw error.
+                        MessageBox.Show(
+                            Loc.Get("Pro_NotYetAvailable"),
+                            Loc.Get("Pro_Title"),
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                    }
                     else if (res.Status != PurchaseStatus.NotPurchased)
                     {
                         MessageBox.Show(

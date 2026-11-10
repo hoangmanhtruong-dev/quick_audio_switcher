@@ -25,6 +25,12 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P31_MicLock_OnlyDefaultMicAndOnlyWhenAllowed", Test_MicLock_Scope);
             registry.Add("Test_P31_MicLock_BacksOffWhenSomethingFightsIt", Test_MicLock_BackOff);
             registry.Add("Test_P31_MicLock_DoesNotChaseAMicThatSnapsToSteps", Test_MicLock_StepSnapping);
+            registry.Add("Test_P32_VolumeMemory_LouderReconnect_IsLoweredNeverRaised", Test_VolMem_Restore);
+            registry.Add("Test_P32_VolumeMemory_WaitsForNoticeProAndSetting", Test_VolMem_Gated);
+            registry.Add("Test_P32_VolumeMemory_RemembersPassivelyAndSkipsMics", Test_VolMem_Remembers);
+            registry.Add("Test_P32_Limiter_ClampsAboveCap_OnlyLimitedDevices", Test_Limiter_Clamps);
+            registry.Add("Test_P32_Limiter_EnforcesOnStart_FreeUsersExempt", Test_Limiter_StartAndGate);
+            registry.Add("Test_P32_Flyout_SliderEndsAtDeviceLimit", Test_Flyout_MaxPercent);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -126,6 +132,151 @@ namespace QuickAudioSwitcher.Tests.Suites
             dev2.RemoveDevice("{spk}");
             Assert.AreEqual(0, pauses2(), "Pro feature: free users are not affected");
             pause2.Dispose();
+        }
+
+        // ------------------------------------------------------------------ volume memory / limiter (v3.2)
+
+        private static AudioDeviceInfo RenderVol(string id, string name, float volume, bool isDefault = false) =>
+            new(id, name, name, EDataFlow.eRender, DeviceState.Active, isDefault, isDefault, volume, false, false, null, null);
+
+        private static (MockAudioDeviceService dev, SettingsManager mgr, VolumeMemory mem) CreateMemory(
+            LicenseStatus license = LicenseStatus.ProLifetime, bool noticeShown = true)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.50f, isDefault: true));
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 0.30f));
+            var mgr = NewSettings();
+            mgr.CurrentSettings.Devices.VolumeMemoryNoticeShown = noticeShown;
+            var now = new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
+            // Immediate scheduling: the delayed re-checks run at once.
+            var mem = new VolumeMemory(dev, mgr, new MockLicenseService(license), (_, a) => a(), () => now);
+            mem.Start();
+            return (dev, mgr, mem);
+        }
+
+        private static float VolumeOf(MockAudioDeviceService dev, string id) =>
+            dev.GetActiveDevices(EDataFlow.eRender).Single(d => d.Id == id).MasterVolume;
+
+        private static void Test_VolMem_Restore()
+        {
+            var (dev, _, mem) = CreateMemory();
+            dev.SetMasterVolume("{hp}", 0.35f);                         // the user's level for the headphones
+            dev.RemoveDevice("{hp}");
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 1.00f));      // Bluetooth reconnects at 100%
+            Assert.AreEqual(0.35f, VolumeOf(dev, "{hp}"), "A device that comes back louder is brought down to what it was");
+
+            dev.RemoveDevice("{hp}");
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 0.20f));      // comes back quieter
+            Assert.AreEqual(0.20f, VolumeOf(dev, "{hp}"), "Never raises a volume");
+
+            dev.RemoveDevice("{hp}");
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 0.36f));      // within the margin
+            Assert.AreEqual(0.36f, VolumeOf(dev, "{hp}"), "Differences inside the margin are left alone");
+            mem.Dispose();
+        }
+
+        private static void Test_VolMem_Gated()
+        {
+            var (dev, _, mem) = CreateMemory(noticeShown: false);
+            dev.RemoveDevice("{hp}");
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 1.00f));
+            Assert.AreEqual(1.00f, VolumeOf(dev, "{hp}"), "Nothing is touched before the user was told about the feature");
+            mem.Dispose();
+
+            var (dev2, _, mem2) = CreateMemory(LicenseStatus.Free);
+            dev2.RemoveDevice("{hp}");
+            dev2.AddDevice(RenderVol("{hp}", "Headphones", 1.00f));
+            Assert.AreEqual(1.00f, VolumeOf(dev2, "{hp}"), "Pro feature: free users are not affected");
+            mem2.Dispose();
+
+            var (dev3, mgr3, mem3) = CreateMemory();
+            mgr3.CurrentSettings.Devices.RememberVolumeOnReconnect = false;
+            dev3.RemoveDevice("{hp}");
+            dev3.AddDevice(RenderVol("{hp}", "Headphones", 1.00f));
+            Assert.AreEqual(1.00f, VolumeOf(dev3, "{hp}"), "Setting off -> nothing happens");
+            mem3.Dispose();
+        }
+
+        private static void Test_VolMem_Remembers()
+        {
+            var (dev, mgr, mem) = CreateMemory(noticeShown: false);     // before the notice it only watches
+            dev.AddDevice(Mic("{mic}", "Microphone", 0.60f));
+            dev.SetMasterVolume("{hp}", 0.42f);
+            dev.SetMasterVolume("{mic}", 0.10f);
+            var map = mgr.CurrentSettings.Devices.RememberedVolumes;
+            Assert.AreEqual(0.42f, map["{hp}"], "The level the user chose is remembered, even before the notice");
+            Assert.IsFalse(map.ContainsKey("{mic}"), "Only playback devices are remembered");
+            Assert.AreEqual(0.50f, map["{spk}"], "Devices present at start are seeded");
+            mem.Dispose();
+        }
+
+        private static (MockAudioDeviceService dev, SettingsManager mgr, DeviceVolumeLimiter lim) CreateLimiter(
+            LicenseStatus license = LicenseStatus.ProLifetime, float headphones = 0.30f)
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.50f, isDefault: true));
+            dev.AddDevice(RenderVol("{hp}", "Headphones", headphones));
+            var mgr = NewSettings();
+            mgr.CurrentSettings.Devices.DeviceVolumeCaps = new() { ["{hp}"] = 60 };
+            var lim = new DeviceVolumeLimiter(dev, mgr, new MockLicenseService(license));
+            lim.Start();
+            return (dev, mgr, lim);
+        }
+
+        private static void Test_Limiter_Clamps()
+        {
+            var (dev, _, lim) = CreateLimiter();
+            int limited = 0;
+            lim.Limited += (_, _) => limited++;
+
+            dev.SetMasterVolume("{hp}", 0.90f);                         // Windows keys / a slider / a Bluetooth reset
+            Assert.AreEqual(0.60f, VolumeOf(dev, "{hp}"), "Above the limit -> brought back to it");
+            Assert.AreEqual(1, limited);
+
+            dev.SetMasterVolume("{hp}", 0.55f);
+            Assert.AreEqual(0.55f, VolumeOf(dev, "{hp}"), "Below the limit is left alone");
+
+            dev.SetMasterVolume("{spk}", 1.00f);
+            Assert.AreEqual(1.00f, VolumeOf(dev, "{spk}"), "Devices without a limit are never touched");
+            Assert.AreEqual(1, limited);
+            lim.Dispose();
+        }
+
+        private static void Test_Limiter_StartAndGate()
+        {
+            var (dev, _, lim) = CreateLimiter(headphones: 0.95f);       // already too loud when the app starts
+            Assert.AreEqual(0.60f, VolumeOf(dev, "{hp}"), "Limits are enforced right away, not only on the next change");
+            lim.Dispose();
+
+            var (dev2, _, lim2) = CreateLimiter(LicenseStatus.Free, headphones: 0.95f);
+            Assert.AreEqual(0.95f, VolumeOf(dev2, "{hp}"), "Pro feature: free users are not limited");
+            lim2.Dispose();
+
+            var (_, mgr3, lim3) = CreateLimiter();
+            mgr3.CurrentSettings.Devices.DeviceVolumeCaps = new() { ["{hp}"] = 100, ["{spk}"] = 0 };
+            Assert.IsTrue(lim3.GetLimit("{hp}") == null && lim3.GetLimit("{spk}") == null, "100% or an invalid value means no limit");
+            lim3.Dispose();
+        }
+
+        private static void Test_Flyout_MaxPercent()
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.50f, isDefault: true));
+            dev.AddDevice(RenderVol("{hp}", "Headphones", 0.30f));
+            var settings = new AppSettings();
+            settings.Devices.DeviceVolumeCaps = new() { ["{hp}"] = 60 };
+            var sessions = new MockAudioSessionService();
+
+            var pro = new FlyoutViewModel(dev, sessions, new MockAudioRoutingService(), new MockLicenseService(LicenseStatus.ProLifetime),
+                null, settings, dispatcher: a => a());
+            pro.Refresh();
+            Assert.AreEqual(60.0, pro.OutputDevices.Single(d => d.Id == "{hp}").MaxPercent, "The slider ends at the device's limit");
+            Assert.AreEqual(100.0, pro.OutputDevices.Single(d => d.Id == "{spk}").MaxPercent, "Others keep the full range");
+
+            var free = new FlyoutViewModel(dev, sessions, new MockAudioRoutingService(), new MockLicenseService(LicenseStatus.Free),
+                null, settings, dispatcher: a => a());
+            free.Refresh();
+            Assert.AreEqual(100.0, free.OutputDevices.Single(d => d.Id == "{hp}").MaxPercent, "Without Pro the limit is not applied");
         }
 
         // ------------------------------------------------------------------ mic lock

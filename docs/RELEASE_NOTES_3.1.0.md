@@ -11,3 +11,17 @@
 - Mới (Pro): **Tạm dừng khi thiết bị phát bị ngắt** — rút tai nghe hoặc tắt Bluetooth thì nhạc tạm dừng, không bất ngờ phát ra loa.
 - Mới (Pro): **Khoá mức micro** — giữ micro mặc định ở mức bạn chọn, app không tự hạ mic được nữa.
 - Dùng thử miễn phí 30 ngày toàn bộ tính năng Pro.
+
+## Added since the first 3.1.0 draft
+- (Pro) **Volume memory** — when a Bluetooth/USB device reconnects louder than you had it, it is brought back down (never raised). On by default, but it starts only after a one-time notice.
+- (Pro) **Per-device maximum volume** — Settings → Devices; the flyout slider ends at the limit and the Windows volume keys are held to it.
+- Fixed: the flyout now follows the volume you change with the Windows keys or the tray mixer (it used to stay on the old value).
+- Fixed: the on-screen display and the Dynamic Island now stay hidden while a game runs in exclusive fullscreen.
+- Fixed: tapping "Unlock Pro" could ask the Store twice; and while Pro is not on sale yet it now explains that the free trial includes every Pro feature.
+
+## Thêm sau bản nháp đầu của 3.1.0
+- (Pro) **Nhớ âm lượng** — thiết bị Bluetooth/USB kết nối lại to hơn mức bạn dùng thì được hạ xuống (không bao giờ tự tăng). Mặc định bật, nhưng chỉ chạy sau khi có thông báo một lần.
+- (Pro) **Âm lượng tối đa cho từng thiết bị** — Cài đặt → Thiết bị; thanh trượt trong flyout dừng ở mức giới hạn, phím âm lượng Windows cũng bị giữ ở mức đó.
+- Sửa: flyout giờ chạy theo âm lượng bạn đổi bằng phím Windows hoặc khay hệ thống (trước đây đứng yên ở giá trị cũ).
+- Sửa: OSD và Dynamic Island tự ẩn khi game chạy toàn màn hình độc quyền.
+- Sửa: bấm "Unlock Pro" có thể gọi Store hai lần; khi Pro chưa mở bán nay có thông báo rõ rằng dùng thử miễn phí đã gồm đủ tính năng Pro.

@@ -17,6 +17,8 @@ namespace QuickAudioSwitcher.Core.Models
         NotPurchased,
         NetworkError,
         ServerError,
+        /// <summary>The Pro add-on cannot be found in the Store (not on sale yet).</summary>
+        NotAvailable,
         UnknownError
     }
 

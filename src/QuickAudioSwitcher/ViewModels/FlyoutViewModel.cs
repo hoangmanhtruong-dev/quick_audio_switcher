@@ -161,6 +161,15 @@ namespace QuickAudioSwitcher.ViewModels
             set => SetProperty(ref _peakValue, value);
         }
 
+        private double _maxPercent = 100;
+
+        /// <summary>Pro: the device's volume limit; the flyout slider ends here.</summary>
+        public double MaxPercent
+        {
+            get => _maxPercent;
+            set => SetProperty(ref _maxPercent, value);
+        }
+
         public bool IsMuted
         {
             get => _isMuted;
@@ -637,8 +646,8 @@ namespace QuickAudioSwitcher.ViewModels
             _applyingExternalVolume = true; // values come from the devices; the sliders must not echo them back
             try
             {
-                SyncDeviceList(OutputDevices, renders, EDataFlow.eRender);
-                SyncDeviceList(InputDevices, captures, EDataFlow.eCapture);
+                SyncDeviceList(OutputDevices, renders, EDataFlow.eRender, MaxPercentFor);
+                SyncDeviceList(InputDevices, captures, EDataFlow.eCapture, _ => 100);
             }
             finally { _applyingExternalVolume = false; }
 
@@ -651,7 +660,20 @@ namespace QuickAudioSwitcher.ViewModels
             }
         }
 
-        private static void SyncDeviceList(ObservableCollection<DeviceViewModel> target, IReadOnlyList<AudioDeviceInfo> source, EDataFlow flow)
+        private double MaxPercentFor(string deviceId)
+        {
+            if (_licenseService != null && !_licenseService.IsPro) return 100;
+            var caps = _settings?.Devices.DeviceVolumeCaps;
+            if (caps != null)
+            {
+                foreach (var pair in caps)
+                    if (string.Equals(pair.Key, deviceId, StringComparison.OrdinalIgnoreCase) && pair.Value is >= 1 and < 100)
+                        return pair.Value;
+            }
+            return 100;
+        }
+
+        private static void SyncDeviceList(ObservableCollection<DeviceViewModel> target, IReadOnlyList<AudioDeviceInfo> source, EDataFlow flow, Func<string, double> maxPercentFor)
         {
             for (int i = target.Count - 1; i >= 0; i--)
             {
@@ -681,6 +703,7 @@ namespace QuickAudioSwitcher.ViewModels
                 vm.IsBluetooth = d.IsBluetooth;
                 vm.BatteryLevelPercent = d.BatteryLevelPercent;
                 vm.CustomIcon = d.CustomIcon;
+                vm.MaxPercent = maxPercentFor(d.Id);
             }
         }
 
