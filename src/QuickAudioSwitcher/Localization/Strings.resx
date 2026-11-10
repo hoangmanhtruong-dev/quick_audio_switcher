@@ -185,6 +185,13 @@ Details are in the log file:
   <data name="Pro_UpgradeTitle" xml:space="preserve"><value>Upgrade successful</value></data>
   <data name="Profile_DefaultGaming" xml:space="preserve"><value>🎮 Gaming &amp; Streaming</value></data>
   <data name="Profile_DefaultMedia" xml:space="preserve"><value>🎬 Movies &amp; Entertainment</value></data>
+  <data name="Promo_EndButton" xml:space="preserve"><value>I understand</value></data>
+  <data name="Promo_EndMessage" xml:space="preserve"><value>The publisher sincerely apologises for any inconvenience you have had.
+
+The "free Pro for one month" programme has now ended. The free Pro offer stays for the remaining {0} days (until {1}); after that, Pro becomes a paid plan.
+
+Thank you for using Quick Audio Switcher and for your patience and support.</value></data>
+  <data name="Promo_EndTitle" xml:space="preserve"><value>A sincere apology from the publisher</value></data>
   <data name="Routing_DefaultOption" xml:space="preserve"><value>Default</value></data>
   <data name="Routing_DefaultShort" xml:space="preserve"><value>(Default)</value></data>
   <data name="Routing_RoutedTo" xml:space="preserve"><value>Output: {0}</value></data>

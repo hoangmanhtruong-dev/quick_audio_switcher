@@ -811,8 +811,36 @@ namespace QuickAudioSwitcher
         /// <summary>One-time dialogs on the first visible launch: the Pro trial offer, then the volume memory notice.</summary>
         private void ShowFirstRunNotices()
         {
+            ShowPromoEndNoticeIfNeeded();
             ShowTrialOfferIfNeeded();
             ShowVolumeMemoryNoticeIfNeeded();
+        }
+
+        /// <summary>One-time apology: the free Pro month programme has ended, 3 days of offer are left, then Pro is paid.</summary>
+        private void ShowPromoEndNoticeIfNeeded()
+        {
+            try
+            {
+                var license = _settingsManager.CurrentSettings.License;
+                if (!PromoEndNotice.ShouldShow(license, _licenseService?.IsPro == true)) return;
+
+                license.PromoEndNoticeShownUtc = DateTime.UtcNow;
+                _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
+
+                var endDate = PromoEndNotice.OfferEndsOn(DateTime.Now);
+                AppDialog.Show(new DialogOptions
+                {
+                    Title = Loc.Get("Promo_EndTitle"),
+                    Message = Loc.Format("Promo_EndMessage", PromoEndNotice.OfferDaysLeft, endDate.ToString("d", System.Globalization.CultureInfo.CurrentUICulture)),
+                    Buttons = MessageBoxButton.OK,
+                    Icon = Wpf.Ui.Controls.SymbolRegular.Heart24,
+                    PrimaryText = Loc.Get("Promo_EndButton"),
+                });
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[Promo] End notice failed", ex);
+            }
         }
 
         /// <summary>

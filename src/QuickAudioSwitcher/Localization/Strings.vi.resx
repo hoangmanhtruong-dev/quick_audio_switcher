@@ -185,6 +185,13 @@ Chi tiết xem tại file log:
   <data name="Pro_UpgradeTitle" xml:space="preserve"><value>Nâng cấp thành công</value></data>
   <data name="Profile_DefaultGaming" xml:space="preserve"><value>🎮 Gaming &amp; Streaming</value></data>
   <data name="Profile_DefaultMedia" xml:space="preserve"><value>🎬 Phim ảnh &amp; Giải trí</value></data>
+  <data name="Promo_EndButton" xml:space="preserve"><value>Tôi đã hiểu</value></data>
+  <data name="Promo_EndMessage" xml:space="preserve"><value>Nhà phát hành chân thành xin lỗi vì những bất tiện bạn đã gặp.
+
+Chương trình miễn phí Pro 1 tháng đã kết thúc. Gói Pro miễn phí vẫn được ưu đãi trong {0} ngày còn lại (đến hết {1}); sau đó Pro sẽ tính phí.
+
+Cảm ơn bạn đã sử dụng Quick Audio Switcher, cùng sự kiên nhẫn và ủng hộ của bạn.</value></data>
+  <data name="Promo_EndTitle" xml:space="preserve"><value>Lời xin lỗi chân thành từ nhà phát hành</value></data>
   <data name="Routing_DefaultOption" xml:space="preserve"><value>Mặc định</value></data>
   <data name="Routing_DefaultShort" xml:space="preserve"><value>(Mặc định)</value></data>
   <data name="Routing_RoutedTo" xml:space="preserve"><value>Định tuyến: {0}</value></data>

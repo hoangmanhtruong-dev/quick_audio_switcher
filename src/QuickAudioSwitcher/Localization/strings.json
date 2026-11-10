@@ -1810,5 +1810,17 @@
  "Editor_MuteSystemSounds": {
   "en": "Mute Windows system sounds while this rule is active",
   "vi": "Tắt âm thanh hệ thống Windows khi luật này đang chạy"
+ },
+ "Promo_EndTitle": {
+  "en": "A sincere apology from the publisher",
+  "vi": "Lời xin lỗi chân thành từ nhà phát hành"
+ },
+ "Promo_EndMessage": {
+  "en": "The publisher sincerely apologises for any inconvenience you have had.\n\nThe \"free Pro for one month\" programme has now ended. The free Pro offer stays for the remaining {0} days (until {1}); after that, Pro becomes a paid plan.\n\nThank you for using Quick Audio Switcher and for your patience and support.",
+  "vi": "Nhà phát hành chân thành xin lỗi vì những bất tiện bạn đã gặp.\n\nChương trình miễn phí Pro 1 tháng đã kết thúc. Gói Pro miễn phí vẫn được ưu đãi trong {0} ngày còn lại (đến hết {1}); sau đó Pro sẽ tính phí.\n\nCảm ơn bạn đã sử dụng Quick Audio Switcher, cùng sự kiên nhẫn và ủng hộ của bạn."
+ },
+ "Promo_EndButton": {
+  "en": "I understand",
+  "vi": "Tôi đã hiểu"
  }
 }

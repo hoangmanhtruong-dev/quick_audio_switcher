@@ -50,6 +50,8 @@ namespace QuickAudioSwitcher.Core.Models
         public bool IsTrialStarted { get; set; } = false;
         public DateTime? TrialStartDateUtc { get; set; } = null;
         public int TrialDurationDays { get; set; } = 30;
+        /// <summary>When the "free Pro month is over, 3 days left of the offer" apology was shown (null = not yet).</summary>
+        public DateTime? PromoEndNoticeShownUtc { get; set; } = null;
         /// <summary>The one-time "try Pro free for 30 days" prompt was already shown.</summary>
         public bool TrialOfferShown { get; set; } = false;
         public int SuccessfulActionsCount { get; set; } = 0;

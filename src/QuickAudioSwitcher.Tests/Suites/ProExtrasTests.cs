@@ -60,6 +60,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P43_SleepTimer_CancelAndTakeOver", Test_Sleep_Cancel);
             registry.Add("Test_P43_SleepTimer_ProGateAndLimits", Test_Sleep_Gate);
             registry.Add("Test_P50_DragAndDrop_RouteToDevice", Test_Drag_RouteToDevice);
+            registry.Add("Test_P51_PromoEndNotice_OnlyOnceAndNotForNewInstalls", Test_Promo_End);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -861,6 +862,22 @@ namespace QuickAudioSwitcher.Tests.Suites
             var sys = new QuickAudioSwitcher.ViewModels.FlyoutSessionViewModel { GroupKey = "#systemsounds" };
             sys.UpdateAvailableDevices([def, hp], null);
             Assert.IsFalse(sys.RouteToDevice("{hp}"), "System sounds cannot be routed");
+        }
+
+        private static void Test_Promo_End()
+        {
+            var fresh = new LicenseSettings();
+            Assert.IsFalse(PromoEndNotice.ShouldShow(fresh, false), "A brand new install has nothing to apologise for");
+
+            var existing = new LicenseSettings { TrialOfferShown = true };
+            Assert.IsTrue(PromoEndNotice.ShouldShow(existing, false), "People who have used the app see it");
+            Assert.IsTrue(PromoEndNotice.ShouldShow(fresh, true), "...as do Pro users");
+            Assert.IsTrue(PromoEndNotice.ShouldShow(new LicenseSettings { IsTrialStarted = true }, false));
+
+            existing.PromoEndNoticeShownUtc = DateTime.UtcNow;
+            Assert.IsFalse(PromoEndNotice.ShouldShow(existing, true), "Only once");
+
+            Assert.AreEqual(new DateTime(2026, 11, 13), PromoEndNotice.OfferEndsOn(new DateTime(2026, 11, 10, 22, 30, 0)), "3 more days");
         }
 
         private static void Test_Trimmer()
