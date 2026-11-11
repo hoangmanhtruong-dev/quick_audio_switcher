@@ -1970,5 +1970,29 @@
  "Island_Muted": {
   "en": "Muted",
   "vi": "Đã tắt tiếng"
+ },
+ "Settings_IslandSwitchTitle": {
+  "en": "Switch to next favourite output",
+  "vi": "Đổi sang thiết bị phát yêu thích kế tiếp"
+ },
+ "Settings_IslandSwitchText": {
+  "en": "One shortcut cycles through your favourite playback devices (all devices if you have fewer than two) and the island announces the result.",
+  "vi": "Một phím tắt xoay vòng qua các thiết bị phát yêu thích (hoặc tất cả nếu có ít hơn hai) và Island báo kết quả."
+ },
+ "Settings_IslandSecondsTitle": {
+  "en": "How long notices stay",
+  "vi": "Thời gian hiện thông báo"
+ },
+ "Settings_IslandSecondsText": {
+  "en": "How long the island stays open after an announcement.",
+  "vi": "Island mở bao lâu sau mỗi thông báo."
+ },
+ "Island_OnlyOneDevice": {
+  "en": "Only one device",
+  "vi": "Chỉ có một thiết bị"
+ },
+ "Island_SwitchFailed": {
+  "en": "Could not switch to {0}",
+  "vi": "Không đổi được sang {0}"
  }
 }

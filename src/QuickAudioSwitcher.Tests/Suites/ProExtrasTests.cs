@@ -68,6 +68,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P62_IslandMachine_HoverPeekAndLeave", Test_Island_Hover);
             registry.Add("Test_P62_IslandMachine_NoticeRules", Test_Island_Notice);
             registry.Add("Test_P63_DeviceChangeDetector_PlugUnplugDefault", Test_DeviceChanges);
+            registry.Add("Test_P64_IslandSettings_DefaultsLimitsAndPersistence", Test_IslandSettings);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -1122,6 +1123,45 @@ namespace QuickAudioSwitcher.Tests.Suites
                 Assert.AreEqual(1, det.Update([spk, mic, mic2, ap], "{spk}", "{mic2}").Count, "plug " + i);
                 Assert.AreEqual(0, det.Update([spk, mic, mic2], "{spk}", "{mic2}").Count, "unplug (not in use) " + i);
             }
+        }
+
+        private static void Test_IslandSettings()
+        {
+            var d = new DynamicIslandSettings();
+            Assert.AreEqual(2.5, d.NoticeSeconds, "Default 2.5 s");
+            d.NoticeSeconds = 0.2;
+            Assert.AreEqual(1.5, d.NoticeSeconds, "Lower limit 1.5 s");
+            d.NoticeSeconds = 99;
+            Assert.AreEqual(5.0, d.NoticeSeconds, "Upper limit 5 s");
+            d.NoticeSeconds = double.NaN;
+            Assert.AreEqual(2.5, d.NoticeSeconds, "NaN falls back to the default");
+            Assert.IsTrue(d.NoticeDeviceChange && d.NoticePlugUnplug, "Every notice type is on by default");
+
+            var h = new HotkeysSettings();
+            Assert.AreEqual("A", h.IslandQuickSwitch.Key);
+            Assert.IsTrue(h.IslandQuickSwitch.Modifiers.SequenceEqual(["Ctrl", "Alt"]));
+            Assert.IsFalse(HotkeyHelper.AreChordsEqual(h.IslandQuickSwitch, h.RadialWheel), "No clash with the radial wheel");
+            Assert.IsFalse(HotkeyHelper.AreChordsEqual(h.IslandQuickSwitch, h.CycleOutputDevices), "No clash with the cycle shortcut");
+
+            // Everything survives a restart (save to disk, load again).
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_island_" + Guid.NewGuid().ToString("N"));
+            var mgr = new SettingsManager(dir);
+            var cfg = mgr.CurrentSettings;
+            cfg.DynamicIsland.ScreenMode = "Cursor";
+            cfg.DynamicIsland.NoticeSeconds = 4;
+            cfg.DynamicIsland.NoticePlugUnplug = false;
+            cfg.DynamicIsland.ShowRest = false;
+            cfg.Devices.FavoriteRenderDeviceIds.Add("{fav}");
+            cfg.Hotkeys.IslandQuickSwitch = new HotkeyBinding(["Ctrl", "Shift"], "J", true);
+            mgr.SaveSettingsAsync(cfg).GetAwaiter().GetResult();
+
+            var reloaded = new SettingsManager(dir).CurrentSettings;
+            Assert.AreEqual("Cursor", reloaded.DynamicIsland.ScreenMode);
+            Assert.AreEqual(4.0, reloaded.DynamicIsland.NoticeSeconds);
+            Assert.IsFalse(reloaded.DynamicIsland.NoticePlugUnplug);
+            Assert.IsFalse(reloaded.DynamicIsland.ShowRest);
+            Assert.IsTrue(reloaded.Devices.FavoriteRenderDeviceIds.Contains("{fav}"));
+            Assert.AreEqual("J", reloaded.Hotkeys.IslandQuickSwitch.Key);
         }
 
         private static void Test_Trimmer()

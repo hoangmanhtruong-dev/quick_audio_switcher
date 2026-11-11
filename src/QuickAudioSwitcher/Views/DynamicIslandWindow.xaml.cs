@@ -314,9 +314,8 @@ namespace QuickAudioSwitcher.Views
 
                 _eventHeight = height;
                 _leaveTimer.Stop();
-                int duration = _settings.Osd.DurationMs;
                 var notice = new IslandNotice("event", title, value, ActionLabel: actionLabel,
-                    Duration: TimeSpan.FromMilliseconds(Math.Clamp(duration + 300, 1200, 6000)));
+                    Duration: TimeSpan.FromSeconds(Math.Clamp(_settings.DynamicIsland.NoticeSeconds, 1.5, 5.0)));
                 if (actionLabel != null) notice = notice with { Duration = null };           // 5 s: there is a button to reach
                 _machine.Notify(notice, DateTime.UtcNow);
                 ArmMachineTimer();

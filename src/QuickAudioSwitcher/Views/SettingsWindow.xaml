@@ -361,6 +361,17 @@
                             <ui:ToggleSwitch x:Name="ChkIslandRest" IsChecked="{Binding ProExtras.IslandShowRest, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandRestTitle}"/>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Timer24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandSecondsTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandSecondsText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Slider x:Name="SliderIslandSeconds" Width="220" Minimum="1.5" Maximum="5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.5" VerticalAlignment="Center"
+                                        Value="{Binding ProExtras.IslandNoticeSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr Settings_IslandSecondsTitle}"/>
+                                <TextBlock Text="{Binding ProExtras.IslandNoticeSecondsText}" Style="{StaticResource ValueBadge}"/>
+                            </StackPanel>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="ArrowSwap24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandChangeTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandChangeText}" Style="{StaticResource RowText}"/></StackPanel>
@@ -617,6 +628,19 @@
                                 </StackPanel>
                             </ui:CardControl.Header>
                             <controls:HotKeyRecorderControl Width="260" Hotkey="{Binding HotkeysTab.RadialWheelRecorder.CurrentBinding, Mode=TwoWay}" ExistingBindings="{Binding HotkeysTab.ActiveBindings}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="ArrowSwap24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{loc:Tr Settings_IslandSwitchTitle}" Style="{StaticResource RowTitle}"/>
+                                        <Border Style="{StaticResource ProBadge}"><TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/></Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Tr Settings_IslandSwitchText}" Style="{StaticResource RowText}"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <controls:HotKeyRecorderControl Width="260" Hotkey="{Binding HotkeysTab.IslandSwitchRecorder.CurrentBinding, Mode=TwoWay}" ExistingBindings="{Binding HotkeysTab.ActiveBindings}"/>
                         </ui:CardControl>
                         <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorClick24"/></ui:CardControl.Icon>

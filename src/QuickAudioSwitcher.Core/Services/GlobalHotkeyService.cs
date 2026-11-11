@@ -20,6 +20,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
     public const int HOTKEY_FOCUS_MODE_ID = 1006;
     public const int HOTKEY_COMMAND_PALETTE_ID = 1007;
     public const int HOTKEY_RADIAL_WHEEL_ID = 1008;
+    public const int HOTKEY_ISLAND_SWITCH_ID = 1009;
 
     public const string HOTKEY_NAME_FLYOUT = "OpenFlyout";
     public const string HOTKEY_NAME_CYCLE_PLAYBACK = "CyclePlayback";
@@ -29,6 +30,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
     public const string HOTKEY_NAME_FOCUS_MODE = "FocusMode";
     public const string HOTKEY_NAME_COMMAND_PALETTE = "CommandPalette";
     public const string HOTKEY_NAME_RADIAL_WHEEL = "RadialWheel";
+    public const string HOTKEY_NAME_ISLAND_SWITCH = "IslandQuickSwitch";
 
     private readonly object _syncLock = new();
     private readonly ConcurrentDictionary<string, bool> _registeredHotkeys = new(StringComparer.OrdinalIgnoreCase);
@@ -51,6 +53,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
     public event EventHandler? FocusModeShortcutTriggered;
     public event EventHandler? CommandPaletteShortcutTriggered;
     public event EventHandler? RadialWheelShortcutTriggered;
+    public event EventHandler? IslandSwitchShortcutTriggered;
 
     public IReadOnlyDictionary<string, bool> RegisteredHotkeys => _registeredHotkeys;
     public IReadOnlyDictionary<string, HotkeyStatus> HotkeyDetails => _hotkeyDetails;
@@ -207,6 +210,9 @@ public class GlobalHotkeyService : IGlobalHotkeyService
             case HOTKEY_RADIAL_WHEEL_ID:
                 Task.Run(() => RadialWheelShortcutTriggered?.Invoke(this, EventArgs.Empty));
                 break;
+            case HOTKEY_ISLAND_SWITCH_ID:
+                Task.Run(() => IslandSwitchShortcutTriggered?.Invoke(this, EventArgs.Empty));
+                break;
         }
     }
 
@@ -245,6 +251,10 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         if (_settings.RadialWheel != null)
         {
             RegisterSingleHotkey(HOTKEY_NAME_RADIAL_WHEEL, HOTKEY_RADIAL_WHEEL_ID, _settings.RadialWheel);
+        }
+        if (_settings.IslandQuickSwitch != null)
+        {
+            RegisterSingleHotkey(HOTKEY_NAME_ISLAND_SWITCH, HOTKEY_ISLAND_SWITCH_ID, _settings.IslandQuickSwitch);
         }
 
         return allOk;
@@ -306,6 +316,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_FOCUS_MODE_ID);
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_COMMAND_PALETTE_ID);
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_RADIAL_WHEEL_ID);
+        Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_ISLAND_SWITCH_ID);
 
         foreach (var key in _registeredHotkeys.Keys)
         {
@@ -337,6 +348,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         if (_settings.FocusMode != null) SetInitialStatus(HOTKEY_NAME_FOCUS_MODE, _settings.FocusMode);
         if (_settings.CommandPalette != null) SetInitialStatus(HOTKEY_NAME_COMMAND_PALETTE, _settings.CommandPalette);
         if (_settings.RadialWheel != null) SetInitialStatus(HOTKEY_NAME_RADIAL_WHEEL, _settings.RadialWheel);
+        if (_settings.IslandQuickSwitch != null) SetInitialStatus(HOTKEY_NAME_ISLAND_SWITCH, _settings.IslandQuickSwitch);
     }
 
     private void SetInitialStatus(string name, HotkeyBinding binding)

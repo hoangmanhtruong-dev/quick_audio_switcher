@@ -796,6 +796,7 @@ namespace QuickAudioSwitcher.ViewModels
         public KeyRecorderViewModel FocusModeRecorder { get; }
         public KeyRecorderViewModel CommandPaletteRecorder { get; }
         public KeyRecorderViewModel RadialWheelRecorder { get; }
+        public KeyRecorderViewModel IslandSwitchRecorder { get; }
 
         public ObservableCollection<ProfileHotkeyItemViewModel> ProfileHotkeys { get; } = [];
 
@@ -853,6 +854,12 @@ namespace QuickAudioSwitcher.ViewModels
                 _onChangedCallback();
             });
 
+            IslandSwitchRecorder = new KeyRecorderViewModel(settings.Hotkeys.IslandQuickSwitch, GetAllActiveBindings, b =>
+            {
+                if (b != null) settings.Hotkeys.IslandQuickSwitch = b;
+                _onChangedCallback();
+            });
+
             RefreshProfileHotkeys();
         }
 
@@ -878,6 +885,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (_settings.Hotkeys.FocusMode != null) list.Add(_settings.Hotkeys.FocusMode);
             if (_settings.Hotkeys.CommandPalette != null) list.Add(_settings.Hotkeys.CommandPalette);
             if (_settings.Hotkeys.RadialWheel != null) list.Add(_settings.Hotkeys.RadialWheel);
+            if (_settings.Hotkeys.IslandQuickSwitch != null) list.Add(_settings.Hotkeys.IslandQuickSwitch);
 
             foreach (var p in _profileManager.Profiles)
             {
@@ -897,6 +905,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (FocusModeRecorder.CurrentBinding != null) settings.Hotkeys.FocusMode = FocusModeRecorder.CurrentBinding;
             if (CommandPaletteRecorder.CurrentBinding != null) settings.Hotkeys.CommandPalette = CommandPaletteRecorder.CurrentBinding;
             if (RadialWheelRecorder.CurrentBinding != null) settings.Hotkeys.RadialWheel = RadialWheelRecorder.CurrentBinding;
+            if (IslandSwitchRecorder.CurrentBinding != null) settings.Hotkeys.IslandQuickSwitch = IslandSwitchRecorder.CurrentBinding;
         }
     }
 
@@ -1109,6 +1118,21 @@ namespace QuickAudioSwitcher.ViewModels
                 _onChangedCallback();
             }
         }
+
+        public double IslandNoticeSeconds
+        {
+            get => _settings.DynamicIsland.NoticeSeconds;
+            set
+            {
+                if (Math.Abs(_settings.DynamicIsland.NoticeSeconds - value) < 0.001) return;
+                _settings.DynamicIsland.NoticeSeconds = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IslandNoticeSecondsText));
+                _onChangedCallback();
+            }
+        }
+
+        public string IslandNoticeSecondsText => $"{_settings.DynamicIsland.NoticeSeconds:0.#} s";
 
         public bool IslandNoticeDeviceChange
         {

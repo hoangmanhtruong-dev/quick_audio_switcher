@@ -101,6 +101,7 @@ Details are in the log file:
   <data name="Island_Muted" xml:space="preserve"><value>Muted</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Next track</value></data>
   <data name="Island_NoDevice" xml:space="preserve"><value>No audio device found</value></data>
+  <data name="Island_OnlyOneDevice" xml:space="preserve"><value>Only one device</value></data>
   <data name="Island_OpenSettings" xml:space="preserve"><value>Settings</value></data>
   <data name="Island_PanelPlayback" xml:space="preserve"><value>Playback</value></data>
   <data name="Island_PanelRecording" xml:space="preserve"><value>Recording</value></data>
@@ -110,6 +111,7 @@ Details are in the log file:
   <data name="Island_PlayPause" xml:space="preserve"><value>Play or pause</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Previous track</value></data>
   <data name="Island_ShowAll" xml:space="preserve"><value>Show hidden</value></data>
+  <data name="Island_SwitchFailed" xml:space="preserve"><value>Could not switch to {0}</value></data>
   <data name="Island_UseNow" xml:space="preserve"><value>Use now</value></data>
   <data name="Island_WindowsSound" xml:space="preserve"><value>Windows sound</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
@@ -438,7 +440,11 @@ Save them before closing?</value></data>
   <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Resting pill</value></data>
   <data name="Settings_IslandScreenText" xml:space="preserve"><value>Show the island on the screen where the pointer is, instead of always on the main screen.</value></data>
   <data name="Settings_IslandScreenTitle" xml:space="preserve"><value>Follow the pointer's screen</value></data>
+  <data name="Settings_IslandSecondsText" xml:space="preserve"><value>How long the island stays open after an announcement.</value></data>
+  <data name="Settings_IslandSecondsTitle" xml:space="preserve"><value>How long notices stay</value></data>
   <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
+  <data name="Settings_IslandSwitchText" xml:space="preserve"><value>One shortcut cycles through your favourite playback devices (all devices if you have fewer than two) and the island announces the result.</value></data>
+  <data name="Settings_IslandSwitchTitle" xml:space="preserve"><value>Switch to next favourite output</value></data>
   <data name="Settings_IslandText" xml:space="preserve"><value>Shows volume, device and mic changes in a pill at the top of the screen instead of the classic card.</value></data>
   <data name="Settings_IslandTitle" xml:space="preserve"><value>Use the Dynamic Island</value></data>
   <data name="Settings_MicLockLevelText" xml:space="preserve"><value>The input level the microphone is put back to.</value></data>

@@ -22,6 +22,7 @@ public interface IGlobalHotkeyService : IDisposable
     event EventHandler? FocusModeShortcutTriggered;
     event EventHandler? CommandPaletteShortcutTriggered;
     event EventHandler? RadialWheelShortcutTriggered;
+    event EventHandler? IslandSwitchShortcutTriggered;
 
     IReadOnlyDictionary<string, bool> RegisteredHotkeys { get; }
     IReadOnlyDictionary<string, HotkeyStatus> HotkeyDetails { get; }

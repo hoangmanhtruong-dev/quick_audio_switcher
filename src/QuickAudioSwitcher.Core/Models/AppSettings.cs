@@ -196,6 +196,13 @@ namespace QuickAudioSwitcher.Core.Models
         public bool ShowRest { get; set; } = true;
         /// <summary>Announce a change of the default playback / recording device (also when Windows or another app made it).</summary>
         public bool NoticeDeviceChange { get; set; } = true;
+        /// <summary>How long a notice stays before the island shrinks back (1.5 - 5 s).</summary>
+        public double NoticeSeconds
+        {
+            get => _noticeSeconds;
+            set => _noticeSeconds = double.IsNaN(value) ? 2.5 : Math.Clamp(value, 1.5, 5.0);
+        }
+        private double _noticeSeconds = 2.5;
         /// <summary>Announce a device being connected (with a "Use now" button) or the device in use being unplugged.</summary>
         public bool NoticePlugUnplug { get; set; } = true;
         /// <summary>"Primary" or "Cursor" (the screen the pointer is on when the island appears).</summary>
@@ -294,6 +301,8 @@ namespace QuickAudioSwitcher.Core.Models
         public HotkeyBinding CommandPalette { get; set; } = new(["Ctrl", "Alt"], "P", true);
         /// <summary>Pro: hold to show the radial wheel at the pointer, release to choose.</summary>
         public HotkeyBinding RadialWheel { get; set; } = new(["Ctrl", "Alt"], "R", true);
+        /// <summary>Pro: switch to the next favourite playback device and announce it on the island.</summary>
+        public HotkeyBinding IslandQuickSwitch { get; set; } = new(["Ctrl", "Alt"], "A", true);
         public PushToTalkSettings PushToTalk { get; set; } = new();
         public FocusedAppVolumeScrollSettings FocusedAppVolumeScroll { get; set; } = new();
         public HotkeyBinding FocusedAppMute { get; set; } = new(["Ctrl", "Alt"], "M", true);

@@ -442,6 +442,7 @@ namespace QuickAudioSwitcher
                 // Pro command palette: type to switch device / profile / run an action
                 _inputHook.CommandPaletteShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowCommandPalette);
                 _inputHook.HotkeyService.RadialWheelShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowRadialWheel);
+                _inputHook.HotkeyService.IslandSwitchShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(QuickSwitchOutput);
 
                 _inputHook.ActiveWindowScrollTriggered += (s, ev) =>
                 {
@@ -959,11 +960,30 @@ namespace QuickAudioSwitcher
             var favourites = pool.Where(d => Settings.Devices.FavoriteRenderDeviceIds.Contains(d.Id)).ToList();
             if (favourites.Count >= 2) pool = favourites;
 
+            if (_licenseService != null && !_licenseService.IsPro)
+            {
+                _osdService.ShowInfo(Loc.Format("Osd_ProOnly", Loc.Get("Settings_IslandSwitchTitle")), Wpf.Ui.Controls.SymbolRegular.Premium24);
+                return;
+            }
+            if (pool.Count < 2)
+            {
+                _osdService.ShowInfo(Loc.Get(pool.Count == 0 ? "Island_NoDevice" : "Island_OnlyOneDevice"), Wpf.Ui.Controls.SymbolRegular.Speaker224);
+                return;
+            }
+
             var current = _deviceService.GetDefaultDevice(EDataFlow.eRender);
             var next = DeviceCycler.Next(pool, current?.Id);
             if (next == null) return;
-            DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
-            _osdService.ShowDeviceSwitch(next.DisplayName, true);
+            try
+            {
+                DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
+                _osdService.ShowDeviceSwitch(next.DisplayName, true);
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+                _osdService.ShowInfo(Loc.Format("Island_SwitchFailed", next.DisplayName), Wpf.Ui.Controls.SymbolRegular.Warning24);   // the old device stays
+            }
         }
 
         private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)

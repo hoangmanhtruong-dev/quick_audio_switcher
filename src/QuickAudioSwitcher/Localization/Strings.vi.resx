@@ -101,6 +101,7 @@ Chi tiết xem tại file log:
   <data name="Island_Muted" xml:space="preserve"><value>Đã tắt tiếng</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Bài tiếp theo</value></data>
   <data name="Island_NoDevice" xml:space="preserve"><value>Không tìm thấy thiết bị âm thanh</value></data>
+  <data name="Island_OnlyOneDevice" xml:space="preserve"><value>Chỉ có một thiết bị</value></data>
   <data name="Island_OpenSettings" xml:space="preserve"><value>Cài đặt</value></data>
   <data name="Island_PanelPlayback" xml:space="preserve"><value>Phát</value></data>
   <data name="Island_PanelRecording" xml:space="preserve"><value>Thu</value></data>
@@ -110,6 +111,7 @@ Chi tiết xem tại file log:
   <data name="Island_PlayPause" xml:space="preserve"><value>Phát hoặc tạm dừng</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Bài trước</value></data>
   <data name="Island_ShowAll" xml:space="preserve"><value>Hiện thiết bị đã ẩn</value></data>
+  <data name="Island_SwitchFailed" xml:space="preserve"><value>Không đổi được sang {0}</value></data>
   <data name="Island_UseNow" xml:space="preserve"><value>Dùng ngay</value></data>
   <data name="Island_WindowsSound" xml:space="preserve"><value>Âm thanh Windows</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
@@ -438,7 +440,11 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Viên nghỉ</value></data>
   <data name="Settings_IslandScreenText" xml:space="preserve"><value>Hiện Island trên màn hình đang có con trỏ thay vì luôn ở màn hình chính.</value></data>
   <data name="Settings_IslandScreenTitle" xml:space="preserve"><value>Theo màn hình đang có con trỏ</value></data>
+  <data name="Settings_IslandSecondsText" xml:space="preserve"><value>Island mở bao lâu sau mỗi thông báo.</value></data>
+  <data name="Settings_IslandSecondsTitle" xml:space="preserve"><value>Thời gian hiện thông báo</value></data>
   <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
+  <data name="Settings_IslandSwitchText" xml:space="preserve"><value>Một phím tắt xoay vòng qua các thiết bị phát yêu thích (hoặc tất cả nếu có ít hơn hai) và Island báo kết quả.</value></data>
+  <data name="Settings_IslandSwitchTitle" xml:space="preserve"><value>Đổi sang thiết bị phát yêu thích kế tiếp</value></data>
   <data name="Settings_IslandText" xml:space="preserve"><value>Hiện thay đổi âm lượng, thiết bị và mic trong một viên thuốc ở đầu màn hình, thay cho thẻ OSD cũ.</value></data>
   <data name="Settings_IslandTitle" xml:space="preserve"><value>Dùng Dynamic Island</value></data>
   <data name="Settings_MicLockLevelText" xml:space="preserve"><value>Mức thu âm mà micro được đưa về.</value></data>
