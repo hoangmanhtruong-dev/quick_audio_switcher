@@ -1994,5 +1994,17 @@
  "Island_SwitchFailed": {
   "en": "Could not switch to {0}",
   "vi": "Không đổi được sang {0}"
+ },
+ "Island_MenuHideIsland": {
+  "en": "Hide the island for now",
+  "vi": "Ẩn đảo tạm thời"
+ },
+ "Settings_IslandMeterTitle": {
+  "en": "Level meter",
+  "vi": "Vạch nhấp nháy theo âm thanh"
+ },
+ "Settings_IslandMeterText": {
+  "en": "A thin bar under the resting pill that moves with the sound that is playing. Uses a little CPU while visible.",
+  "vi": "Một vạch mảnh dưới viên nghỉ chạy theo âm thanh đang phát. Tốn một chút CPU khi đang hiện."
  }
 }

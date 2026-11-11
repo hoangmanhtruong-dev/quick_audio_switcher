@@ -151,12 +151,12 @@ namespace QuickAudioSwitcher.Views
                 Foreground = (Brush)FindResource("IslandSubtext"), Margin = new Thickness(10, 8, 0, 4)
             });
             string? inUse = DefaultIdFor(flow);
-            foreach (var dev in list) PanelList.Children.Add(MakeRow(dev, flow, favourites.Contains(dev.Id), dev.Id == inUse, d.HiddenDeviceIds.Contains(dev.Id) || dev.IsHidden));
+            var names = DeviceNames.Disambiguate(list);
+            foreach (var dev in list) PanelList.Children.Add(MakeRow(dev, flow, favourites.Contains(dev.Id), dev.Id == inUse, d.HiddenDeviceIds.Contains(dev.Id) || dev.IsHidden, names[dev.Id]));
         }
 
-        private Border MakeRow(AudioDeviceInfo dev, EDataFlow flow, bool favourite, bool inUse, bool hidden)
+        private Border MakeRow(AudioDeviceInfo dev, EDataFlow flow, bool favourite, bool inUse, bool hidden, string name)
         {
-            string name = DeviceChangeDetector.NameOf(dev);
             var info = new PanelRow(dev.Id, flow, name, hidden);
             var text = (Brush)FindResource("IslandText");
             var sub = (Brush)FindResource("IslandSubtext");

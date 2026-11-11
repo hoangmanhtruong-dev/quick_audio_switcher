@@ -194,6 +194,8 @@ namespace QuickAudioSwitcher.Core.Models
         public bool ShowMicInUse { get; set; } = true;
         /// <summary>Keep a small resting pill (device icon + volume) on screen when nothing else is shown.</summary>
         public bool ShowRest { get; set; } = true;
+        /// <summary>A thin bar under the resting pill that moves with the sound that is playing (30 fps while visible).</summary>
+        public bool ShowLevelMeter { get; set; } = false;
         /// <summary>Announce a change of the default playback / recording device (also when Windows or another app made it).</summary>
         public bool NoticeDeviceChange { get; set; } = true;
         /// <summary>How long a notice stays before the island shrinks back (1.5 - 5 s).</summary>

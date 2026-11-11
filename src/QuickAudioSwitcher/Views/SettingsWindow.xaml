@@ -386,6 +386,13 @@
                             <ui:ToggleSwitch x:Name="ChkIslandPlug" IsChecked="{Binding ProExtras.IslandNoticePlugUnplug, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandPlugTitle}"/>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="DataBarVertical24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandMeterTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandMeterText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandMeter" IsChecked="{Binding ProExtras.IslandShowLevelMeter, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandMeterTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Desktop24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandScreenTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandScreenText}" Style="{StaticResource RowText}"/></StackPanel>

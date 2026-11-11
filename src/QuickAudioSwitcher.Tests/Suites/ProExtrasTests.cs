@@ -69,6 +69,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P62_IslandMachine_NoticeRules", Test_Island_Notice);
             registry.Add("Test_P63_DeviceChangeDetector_PlugUnplugDefault", Test_DeviceChanges);
             registry.Add("Test_P64_IslandSettings_DefaultsLimitsAndPersistence", Test_IslandSettings);
+            registry.Add("Test_P65_DeviceNames_DuplicatesGetNumbers", Test_DeviceNames);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -1162,6 +1163,22 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.IsFalse(reloaded.DynamicIsland.ShowRest);
             Assert.IsTrue(reloaded.Devices.FavoriteRenderDeviceIds.Contains("{fav}"));
             Assert.AreEqual("J", reloaded.Hotkeys.IslandQuickSwitch.Key);
+        }
+
+        private static void Test_DeviceNames()
+        {
+            var a = Dev("{a}", "USB Audio", 0.5f);
+            var b = Dev("{b}", "USB Audio", 0.5f);
+            var c = Dev("{c}", "usb audio", 0.5f);
+            var d = Dev("{d}", "Speakers", 0.5f);
+            var names = DeviceNames.Disambiguate([a, b, c, d]);
+            Assert.AreEqual("USB Audio", names["{a}"], "The first keeps its name");
+            Assert.AreEqual("USB Audio (2)", names["{b}"]);
+            Assert.AreEqual("usb audio (3)", names["{c}"], "Names are compared ignoring case");
+            Assert.AreEqual("Speakers", names["{d}"], "Unique names are untouched");
+
+            var alias = new AudioDeviceInfo("{e}", "Realtek", "Realtek", EDataFlow.eRender, DeviceState.Active, false, false, 0.5f, false, false, "Desk speakers", null, false);
+            Assert.AreEqual("Desk speakers", DeviceNames.Disambiguate([alias])["{e}"], "The name the user chose wins");
         }
 
         private static void Test_Trimmer()

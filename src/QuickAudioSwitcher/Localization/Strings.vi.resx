@@ -94,6 +94,7 @@ Chi tiết xem tại file log:
   <data name="Island_HideHidden" xml:space="preserve"><value>Giấu thiết bị đã ẩn</value></data>
   <data name="Island_MenuComms" xml:space="preserve"><value>Đặt làm mặc định cho cuộc gọi</value></data>
   <data name="Island_MenuHide" xml:space="preserve"><value>Ẩn thiết bị này</value></data>
+  <data name="Island_MenuHideIsland" xml:space="preserve"><value>Ẩn đảo tạm thời</value></data>
   <data name="Island_MenuRename" xml:space="preserve"><value>Đổi tên</value></data>
   <data name="Island_MenuShow" xml:space="preserve"><value>Hiện thiết bị này</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} đang dùng micro</value></data>
@@ -430,6 +431,8 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_Import" xml:space="preserve"><value>Nhập</value></data>
   <data name="Settings_IslandChangeText" xml:space="preserve"><value>Hiện thiết bị phát hoặc thu mới, kể cả khi Windows hay app khác đổi.</value></data>
   <data name="Settings_IslandChangeTitle" xml:space="preserve"><value>Báo khi đổi thiết bị mặc định</value></data>
+  <data name="Settings_IslandMeterText" xml:space="preserve"><value>Một vạch mảnh dưới viên nghỉ chạy theo âm thanh đang phát. Tốn một chút CPU khi đang hiện.</value></data>
+  <data name="Settings_IslandMeterTitle" xml:space="preserve"><value>Vạch nhấp nháy theo âm thanh</value></data>
   <data name="Settings_IslandMicText" xml:space="preserve"><value>Hiện chấm cam trên Island khi có app đang thu âm, để bạn luôn biết ai đang nghe.</value></data>
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Báo khi có app dùng micro</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Giữ một viên thuốc nhỏ với bài đang phát khi có nhạc hoặc video. Rê chuột vào để bấm bài trước, phát/tạm dừng, bài sau.</value></data>

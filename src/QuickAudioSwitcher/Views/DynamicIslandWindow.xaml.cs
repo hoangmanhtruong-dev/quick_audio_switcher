@@ -97,6 +97,7 @@ namespace QuickAudioSwitcher.Views
             InitializeComponent();
             _panels = [RestPanel, PeekPanel, PanelPanel, CompactPanel, EventPanel, MediaPanel];
             InitializePanel();
+            InitializeExtras();
 
             _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };   // kept for Refresh(); the machine owns notice timing now
 
@@ -171,7 +172,7 @@ namespace QuickAudioSwitcher.Views
         private void QueueRestRefresh() =>
             Dispatcher.BeginInvoke(() => { if (!_restTimer.IsEnabled) _restTimer.Start(); });
 
-        private bool ShouldShowRest => IsActive && _settings.DynamicIsland.ShowRest && _devices != null;
+        private bool ShouldShowRest => IsActive && BaseAllowed && _settings.DynamicIsland.ShowRest && _devices != null;
 
         private void UpdateRest()
         {
@@ -181,10 +182,10 @@ namespace QuickAudioSwitcher.Views
                         ?? _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia);
 
             bool muted = output?.IsMuted == true;
-            RestIcon.Symbol = muted ? SymbolRegular.SpeakerMute24
+            SetRestIcon(muted ? SymbolRegular.SpeakerMute24
                 : output == null ? SymbolRegular.Warning24
                 : DeviceKinds.IsPersonalAudio(output) ? SymbolRegular.Headphones24
-                : SymbolRegular.Speaker224;
+                : SymbolRegular.Speaker224);
             double percent = output == null ? 0 : Math.Clamp(output.MasterVolume, 0f, 1f) * 100.0;
             RestFill.Background = muted ? Frozen("#FF8A8A8A") : Blue;
             _restRatio = muted ? 0 : percent / 100.0;
@@ -328,12 +329,14 @@ namespace QuickAudioSwitcher.Views
             IsActive && _settings.DynamicIsland.ShowMicInUse && _micWatcher is { IsMicActive: true };
 
         private bool ShouldShowCompact =>
-            IsActive &&
+            IsActive && BaseAllowed &&
             ((_settings.DynamicIsland.ShowNowPlaying && _nowPlaying?.Current is { IsPlaying: true }) || MicInUse);
 
         /// <summary>Re-evaluates what to show (setting toggled, licence changed). Call on the UI thread.</summary>
         public void Refresh()
         {
+            if (IsActive && !_wasActive) _hiddenByUser = false;   // switching it off and on again undoes "hide for now"
+            _wasActive = IsActive;
             if (!IsActive)
             {
                 _eventTimer.Stop();
@@ -474,6 +477,7 @@ namespace QuickAudioSwitcher.Views
                 _mode = Mode.Hidden;
                 HideIsland();
             }
+            UpdateMeterTimer();
         }
 
         /// <summary>Grows the pill into the media card (also what hovering does). Public for the snapshot tool.</summary>
@@ -732,6 +736,7 @@ namespace QuickAudioSwitcher.Views
 
             SwitchPanel(panel);
             _timelineTimer.IsEnabled = _mode == Mode.Media;
+            if (!SystemParameters.ClientAreaAnimation) SkipAnimations();   // Windows has animations off: change shape at once
         }
 
         private void SwitchPanel(UIElement target)

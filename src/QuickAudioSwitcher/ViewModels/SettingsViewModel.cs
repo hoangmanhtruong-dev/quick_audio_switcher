@@ -1146,6 +1146,12 @@ namespace QuickAudioSwitcher.ViewModels
             set { if (_settings.DynamicIsland.NoticePlugUnplug == value) return; _settings.DynamicIsland.NoticePlugUnplug = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
+        public bool IslandShowLevelMeter
+        {
+            get => _settings.DynamicIsland.ShowLevelMeter;
+            set { if (_settings.DynamicIsland.ShowLevelMeter == value) return; _settings.DynamicIsland.ShowLevelMeter = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         public bool IslandShowRest
         {
             get => _settings.DynamicIsland.ShowRest;

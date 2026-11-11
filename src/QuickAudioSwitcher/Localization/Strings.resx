@@ -94,6 +94,7 @@ Details are in the log file:
   <data name="Island_HideHidden" xml:space="preserve"><value>Hide hidden</value></data>
   <data name="Island_MenuComms" xml:space="preserve"><value>Set as default for calls</value></data>
   <data name="Island_MenuHide" xml:space="preserve"><value>Hide this device</value></data>
+  <data name="Island_MenuHideIsland" xml:space="preserve"><value>Hide the island for now</value></data>
   <data name="Island_MenuRename" xml:space="preserve"><value>Rename</value></data>
   <data name="Island_MenuShow" xml:space="preserve"><value>Show this device</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} is using the microphone</value></data>
@@ -430,6 +431,8 @@ Save them before closing?</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Import</value></data>
   <data name="Settings_IslandChangeText" xml:space="preserve"><value>Shows the new playback or recording device, also when Windows or another app changed it.</value></data>
   <data name="Settings_IslandChangeTitle" xml:space="preserve"><value>Announce device changes</value></data>
+  <data name="Settings_IslandMeterText" xml:space="preserve"><value>A thin bar under the resting pill that moves with the sound that is playing. Uses a little CPU while visible.</value></data>
+  <data name="Settings_IslandMeterTitle" xml:space="preserve"><value>Level meter</value></data>
   <data name="Settings_IslandMicText" xml:space="preserve"><value>An orange dot appears on the island while an app is recording, so you always know who is listening.</value></data>
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Show when an app uses the microphone</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.</value></data>
