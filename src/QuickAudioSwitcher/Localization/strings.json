@@ -1922,5 +1922,53 @@
  "Settings_IslandPlugText": {
   "en": "A new device offers a \"Use now\" button; unplugging the device in use says where the sound went.",
   "vi": "Thiết bị mới kèm nút \"Dùng ngay\"; rút thiết bị đang dùng thì báo âm thanh chuyển sang đâu."
+ },
+ "Island_PanelPlayback": {
+  "en": "Playback",
+  "vi": "Phát"
+ },
+ "Island_PanelRecording": {
+  "en": "Recording",
+  "vi": "Thu"
+ },
+ "Island_ShowAll": {
+  "en": "Show hidden",
+  "vi": "Hiện thiết bị đã ẩn"
+ },
+ "Island_HideHidden": {
+  "en": "Hide hidden",
+  "vi": "Giấu thiết bị đã ẩn"
+ },
+ "Island_OpenSettings": {
+  "en": "Settings",
+  "vi": "Cài đặt"
+ },
+ "Island_WindowsSound": {
+  "en": "Windows sound",
+  "vi": "Âm thanh Windows"
+ },
+ "Island_MenuComms": {
+  "en": "Set as default for calls",
+  "vi": "Đặt làm mặc định cho cuộc gọi"
+ },
+ "Island_MenuRename": {
+  "en": "Rename",
+  "vi": "Đổi tên"
+ },
+ "Island_MenuHide": {
+  "en": "Hide this device",
+  "vi": "Ẩn thiết bị này"
+ },
+ "Island_MenuShow": {
+  "en": "Show this device",
+  "vi": "Hiện thiết bị này"
+ },
+ "Island_Favorite": {
+  "en": "Favourite",
+  "vi": "Yêu thích"
+ },
+ "Island_Muted": {
+  "en": "Muted",
+  "vi": "Đã tắt tiếng"
  }
 }

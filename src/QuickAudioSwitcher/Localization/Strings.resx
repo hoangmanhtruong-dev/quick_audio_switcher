@@ -90,16 +90,28 @@ Details are in the log file:
   <data name="Island_Connected" xml:space="preserve"><value>Connected</value></data>
   <data name="Island_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
   <data name="Island_DisconnectedMoved" xml:space="preserve"><value>{0} → now {1}</value></data>
+  <data name="Island_Favorite" xml:space="preserve"><value>Favourite</value></data>
+  <data name="Island_HideHidden" xml:space="preserve"><value>Hide hidden</value></data>
+  <data name="Island_MenuComms" xml:space="preserve"><value>Set as default for calls</value></data>
+  <data name="Island_MenuHide" xml:space="preserve"><value>Hide this device</value></data>
+  <data name="Island_MenuRename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Island_MenuShow" xml:space="preserve"><value>Show this device</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} is using the microphone</value></data>
   <data name="Island_MicSomeApp" xml:space="preserve"><value>An app</value></data>
+  <data name="Island_Muted" xml:space="preserve"><value>Muted</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Next track</value></data>
   <data name="Island_NoDevice" xml:space="preserve"><value>No audio device found</value></data>
+  <data name="Island_OpenSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Island_PanelPlayback" xml:space="preserve"><value>Playback</value></data>
+  <data name="Island_PanelRecording" xml:space="preserve"><value>Recording</value></data>
   <data name="Island_PeekMic" xml:space="preserve"><value>Mute or unmute the microphone</value></data>
   <data name="Island_PeekMute" xml:space="preserve"><value>Mute or unmute the speakers</value></data>
   <data name="Island_PeekSwitch" xml:space="preserve"><value>Switch to the next playback device</value></data>
   <data name="Island_PlayPause" xml:space="preserve"><value>Play or pause</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Previous track</value></data>
+  <data name="Island_ShowAll" xml:space="preserve"><value>Show hidden</value></data>
   <data name="Island_UseNow" xml:space="preserve"><value>Use now</value></data>
+  <data name="Island_WindowsSound" xml:space="preserve"><value>Windows sound</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Same as Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>

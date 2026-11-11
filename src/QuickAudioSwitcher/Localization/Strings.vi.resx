@@ -90,16 +90,28 @@ Chi tiết xem tại file log:
   <data name="Island_Connected" xml:space="preserve"><value>Đã kết nối</value></data>
   <data name="Island_Disconnected" xml:space="preserve"><value>Đã ngắt</value></data>
   <data name="Island_DisconnectedMoved" xml:space="preserve"><value>{0} → chuyển sang {1}</value></data>
+  <data name="Island_Favorite" xml:space="preserve"><value>Yêu thích</value></data>
+  <data name="Island_HideHidden" xml:space="preserve"><value>Giấu thiết bị đã ẩn</value></data>
+  <data name="Island_MenuComms" xml:space="preserve"><value>Đặt làm mặc định cho cuộc gọi</value></data>
+  <data name="Island_MenuHide" xml:space="preserve"><value>Ẩn thiết bị này</value></data>
+  <data name="Island_MenuRename" xml:space="preserve"><value>Đổi tên</value></data>
+  <data name="Island_MenuShow" xml:space="preserve"><value>Hiện thiết bị này</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} đang dùng micro</value></data>
   <data name="Island_MicSomeApp" xml:space="preserve"><value>Một ứng dụng</value></data>
+  <data name="Island_Muted" xml:space="preserve"><value>Đã tắt tiếng</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Bài tiếp theo</value></data>
   <data name="Island_NoDevice" xml:space="preserve"><value>Không tìm thấy thiết bị âm thanh</value></data>
+  <data name="Island_OpenSettings" xml:space="preserve"><value>Cài đặt</value></data>
+  <data name="Island_PanelPlayback" xml:space="preserve"><value>Phát</value></data>
+  <data name="Island_PanelRecording" xml:space="preserve"><value>Thu</value></data>
   <data name="Island_PeekMic" xml:space="preserve"><value>Tắt hoặc bật mic</value></data>
   <data name="Island_PeekMute" xml:space="preserve"><value>Tắt hoặc bật tiếng loa</value></data>
   <data name="Island_PeekSwitch" xml:space="preserve"><value>Đổi sang thiết bị phát kế tiếp</value></data>
   <data name="Island_PlayPause" xml:space="preserve"><value>Phát hoặc tạm dừng</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Bài trước</value></data>
+  <data name="Island_ShowAll" xml:space="preserve"><value>Hiện thiết bị đã ẩn</value></data>
   <data name="Island_UseNow" xml:space="preserve"><value>Dùng ngay</value></data>
+  <data name="Island_WindowsSound" xml:space="preserve"><value>Âm thanh Windows</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Theo Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>

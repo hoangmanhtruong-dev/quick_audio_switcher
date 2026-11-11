@@ -84,6 +84,28 @@
                              VerticalAlignment="Top" Margin="0,-9,-6,0" Visibility="Collapsed"/>
                 </Grid>
 
+                <!-- Panel: the full list of playback and recording devices -->
+                <Grid x:Name="PanelPanel" Margin="10,12,10,10" Visibility="Collapsed" Focusable="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer x:Name="PanelScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="PanelList"/>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button x:Name="BtnPanelAll" Style="{StaticResource IslandButton}" Width="Auto" Padding="12,0" Click="OnPanelAllClicked">
+                            <TextBlock x:Name="TxtPanelAll" FontSize="12" Foreground="{StaticResource IslandSubtext}"/>
+                        </Button>
+                        <Button x:Name="BtnPanelSettings" Style="{StaticResource IslandButton}" Width="Auto" Padding="12,0" Click="OnPanelSettingsClicked">
+                            <TextBlock Text="{loc:Tr Island_OpenSettings}" FontSize="12" Foreground="{StaticResource IslandSubtext}"/>
+                        </Button>
+                        <Button x:Name="BtnPanelSound" Style="{StaticResource IslandButton}" Width="Auto" Padding="12,0" Click="OnPanelSoundClicked">
+                            <TextBlock Text="{loc:Tr Island_WindowsSound}" FontSize="12" Foreground="{StaticResource IslandSubtext}"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
                 <!-- Peek: quick controls when the pointer rests on the pill -->
                 <Grid x:Name="PeekPanel" Margin="14,0,8,0" Visibility="Collapsed" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>

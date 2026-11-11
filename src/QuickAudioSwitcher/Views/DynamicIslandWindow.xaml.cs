@@ -30,7 +30,7 @@ namespace QuickAudioSwitcher.Views
     /// </summary>
     public partial class DynamicIslandWindow : Window
     {
-        private enum Mode { Hidden, Rest, Peek, Compact, Event, Media }
+        private enum Mode { Hidden, Rest, Peek, Compact, Event, Media, Panel }
 
         private const double RestWidth = 140, RestHeight = 32, RestRadius = 16;
         private const double PeekWidth = 360, PeekHeight = 56, PeekRadius = 28;
@@ -95,7 +95,8 @@ namespace QuickAudioSwitcher.Views
             _micWatcher = micWatcher;
             QuickAudioSwitcher.Themes.ThemeResources.EnsureLoaded(this);
             InitializeComponent();
-            _panels = [RestPanel, PeekPanel, CompactPanel, EventPanel, MediaPanel];
+            _panels = [RestPanel, PeekPanel, PanelPanel, CompactPanel, EventPanel, MediaPanel];
+            InitializePanel();
 
             _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };   // kept for Refresh(); the machine owns notice timing now
 
@@ -119,6 +120,7 @@ namespace QuickAudioSwitcher.Views
                 _restTimer.Stop();
                 RunDeviceDetector(announce: true);
                 if (_mode == Mode.Peek) { if (!_draggingVolume) UpdatePeek(); }
+                else if (_mode == Mode.Panel) { if (_renameBox == null && !_menuOpen) { BuildPanel(); Morph(PanelWidth, PanelPixelHeight(), PanelRadius, PanelPanel); } }
                 else if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
             };
 
@@ -442,7 +444,7 @@ namespace QuickAudioSwitcher.Views
             }
             UpdateCompact();
 
-            if (_mode == Mode.Event || _mode == Mode.Peek) return; // the machine settles these back to rest by itself
+            if (_mode is Mode.Event or Mode.Peek or Mode.Panel) return; // the machine settles these back to rest by itself
             if (_mode == Mode.Media && _pointerInside) return;     // keep the card stable under the pointer
 
             ShowBase();
@@ -502,12 +504,17 @@ namespace QuickAudioSwitcher.Views
                     _mode = Mode.Event;
                     Morph(EventWidth, _eventHeight, EventRadius, EventPanel);
                     break;
+                case IslandState.Panel:
+                    OpenPanelUi();
+                    break;
                 case IslandState.Peek:
+                    if (_mode == Mode.Panel) ClosePanelUi();
                     _mode = Mode.Peek;
                     UpdatePeek();
                     Morph(PeekWidth, PeekHeight, PeekRadius, PeekPanel);
                     break;
                 default:
+                    if (_mode == Mode.Panel) ClosePanelUi();
                     EventAction.Visibility = Visibility.Collapsed;
                     SettleToIdle();
                     break;

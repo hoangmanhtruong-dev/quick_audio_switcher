@@ -1051,6 +1051,27 @@ namespace QuickAudioSwitcher.Tests.Suites
             for (int i = 0; i < 10; i++) m.Notify(new IslandNotice("k", "K", "n" + i), t2.AddMinutes(1).AddMilliseconds(i * 50));
             Assert.AreEqual("n9", m.Notice!.Text, "A burst keeps only the newest");
             Assert.AreEqual(IslandState.Notice, m.State);
+
+            // The full panel: a click opens it from any shape, hovering and notices do not disturb it, closing returns to rest.
+            var t3 = t2.AddMinutes(5);
+            m.Reset();
+            m.Click(t3);
+            Assert.AreEqual(IslandState.Panel, m.State);
+            Assert.IsTrue(m.NextDeadline == null, "No timers while the panel is open");
+            m.PointerEntered(t3.AddSeconds(1));
+            m.PointerLeft(t3.AddSeconds(2));
+            m.Tick(t3.AddSeconds(30));
+            Assert.AreEqual(IslandState.Panel, m.State, "Moving the pointer does not close the panel");
+            int before = absorbed.Count;
+            m.Notify(new IslandNotice("vol", "Volume", "10%"), t3.AddSeconds(31));
+            Assert.AreEqual(IslandState.Panel, m.State, "A notice does not interrupt the panel");
+            Assert.AreEqual(before + 1, absorbed.Count);
+            m.ClosePanel();
+            Assert.AreEqual(IslandState.Rest, m.State);
+            m.Notify(new IslandNotice("n", "N", "m"), t3.AddMinutes(1));
+            m.Click(t3.AddMinutes(1).AddSeconds(1));
+            Assert.AreEqual(IslandState.Panel, m.State, "Clicking during a notice opens the panel");
+            Assert.IsTrue(m.Notice == null && m.NextDeadline == null, "...and cancels the notice timer");
         }
 
         private static void Test_DeviceChanges()

@@ -2,7 +2,7 @@ using System;
 
 namespace QuickAudioSwitcher.Core.Services
 {
-    public enum IslandState { Rest, Peek, Notice }
+    public enum IslandState { Rest, Peek, Notice, Panel }
 
     /// <summary>One line the island announces (a device changed, a volume key was pressed...).</summary>
     public sealed record IslandNotice(string Kind, string Title, string Text, string? Icon = null,
@@ -16,6 +16,7 @@ namespace QuickAudioSwitcher.Core.Services
     ///  - Rest:   the small resting pill.
     ///  - Peek:   the pointer has rested on the pill for 150 ms; it grows into quick controls and shrinks 400 ms after the pointer leaves.
     ///  - Notice: one announcement, then back to rest after 2.5 s (5 s when it carries a button).
+    ///  - Panel:  a click opens the full device list; it stays until closed (choice, Esc, click elsewhere). Hovering does not change it.
     ///
     /// Rules: a notice never interrupts a Peek (the content is updated in place instead); only the newest notice is
     /// kept (old audio news is worthless); the pointer entering during a notice turns it into a Peek and cancels its timer.
@@ -57,7 +58,7 @@ namespace QuickAudioSwitcher.Core.Services
             _pointerInside = true;
             _canPeek = canPeek;
             _leaveAt = null;
-            if (!canPeek) return;
+            if (!canPeek || State == IslandState.Panel) return;
 
             if (State == IslandState.Notice) { _noticeEndsAt = null; Notice = null; Set(IslandState.Peek); }
             else if (State == IslandState.Rest) _hoverAt = now + HoverDelay;
@@ -72,7 +73,7 @@ namespace QuickAudioSwitcher.Core.Services
 
         public void Notify(IslandNotice notice, DateTime now)
         {
-            if (State == IslandState.Peek)
+            if (State is IslandState.Peek or IslandState.Panel)
             {
                 NoticeAbsorbed?.Invoke(notice);
                 return;
@@ -106,6 +107,21 @@ namespace QuickAudioSwitcher.Core.Services
                     Set(IslandState.Rest);
                 }
             }
+        }
+
+        /// <summary>The island was clicked: open the full panel (from any shape).</summary>
+        public void Click(DateTime now)
+        {
+            if (State == IslandState.Panel) return;
+            _hoverAt = _leaveAt = _noticeEndsAt = null;
+            Notice = null;
+            Set(IslandState.Panel);
+        }
+
+        /// <summary>The panel was dismissed (choice made, Esc, click elsewhere).</summary>
+        public void ClosePanel()
+        {
+            if (State == IslandState.Panel) Set(IslandState.Rest);
         }
 
         /// <summary>Back to rest at once (island switched off, user dismissed).</summary>

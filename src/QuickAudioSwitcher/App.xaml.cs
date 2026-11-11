@@ -217,6 +217,8 @@ namespace QuickAudioSwitcher
                     else DeviceSwitch.SetInput(_deviceService, id);
                 });
                 _island.QuickSwitchRequested += () => Dispatcher.BeginInvoke(QuickSwitchOutput);
+                _island.OpenSettingsRequested += () => Dispatcher.BeginInvoke(() => ShowSettings(SettingsTab.General));
+                _island.SettingsEdited += () => _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
                 Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
                 Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
                 _ = _nowPlaying.StartAsync();
