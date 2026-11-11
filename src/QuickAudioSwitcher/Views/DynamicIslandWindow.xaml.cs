@@ -30,8 +30,9 @@ namespace QuickAudioSwitcher.Views
     /// </summary>
     public partial class DynamicIslandWindow : Window
     {
-        private enum Mode { Hidden, Compact, Event, Media }
+        private enum Mode { Hidden, Rest, Compact, Event, Media }
 
+        private const double RestWidth = 140, RestHeight = 32, RestRadius = 16;
         private const double CompactWidth = 240, CompactHeight = 36, CompactRadius = 18;
         private const double EventWidth = 340, EventRadius = 28;
         private const double MediaWidth = 380, MediaHeight = 168, MediaRadius = 30;
@@ -45,6 +46,9 @@ namespace QuickAudioSwitcher.Views
         private readonly ILicenseService? _license;
         private readonly INowPlayingService? _nowPlaying;
         private IMicrophoneWatcher? _micWatcher;
+        private IAudioDeviceService? _devices;
+        private bool _restRefreshQueued;
+        private double _restRatio;
         private readonly DispatcherTimer _eventTimer;
         private readonly DispatcherTimer _leaveTimer;
         private readonly DispatcherTimer _timelineTimer;
@@ -77,7 +81,7 @@ namespace QuickAudioSwitcher.Views
             _micWatcher = micWatcher;
             QuickAudioSwitcher.Themes.ThemeResources.EnsureLoaded(this);
             InitializeComponent();
-            _panels = [CompactPanel, EventPanel, MediaPanel];
+            _panels = [RestPanel, CompactPanel, EventPanel, MediaPanel];
 
             _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };
             _eventTimer.Tick += (_, _) => { _eventTimer.Stop(); SettleToIdle(); };
@@ -92,6 +96,9 @@ namespace QuickAudioSwitcher.Views
             // Moves the timeline while the media card is open.
             _timelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _timelineTimer.Tick += (_, _) => UpdateTimeline();
+
+            // The track is measured after the pill has grown to its size, so the fill follows the real width.
+            RestTrack.SizeChanged += (_, _) => RestFill.Width = _restRatio * RestTrack.ActualWidth;
 
             Pill.MouseEnter += (_, _) =>
             {
@@ -113,6 +120,50 @@ namespace QuickAudioSwitcher.Views
             {
                 _micWatcher.MicActiveStateChanged += (_, _) => Dispatcher.BeginInvoke(OnNowPlayingChanged);
             }
+        }
+
+        /// <summary>The resting pill shows the default output and its volume; it follows the device service.</summary>
+        public void AttachDeviceService(IAudioDeviceService devices)
+        {
+            if (ReferenceEquals(_devices, devices)) return;
+            _devices = devices;
+            devices.DeviceVolumeChanged += (_, _) => QueueRestRefresh();
+            devices.DefaultDeviceChanged += (_, _) => QueueRestRefresh();
+            devices.DevicesChanged += (_, _) => QueueRestRefresh();
+            QueueRestRefresh();
+        }
+
+        /// <summary>Several audio events arrive together (one per role): update the pill once, shortly after.</summary>
+        private void QueueRestRefresh()
+        {
+            if (_restRefreshQueued) return;
+            _restRefreshQueued = true;
+            Dispatcher.BeginInvoke(() =>
+            {
+                _restRefreshQueued = false;
+                if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
+            }, DispatcherPriority.Background);
+        }
+
+        private bool ShouldShowRest => IsActive && _settings.DynamicIsland.ShowRest && _devices != null;
+
+        private void UpdateRest()
+        {
+            if (_devices == null) return;
+            var output = _devices.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
+            var input = _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)
+                        ?? _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia);
+
+            bool muted = output?.IsMuted == true;
+            RestIcon.Symbol = muted ? SymbolRegular.SpeakerMute24
+                : output == null ? SymbolRegular.Warning24
+                : DeviceKinds.IsPersonalAudio(output) ? SymbolRegular.Headphones24
+                : SymbolRegular.Speaker224;
+            double percent = output == null ? 0 : Math.Clamp(output.MasterVolume, 0f, 1f) * 100.0;
+            RestFill.Background = muted ? Frozen("#FF8A8A8A") : Blue;
+            _restRatio = muted ? 0 : percent / 100.0;
+            RestFill.Width = _restRatio * RestTrack.ActualWidth;
+            RestMicDot.Visibility = input?.IsMuted == true ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>The microphone watcher is created after the island at start-up; hook it up once it exists.</summary>
@@ -146,8 +197,13 @@ namespace QuickAudioSwitcher.Views
 
         private void PositionTopCenter()
         {
-            Left = (SystemParameters.PrimaryScreenWidth - Width) / 2.0;
-            Top = 0;
+            var d = _settings.DynamicIsland;
+            nint hwnd = new WindowInteropHelper(this).EnsureHandle();
+            if (!IslandMonitor.PlaceTopCenter(hwnd, d.ScreenMode, Width, d.TopOffsetDip))
+            {
+                Left = (SystemParameters.PrimaryScreenWidth - Width) / 2.0;
+                Top = d.TopOffsetDip;
+            }
         }
 
         // ------------------------------------------------------------------ events (OSD replacement)
@@ -356,6 +412,12 @@ namespace QuickAudioSwitcher.Views
             if (_mode == Mode.Event) return;                       // the event settles back to idle by itself
             if (_mode == Mode.Media && _pointerInside) return;     // keep the card stable under the pointer
 
+            ShowBase();
+        }
+
+        /// <summary>The pill that stays on screen: the music/mic module, else the resting pill, else nothing.</summary>
+        private void ShowBase()
+        {
             if (ShouldShowCompact)
             {
                 if (_mode != Mode.Compact)
@@ -364,7 +426,16 @@ namespace QuickAudioSwitcher.Views
                     Morph(CompactWidth, CompactHeight, CompactRadius, CompactPanel);
                 }
             }
-            else if (_mode == Mode.Compact || _mode == Mode.Media)
+            else if (ShouldShowRest)
+            {
+                UpdateRest();
+                if (_mode != Mode.Rest)
+                {
+                    _mode = Mode.Rest;
+                    Morph(RestWidth, RestHeight, RestRadius, RestPanel);
+                }
+            }
+            else if (_mode != Mode.Hidden)
             {
                 _mode = Mode.Hidden;
                 HideIsland();
@@ -381,17 +452,9 @@ namespace QuickAudioSwitcher.Views
 
         private void SettleToIdle()
         {
-            if (ShouldShowCompact)
-            {
-                UpdateCompact();
-                _mode = Mode.Compact;
-                Morph(CompactWidth, CompactHeight, CompactRadius, CompactPanel);
-            }
-            else
-            {
-                _mode = Mode.Hidden;
-                HideIsland();
-            }
+            UpdateCompact();
+            _mode = Mode.Hidden;        // force ShowBase to re-enter the resting shape after an event or the media card
+            ShowBase();
         }
 
         private async void OnPlayPauseClicked(object sender, RoutedEventArgs e) { if (_nowPlaying != null) await _nowPlaying.TogglePlayPauseAsync(); }

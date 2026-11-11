@@ -1110,6 +1110,26 @@ namespace QuickAudioSwitcher.ViewModels
             }
         }
 
+        public bool IslandShowRest
+        {
+            get => _settings.DynamicIsland.ShowRest;
+            set { if (_settings.DynamicIsland.ShowRest == value) return; _settings.DynamicIsland.ShowRest = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        /// <summary>True: the island follows the screen the pointer is on; false: always the main screen.</summary>
+        public bool IslandOnCursorScreen
+        {
+            get => QuickAudioSwitcher.Core.Services.IslandScreenMode.Normalize(_settings.DynamicIsland.ScreenMode) == QuickAudioSwitcher.Core.Services.IslandScreenMode.Cursor;
+            set
+            {
+                string v = value ? QuickAudioSwitcher.Core.Services.IslandScreenMode.Cursor : QuickAudioSwitcher.Core.Services.IslandScreenMode.Primary;
+                if (_settings.DynamicIsland.ScreenMode == v) return;
+                _settings.DynamicIsland.ScreenMode = v;
+                OnPropertyChanged();
+                _onChangedCallback();
+            }
+        }
+
         public bool IslandShowMicInUse
         {
             get => _settings.DynamicIsland.ShowMicInUse;

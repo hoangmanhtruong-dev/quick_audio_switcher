@@ -210,6 +210,7 @@ namespace QuickAudioSwitcher
                 _island = new DynamicIslandWindow(Settings, _licenseService, _nowPlaying);
                 _osdService = new OsdNotificationService(_osdOverlay, _island,
                     isSuppressed: () => Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen());
+                _island.AttachDeviceService(_deviceService);
                 _ = _nowPlaying.StartAsync();
                 // The island follows the settings toggle and the licence (trial ending turns it back into the classic OSD).
                 _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());

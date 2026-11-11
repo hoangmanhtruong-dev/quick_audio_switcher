@@ -192,6 +192,12 @@ namespace QuickAudioSwitcher.Core.Models
         public bool ShowNowPlaying { get; set; } = true;
         /// <summary>Show an orange dot / "Zoom is using the microphone" while an app is recording.</summary>
         public bool ShowMicInUse { get; set; } = true;
+        /// <summary>Keep a small resting pill (device icon + volume) on screen when nothing else is shown.</summary>
+        public bool ShowRest { get; set; } = true;
+        /// <summary>"Primary" or "Cursor" (the screen the pointer is on when the island appears).</summary>
+        public string ScreenMode { get; set; } = "Primary";
+        /// <summary>Gap between the top of the work area and the island, in DIPs.</summary>
+        public double TopOffsetDip { get; set; } = 6;
     }
 
     public record Point2D(int X, int Y);

@@ -410,6 +410,10 @@ Save them before closing?</value></data>
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Show when an app uses the microphone</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.</value></data>
   <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Show what is playing</value></data>
+  <data name="Settings_IslandRestText" xml:space="preserve"><value>Keep a small pill with the current device and volume at the top of the screen when nothing else is shown.</value></data>
+  <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Resting pill</value></data>
+  <data name="Settings_IslandScreenText" xml:space="preserve"><value>Show the island on the screen where the pointer is, instead of always on the main screen.</value></data>
+  <data name="Settings_IslandScreenTitle" xml:space="preserve"><value>Follow the pointer's screen</value></data>
   <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
   <data name="Settings_IslandText" xml:space="preserve"><value>Shows volume, device and mic changes in a pill at the top of the screen instead of the classic card.</value></data>
   <data name="Settings_IslandTitle" xml:space="preserve"><value>Use the Dynamic Island</value></data>

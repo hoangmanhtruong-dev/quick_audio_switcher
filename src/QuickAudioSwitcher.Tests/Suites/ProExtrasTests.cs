@@ -63,6 +63,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P51_PromoEndNotice_OnlyOnceAndNotForNewInstalls", Test_Promo_End);
             registry.Add("Test_P51_FreeProProgram_CutsTrialAtTheFixedDate", Test_FreePro_Cutoff);
             registry.Add("Test_P52_RadialWheel_SlicesAndDevicePick", Test_Radial);
+            registry.Add("Test_P60_IslandPlacement_TopCenterOnAnyScreenAndDpi", Test_IslandPlacement);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -928,6 +929,28 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.IsTrue(RadialWheel.PickOutput(devices, false, "{spk}") == null, "Already on speakers: nothing to do");
             Assert.AreEqual("{spk}", RadialWheel.PickOutput(devices, false, "{hp}")!.Id, "From headphones to the first speaker");
             Assert.IsTrue(RadialWheel.PickOutput(devices.Where(d => d.Id != "{hp}"), true, "{spk}") == null, "No headphones connected");
+        }
+
+        private static void Test_IslandPlacement()
+        {
+            // 1920 px wide main screen at 100 %: a 420 DIP window is centred, 6 DIP below the top.
+            Assert.AreEqual((750, 6), IslandPlacement.TopCenter(0, 0, 1920, 1.0, 420, 6));
+            // 150 %: the window is 630 px wide and the gap 9 px.
+            Assert.AreEqual((645, 9), IslandPlacement.TopCenter(0, 0, 1920, 1.5, 420, 6));
+            // A second screen to the right of the first, with a taskbar at the top (work area starts 48 px down).
+            Assert.AreEqual((1920 + 750, 48 + 6), IslandPlacement.TopCenter(1920, 48, 1920, 1.0, 420, 6));
+            // A screen left of the main one has negative coordinates.
+            Assert.AreEqual((-1920 + 750, 6), IslandPlacement.TopCenter(-1920, 0, 1920, 1.0, 420, 6));
+            // Nonsense input does not escape.
+            Assert.AreEqual((750, 6), IslandPlacement.TopCenter(0, 0, 1920, 0, 420, 6), "Scale 0 falls back to 100 %");
+            Assert.AreEqual(200, IslandPlacement.TopCenter(0, 0, 1920, 1.0, 420, 99999).Y, "Offset is capped");
+
+            Assert.AreEqual("Cursor", IslandScreenMode.Normalize("cursor"));
+            Assert.AreEqual("Primary", IslandScreenMode.Normalize("whatever"));
+            Assert.AreEqual("Primary", IslandScreenMode.Normalize(null));
+            var d = new DynamicIslandSettings();
+            Assert.IsTrue(d.ShowRest, "The resting pill is the default look");
+            Assert.AreEqual("Primary", d.ScreenMode);
         }
 
         private static void Test_Trimmer()

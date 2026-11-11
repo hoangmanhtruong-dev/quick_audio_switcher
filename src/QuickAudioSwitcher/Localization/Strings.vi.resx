@@ -410,6 +410,10 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Báo khi có app dùng micro</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Giữ một viên thuốc nhỏ với bài đang phát khi có nhạc hoặc video. Rê chuột vào để bấm bài trước, phát/tạm dừng, bài sau.</value></data>
   <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Hiện bài đang phát</value></data>
+  <data name="Settings_IslandRestText" xml:space="preserve"><value>Giữ một viên nhỏ ở đầu màn hình hiện thiết bị đang dùng và mức âm lượng khi không có gì khác để hiện.</value></data>
+  <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Viên nghỉ</value></data>
+  <data name="Settings_IslandScreenText" xml:space="preserve"><value>Hiện Island trên màn hình đang có con trỏ thay vì luôn ở màn hình chính.</value></data>
+  <data name="Settings_IslandScreenTitle" xml:space="preserve"><value>Theo màn hình đang có con trỏ</value></data>
   <data name="Settings_IslandSection" xml:space="preserve"><value>Dynamic Island</value></data>
   <data name="Settings_IslandText" xml:space="preserve"><value>Hiện thay đổi âm lượng, thiết bị và mic trong một viên thuốc ở đầu màn hình, thay cho thẻ OSD cũ.</value></data>
   <data name="Settings_IslandTitle" xml:space="preserve"><value>Dùng Dynamic Island</value></data>

@@ -354,6 +354,20 @@
                             <ui:ToggleSwitch x:Name="ChkIsland" IsChecked="{Binding ProExtras.IslandEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandTitle}"/>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Speaker224"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandRestTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandRestText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandRest" IsChecked="{Binding ProExtras.IslandShowRest, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandRestTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Desktop24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandScreenTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandScreenText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandScreen" IsChecked="{Binding ProExtras.IslandOnCursorScreen, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandScreenTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="MusicNote124"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandNowPlayingTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandNowPlayingText}" Style="{StaticResource RowText}"/></StackPanel>

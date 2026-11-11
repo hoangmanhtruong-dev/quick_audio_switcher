@@ -1858,5 +1858,21 @@
  "Radial_AppDownDone": {
   "en": "App volume down {0}%",
   "vi": "Đã giảm âm lượng app {0}%"
+ },
+ "Settings_IslandRestTitle": {
+  "en": "Resting pill",
+  "vi": "Viên nghỉ"
+ },
+ "Settings_IslandRestText": {
+  "en": "Keep a small pill with the current device and volume at the top of the screen when nothing else is shown.",
+  "vi": "Giữ một viên nhỏ ở đầu màn hình hiện thiết bị đang dùng và mức âm lượng khi không có gì khác để hiện."
+ },
+ "Settings_IslandScreenTitle": {
+  "en": "Follow the pointer's screen",
+  "vi": "Theo màn hình đang có con trỏ"
+ },
+ "Settings_IslandScreenText": {
+  "en": "Show the island on the screen where the pointer is, instead of always on the main screen.",
+  "vi": "Hiện Island trên màn hình đang có con trỏ thay vì luôn ở màn hình chính."
  }
 }

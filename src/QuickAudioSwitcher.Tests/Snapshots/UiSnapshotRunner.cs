@@ -123,6 +123,7 @@ namespace QuickAudioSwitcher.Tests.Snapshots
                 ["island-mic"] = () => CreateIsland(null, micApp: "zoom.exe"),
                 ["island-compact-mic"] = () => CreateIsland(null, playing: true, micApp: "zoom.exe"),
                 ["island-battery"] = () => CreateIsland(i => i.ShowDeviceSwitch("WH-1000XM5", true, 80)),
+                ["island-rest"] = () => CreateIsland(i => { i.AttachDeviceService(CreateDevices()); i.Refresh(); }),
             };
             var selected = only?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
