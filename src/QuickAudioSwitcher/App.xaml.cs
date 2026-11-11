@@ -211,6 +211,8 @@ namespace QuickAudioSwitcher
                 _osdService = new OsdNotificationService(_osdOverlay, _island,
                     isSuppressed: () => Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen());
                 _island.AttachDeviceService(_deviceService);
+                Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+                Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
                 _ = _nowPlaying.StartAsync();
                 // The island follows the settings toggle and the licence (trial ending turns it back into the classic OSD).
                 _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
@@ -939,6 +941,41 @@ namespace QuickAudioSwitcher
 
         private CommandPaletteWindow? _commandPalette;
         private RadialWheelWindow? _radialWheel;
+        private long _lastRescanTicks;
+
+        private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume) RescanDevicesSoon("resume from sleep");
+        }
+
+        private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+        {
+            if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.RemoteConnect
+                or Microsoft.Win32.SessionSwitchReason.ConsoleConnect or Microsoft.Win32.SessionSwitchReason.SessionLogon)
+                RescanDevicesSoon("session " + e.Reason);
+        }
+
+        /// <summary>
+        /// After sleep or a session change Windows needs a moment to bring its audio devices back; wait 2 s, then read the
+        /// devices again from scratch. Several triggers close together become one rescan.
+        /// </summary>
+        private void RescanDevicesSoon(string why)
+        {
+            long now = Environment.TickCount64;
+            long last = System.Threading.Interlocked.Read(ref _lastRescanTicks);
+            if (now - last < 4000) return;
+            System.Threading.Interlocked.Exchange(ref _lastRescanTicks, now);
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                try
+                {
+                    await System.Threading.Tasks.Task.Delay(2000);
+                    DiagnosticLogger.Instance.LogInfo($"[Audio] Rescanning devices after {why}");
+                    _deviceService?.Rescan();
+                }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            });
+        }
         private DateTime _radialClosedAt = DateTime.MinValue;
 
         /// <summary>Pro: hold the shortcut to show the wheel at the pointer, release over a slice to act.</summary>
@@ -1197,6 +1234,8 @@ namespace QuickAudioSwitcher
             _devicePin?.Dispose();
             _safeTransition?.Dispose();
             _sleepTimer?.Dispose();
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
             _micPin?.Dispose();
             _nowPlaying?.Dispose();
 

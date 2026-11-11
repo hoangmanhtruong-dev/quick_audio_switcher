@@ -64,6 +64,7 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P51_FreeProProgram_CutsTrialAtTheFixedDate", Test_FreePro_Cutoff);
             registry.Add("Test_P52_RadialWheel_SlicesAndDevicePick", Test_Radial);
             registry.Add("Test_P60_IslandPlacement_TopCenterOnAnyScreenAndDpi", Test_IslandPlacement);
+            registry.Add("Test_P61_AudioDeviceService_RescanKeepsDevicesAndRaisesChange", Test_Rescan);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -951,6 +952,23 @@ namespace QuickAudioSwitcher.Tests.Suites
             var d = new DynamicIslandSettings();
             Assert.IsTrue(d.ShowRest, "The resting pill is the default look");
             Assert.AreEqual("Primary", d.ScreenMode);
+        }
+
+        private static void Test_Rescan()
+        {
+            // Real endpoint enumerator: after a rescan the same devices must be there and listeners must hear about it.
+            using var svc = new AudioDeviceService(new SettingsManager(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_rescan_" + Guid.NewGuid().ToString("N"))));
+            var before = svc.GetActiveDevices(EDataFlow.eRender).Select(d => d.Id).OrderBy(x => x).ToList();
+            int changed = 0;
+            svc.DevicesChanged += (_, _) => changed++;
+
+            svc.Rescan();
+            svc.Rescan();   // twice in a row must be harmless
+
+            var after = svc.GetActiveDevices(EDataFlow.eRender).Select(d => d.Id).OrderBy(x => x).ToList();
+            Assert.AreEqual(before.Count, after.Count, "Same number of playback devices after a rescan");
+            Assert.IsTrue(before.SequenceEqual(after), "Same devices after a rescan");
+            Assert.IsTrue(changed >= 2, "Listeners are told after every rescan");
         }
 
         private static void Test_Trimmer()

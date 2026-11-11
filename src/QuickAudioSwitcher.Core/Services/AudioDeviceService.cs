@@ -943,6 +943,38 @@ namespace QuickAudioSwitcher.Core.Services
 
         #endregion
 
+        /// <summary>
+        /// After sleep, a Remote Desktop switch or an audio service restart the old subscriptions may be dead and the cached
+        /// list stale: drop them all, subscribe again and read the devices afresh. Never trusts the previous state.
+        /// </summary>
+        public void Rescan()
+        {
+            if (_disposed) return;
+            if (NeedsMta) { Task.Run(Rescan).GetAwaiter().GetResult(); return; }
+            try
+            {
+                foreach (var wrapper in _volumeCallbacks.Values) wrapper.Dispose();
+                _volumeCallbacks.Clear();
+                _endpointMeters.Clear();
+                _deviceNameCache.Clear();
+                _cachedDevices.Clear();
+
+                try { _enumerator.UnregisterEndpointNotificationCallback(this); }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+                _enumerator.RegisterEndpointNotificationCallback(this);
+
+                InitializeDefaultDeviceTrackers();
+                GetActiveDevices(EDataFlow.eRender);     // re-registers a volume callback for each active device
+                GetActiveDevices(EDataFlow.eCapture);
+                DiagnosticLogger.Instance.LogInfo("[AudioDeviceService] Rescan done");
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("[AudioDeviceService] Rescan failed", ex);
+            }
+            DevicesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public void Dispose()
         {
             if (_disposed) return;

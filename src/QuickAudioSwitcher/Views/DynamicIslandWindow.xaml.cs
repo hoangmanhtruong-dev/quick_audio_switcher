@@ -47,7 +47,7 @@ namespace QuickAudioSwitcher.Views
         private readonly INowPlayingService? _nowPlaying;
         private IMicrophoneWatcher? _micWatcher;
         private IAudioDeviceService? _devices;
-        private bool _restRefreshQueued;
+        private readonly DispatcherTimer _restTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
         private double _restRatio;
         private readonly DispatcherTimer _eventTimer;
         private readonly DispatcherTimer _leaveTimer;
@@ -97,6 +97,12 @@ namespace QuickAudioSwitcher.Views
             _timelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _timelineTimer.Tick += (_, _) => UpdateTimeline();
 
+            _restTimer.Tick += (_, _) =>
+            {
+                _restTimer.Stop();
+                if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
+            };
+
             // The track is measured after the pill has grown to its size, so the fill follows the real width.
             RestTrack.SizeChanged += (_, _) => RestFill.Width = _restRatio * RestTrack.ActualWidth;
 
@@ -133,17 +139,9 @@ namespace QuickAudioSwitcher.Views
             QueueRestRefresh();
         }
 
-        /// <summary>Several audio events arrive together (one per role): update the pill once, shortly after.</summary>
-        private void QueueRestRefresh()
-        {
-            if (_restRefreshQueued) return;
-            _restRefreshQueued = true;
-            Dispatcher.BeginInvoke(() =>
-            {
-                _restRefreshQueued = false;
-                if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
-            }, DispatcherPriority.Background);
-        }
+        /// <summary>Windows raises several events for one change (one per role): update the pill once, 150 ms after the first.</summary>
+        private void QueueRestRefresh() =>
+            Dispatcher.BeginInvoke(() => { if (!_restTimer.IsEnabled) _restTimer.Start(); });
 
         private bool ShouldShowRest => IsActive && _settings.DynamicIsland.ShowRest && _devices != null;
 

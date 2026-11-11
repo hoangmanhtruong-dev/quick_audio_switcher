@@ -26,5 +26,8 @@ namespace QuickAudioSwitcher.Core.Services
 
         /// <summary>When the app itself last asked Windows to change a default device (UTC); MinValue = never.</summary>
         DateTime LastDefaultSetByAppUtc => DateTime.MinValue;
+
+        /// <summary>Forgets everything cached about the devices and subscribes again (after sleep, a remote session or an audio service restart).</summary>
+        void Rescan() { }
     }
 }
