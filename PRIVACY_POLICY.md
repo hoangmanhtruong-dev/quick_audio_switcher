@@ -17,8 +17,10 @@ To work, the app uses standard Windows APIs **locally on your PC only**:
 - **Foreground app:** the name of the active window's process, used only for your own auto-switch rules and the "volume of the focused app" shortcut.
 - **Keyboard and mouse shortcuts:** the app listens for the hotkeys you configure. It does not log or store keystrokes.
 - **Bluetooth battery level** of connected audio devices, when Windows exposes it.
+- **Currently playing media:** if you turn on the optional Dynamic Island, the app reads the title, artist and cover art of the track playing in Windows' media session, only to show it on screen. It is kept in memory, never saved or sent anywhere.
+- **Pro offer dates:** the date you first used the app and the end date of the free Pro offer, stored on your PC to know whether Pro features are available.
 
-Your preferences (hotkeys, profiles, rules, theme, language) and a small diagnostic log (no personal data) are stored only on your PC under `%LOCALAPPDATA%`. They are removed when you uninstall the app.
+Your preferences (hotkeys, profiles, rules, favourite and hidden devices, device names you chose, theme, language) and a small diagnostic log (no personal data) are stored only on your PC under `%LOCALAPPDATA%`. They are removed when you uninstall the app.
 
 ## 3. Network connections
 
