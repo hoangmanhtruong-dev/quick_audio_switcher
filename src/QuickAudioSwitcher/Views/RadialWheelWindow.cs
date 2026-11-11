@@ -134,6 +134,13 @@ namespace QuickAudioSwitcher.Views
                 _wedges[i].Fill = Brush(RadialWheel.Layout[i] == action ? "#F00067C0" : "#E61F1F1F");
         }
 
+        /// <summary>Highlights a slice without a pointer. Used by the snapshot tool.</summary>
+        public void PreviewHover(RadialAction action)
+        {
+            for (int i = 0; i < 4; i++)
+                _wedges[i].Fill = Brush(RadialWheel.Layout[i] == action ? "#F00067C0" : "#E61F1F1F");
+        }
+
         private static bool IsDown(int vk) => (Win32Native.GetAsyncKeyState(vk) & 0x8000) != 0;
 
         private void Finish(RadialAction action)

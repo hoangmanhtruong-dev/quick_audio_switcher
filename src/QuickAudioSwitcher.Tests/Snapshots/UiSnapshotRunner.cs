@@ -126,6 +126,7 @@ namespace QuickAudioSwitcher.Tests.Snapshots
                 ["island-rest"] = () => CreateIsland(i => { i.AttachDeviceService(CreateDevices()); i.Refresh(); }),
                 ["island-peek"] = () => CreateIsland(i => { i.AttachDeviceService(CreateDevices()); i.Refresh(); i.ExpandPeek(); }),
                 ["island-panel"] = () => CreateIsland(i => { i.AttachDeviceService(CreateDevices()); i.Refresh(); i.ExpandPanel(); }),
+                ["radial"] = () => { var w = new RadialWheelWindow(0x52, a => Loc.Get(a switch { RadialAction.Headphones => "Radial_Headphones", RadialAction.Speakers => "Radial_Speakers", RadialAction.MicMute => "Radial_MicMute", _ => "Radial_AppDown" })); w.PreviewHover(RadialAction.Headphones); return w; },
                 ["island-plug"] = () => CreateIsland(i => { i.AttachDeviceService(CreateDevices()); i.ShowPlugged("AirPods Pro", "{ap}", EDataFlow.eRender); }),
             };
             var selected = only?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -347,7 +348,8 @@ namespace QuickAudioSwitcher.Tests.Snapshots
             double h = Math.Ceiling(root.ActualHeight > 0 ? root.ActualHeight : window.ActualHeight);
             if (w <= 0 || h <= 0) throw new InvalidOperationException($"Nothing to render ({w}x{h})");
 
-            const double scale = 1.5;
+            // QAS_SNAPSHOT_SCALE=3 gives crisp images for promotional screenshots (default 1.5).
+            double scale = double.TryParse(Environment.GetEnvironmentVariable("QAS_SNAPSHOT_SCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var envScale) && envScale is >= 1 and <= 4 ? envScale : 1.5;
             var bmp = new RenderTargetBitmap((int)(w * scale), (int)(h * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
 
             // Paint the window background first (acrylic/mica is not captured by RenderTargetBitmap).
