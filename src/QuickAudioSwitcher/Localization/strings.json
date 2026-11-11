@@ -1874,5 +1874,53 @@
  "Settings_IslandScreenText": {
   "en": "Show the island on the screen where the pointer is, instead of always on the main screen.",
   "vi": "Hiện Island trên màn hình đang có con trỏ thay vì luôn ở màn hình chính."
+ },
+ "Island_Connected": {
+  "en": "Connected",
+  "vi": "Đã kết nối"
+ },
+ "Island_UseNow": {
+  "en": "Use now",
+  "vi": "Dùng ngay"
+ },
+ "Island_Disconnected": {
+  "en": "Disconnected",
+  "vi": "Đã ngắt"
+ },
+ "Island_DisconnectedMoved": {
+  "en": "{0} → now {1}",
+  "vi": "{0} → chuyển sang {1}"
+ },
+ "Island_NoDevice": {
+  "en": "No audio device found",
+  "vi": "Không tìm thấy thiết bị âm thanh"
+ },
+ "Island_PeekMute": {
+  "en": "Mute or unmute the speakers",
+  "vi": "Tắt hoặc bật tiếng loa"
+ },
+ "Island_PeekMic": {
+  "en": "Mute or unmute the microphone",
+  "vi": "Tắt hoặc bật mic"
+ },
+ "Island_PeekSwitch": {
+  "en": "Switch to the next playback device",
+  "vi": "Đổi sang thiết bị phát kế tiếp"
+ },
+ "Settings_IslandChangeTitle": {
+  "en": "Announce device changes",
+  "vi": "Báo khi đổi thiết bị mặc định"
+ },
+ "Settings_IslandChangeText": {
+  "en": "Shows the new playback or recording device, also when Windows or another app changed it.",
+  "vi": "Hiện thiết bị phát hoặc thu mới, kể cả khi Windows hay app khác đổi."
+ },
+ "Settings_IslandPlugTitle": {
+  "en": "Announce plugging and unplugging",
+  "vi": "Báo khi cắm hoặc rút thiết bị"
+ },
+ "Settings_IslandPlugText": {
+  "en": "A new device offers a \"Use now\" button; unplugging the device in use says where the sound went.",
+  "vi": "Thiết bị mới kèm nút \"Dùng ngay\"; rút thiết bị đang dùng thì báo âm thanh chuyển sang đâu."
  }
 }

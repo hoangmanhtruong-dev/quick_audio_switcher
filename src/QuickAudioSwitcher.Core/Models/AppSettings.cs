@@ -194,6 +194,10 @@ namespace QuickAudioSwitcher.Core.Models
         public bool ShowMicInUse { get; set; } = true;
         /// <summary>Keep a small resting pill (device icon + volume) on screen when nothing else is shown.</summary>
         public bool ShowRest { get; set; } = true;
+        /// <summary>Announce a change of the default playback / recording device (also when Windows or another app made it).</summary>
+        public bool NoticeDeviceChange { get; set; } = true;
+        /// <summary>Announce a device being connected (with a "Use now" button) or the device in use being unplugged.</summary>
+        public bool NoticePlugUnplug { get; set; } = true;
         /// <summary>"Primary" or "Cursor" (the screen the pointer is on when the island appears).</summary>
         public string ScreenMode { get; set; } = "Primary";
         /// <summary>Gap between the top of the work area and the island, in DIPs.</summary>

@@ -211,6 +211,12 @@ namespace QuickAudioSwitcher
                 _osdService = new OsdNotificationService(_osdOverlay, _island,
                     isSuppressed: () => Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen());
                 _island.AttachDeviceService(_deviceService);
+                _island.UseDeviceRequested += (id, flow) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (flow == EDataFlow.eRender) DeviceSwitch.SetOutput(_deviceService, id, Settings.Devices.KeepCommunicationsLinked);
+                    else DeviceSwitch.SetInput(_deviceService, id);
+                });
+                _island.QuickSwitchRequested += () => Dispatcher.BeginInvoke(QuickSwitchOutput);
                 Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
                 Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
                 _ = _nowPlaying.StartAsync();
@@ -942,6 +948,21 @@ namespace QuickAudioSwitcher
         private CommandPaletteWindow? _commandPalette;
         private RadialWheelWindow? _radialWheel;
         private long _lastRescanTicks;
+
+        /// <summary>The island's quick-switch button: next playback device, favourites first (when there are at least two).</summary>
+        private void QuickSwitchOutput()
+        {
+            var hidden = Settings.Devices.HiddenDeviceIds;
+            var pool = _deviceService.GetActiveDevices(EDataFlow.eRender).Where(d => !d.IsHidden && !hidden.Contains(d.Id)).ToList();
+            var favourites = pool.Where(d => Settings.Devices.FavoriteRenderDeviceIds.Contains(d.Id)).ToList();
+            if (favourites.Count >= 2) pool = favourites;
+
+            var current = _deviceService.GetDefaultDevice(EDataFlow.eRender);
+            var next = DeviceCycler.Next(pool, current?.Id);
+            if (next == null) return;
+            DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
+            _osdService.ShowDeviceSwitch(next.DisplayName, true);
+        }
 
         private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
         {

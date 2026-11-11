@@ -87,11 +87,19 @@ Details are in the log file:
   <data name="Hotkey_NotAssigned" xml:space="preserve"><value>Not set</value></data>
   <data name="Hotkey_RecordingPrompt" xml:space="preserve"><value>Press a key combination (Esc to cancel)...</value></data>
   <data name="Hotkey_ShiftOnly" xml:space="preserve"><value>Shift alone cannot be used as the modifier for a regular key.</value></data>
+  <data name="Island_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Island_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Island_DisconnectedMoved" xml:space="preserve"><value>{0} → now {1}</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} is using the microphone</value></data>
   <data name="Island_MicSomeApp" xml:space="preserve"><value>An app</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Next track</value></data>
+  <data name="Island_NoDevice" xml:space="preserve"><value>No audio device found</value></data>
+  <data name="Island_PeekMic" xml:space="preserve"><value>Mute or unmute the microphone</value></data>
+  <data name="Island_PeekMute" xml:space="preserve"><value>Mute or unmute the speakers</value></data>
+  <data name="Island_PeekSwitch" xml:space="preserve"><value>Switch to the next playback device</value></data>
   <data name="Island_PlayPause" xml:space="preserve"><value>Play or pause</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Previous track</value></data>
+  <data name="Island_UseNow" xml:space="preserve"><value>Use now</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Same as Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>
@@ -406,10 +414,14 @@ Save them before closing?</value></data>
   <data name="Settings_FocusText" xml:space="preserve"><value>Mute every app except the one you're using. Press again to bring them back.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Focus mode</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Settings_IslandChangeText" xml:space="preserve"><value>Shows the new playback or recording device, also when Windows or another app changed it.</value></data>
+  <data name="Settings_IslandChangeTitle" xml:space="preserve"><value>Announce device changes</value></data>
   <data name="Settings_IslandMicText" xml:space="preserve"><value>An orange dot appears on the island while an app is recording, so you always know who is listening.</value></data>
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Show when an app uses the microphone</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Keeps a small pill with the current track while music or video plays. Hover it for previous, play/pause and next.</value></data>
   <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Show what is playing</value></data>
+  <data name="Settings_IslandPlugText" xml:space="preserve"><value>A new device offers a "Use now" button; unplugging the device in use says where the sound went.</value></data>
+  <data name="Settings_IslandPlugTitle" xml:space="preserve"><value>Announce plugging and unplugging</value></data>
   <data name="Settings_IslandRestText" xml:space="preserve"><value>Keep a small pill with the current device and volume at the top of the screen when nothing else is shown.</value></data>
   <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Resting pill</value></data>
   <data name="Settings_IslandScreenText" xml:space="preserve"><value>Show the island on the screen where the pointer is, instead of always on the main screen.</value></data>

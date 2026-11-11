@@ -65,6 +65,9 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P52_RadialWheel_SlicesAndDevicePick", Test_Radial);
             registry.Add("Test_P60_IslandPlacement_TopCenterOnAnyScreenAndDpi", Test_IslandPlacement);
             registry.Add("Test_P61_AudioDeviceService_RescanKeepsDevicesAndRaisesChange", Test_Rescan);
+            registry.Add("Test_P62_IslandMachine_HoverPeekAndLeave", Test_Island_Hover);
+            registry.Add("Test_P62_IslandMachine_NoticeRules", Test_Island_Notice);
+            registry.Add("Test_P63_DeviceChangeDetector_PlugUnplugDefault", Test_DeviceChanges);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -969,6 +972,135 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.AreEqual(before.Count, after.Count, "Same number of playback devices after a rescan");
             Assert.IsTrue(before.SequenceEqual(after), "Same devices after a rescan");
             Assert.IsTrue(changed >= 2, "Listeners are told after every rescan");
+        }
+
+        private static void Test_Island_Hover()
+        {
+            var t = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);
+            var m = new IslandStateMachine();
+            Assert.IsTrue(m.NextDeadline == null, "Nothing pending while idle: no polling");
+
+            m.PointerEntered(t);
+            m.Tick(t.AddMilliseconds(100));
+            Assert.AreEqual(IslandState.Rest, m.State, "Not yet: the pointer must rest for 150 ms");
+            m.Tick(t.AddMilliseconds(150));
+            Assert.AreEqual(IslandState.Peek, m.State);
+
+            m.PointerLeft(t.AddSeconds(1));
+            m.Tick(t.AddSeconds(1).AddMilliseconds(399));
+            Assert.AreEqual(IslandState.Peek, m.State, "Stays open for 400 ms after leaving");
+            m.PointerEntered(t.AddSeconds(1).AddMilliseconds(399));
+            m.Tick(t.AddSeconds(3));
+            Assert.AreEqual(IslandState.Peek, m.State, "Coming back cancels the shrink");
+            m.PointerLeft(t.AddSeconds(3));
+            m.Tick(t.AddSeconds(3).AddMilliseconds(400));
+            Assert.AreEqual(IslandState.Rest, m.State);
+
+            var t2 = t.AddMinutes(1);
+            m.PointerEntered(t2);
+            m.PointerLeft(t2.AddMilliseconds(80));
+            m.Tick(t2.AddSeconds(1));
+            Assert.AreEqual(IslandState.Rest, m.State, "A brush past is ignored");
+
+            var t3 = t.AddMinutes(2);
+            m.PointerEntered(t3, canPeek: false);
+            m.Tick(t3.AddSeconds(1));
+            Assert.AreEqual(IslandState.Rest, m.State, "The music pill opens its own card: no peek");
+        }
+
+        private static void Test_Island_Notice()
+        {
+            var t = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);
+            var m = new IslandStateMachine();
+            var absorbed = new List<IslandNotice>();
+            m.NoticeAbsorbed += absorbed.Add;
+
+            m.Notify(new IslandNotice("device", "Playing", "Sony WH-1000XM5"), t);
+            Assert.AreEqual(IslandState.Notice, m.State);
+            m.Tick(t.AddMilliseconds(2499));
+            Assert.AreEqual(IslandState.Notice, m.State);
+            m.Tick(t.AddMilliseconds(2500));
+            Assert.AreEqual(IslandState.Rest, m.State, "Collapses after 2.5 s");
+
+            m.Notify(new IslandNotice("a", "A", "old"), t);
+            m.Notify(new IslandNotice("b", "B", "new"), t.AddSeconds(2));
+            Assert.AreEqual("new", m.Notice!.Text);
+            m.Tick(t.AddSeconds(4));
+            Assert.AreEqual(IslandState.Notice, m.State, "Timer restarted by the newer notice");
+            m.Tick(t.AddSeconds(4.6));
+            Assert.AreEqual(IslandState.Rest, m.State);
+
+            m.Notify(new IslandNotice("plug", "Connected", "AirPods", ActionLabel: "Use now", ActionDeviceId: "{ap}"), t.AddMinutes(1));
+            m.Tick(t.AddMinutes(1).AddSeconds(4.9));
+            Assert.AreEqual(IslandState.Notice, m.State, "A notice with a button stays 5 s");
+            m.Tick(t.AddMinutes(1).AddSeconds(5));
+            Assert.AreEqual(IslandState.Rest, m.State);
+
+            var t2 = t.AddMinutes(2);
+            m.Notify(new IslandNotice("x", "X", "y"), t2);
+            m.PointerEntered(t2.AddMilliseconds(300));
+            Assert.AreEqual(IslandState.Peek, m.State, "Pointer entering during a notice turns it into a peek");
+            m.Tick(t2.AddSeconds(10));
+            Assert.AreEqual(IslandState.Peek, m.State, "The auto-collapse timer is gone");
+
+            m.Notify(new IslandNotice("vol", "Volume", "40%"), t2.AddSeconds(11));
+            Assert.AreEqual(IslandState.Peek, m.State, "A notice never interrupts a peek");
+            Assert.AreEqual(1, absorbed.Count);
+
+            m.Reset();
+            for (int i = 0; i < 10; i++) m.Notify(new IslandNotice("k", "K", "n" + i), t2.AddMinutes(1).AddMilliseconds(i * 50));
+            Assert.AreEqual("n9", m.Notice!.Text, "A burst keeps only the newest");
+            Assert.AreEqual(IslandState.Notice, m.State);
+        }
+
+        private static void Test_DeviceChanges()
+        {
+            AudioDeviceInfo Out(string id, string name) => Dev(id, name, 0.5f);
+            AudioDeviceInfo In(string id, string name) =>
+                new(id, name, name, EDataFlow.eCapture, DeviceState.Active, false, false, 0.5f, false, false, null, null, false);
+
+            var det = new DeviceChangeDetector();
+            var spk = Out("{spk}", "Speakers");
+            var mic = In("{mic}", "Blue Yeti");
+
+            Assert.AreEqual(0, det.Update([spk, mic], "{spk}", "{mic}").Count, "The first snapshot only primes: no start-up noise");
+            Assert.AreEqual(0, det.Update([spk, mic], "{spk}", "{mic}").Count, "A rescan that finds the same devices says nothing");
+
+            var ap = Out("{ap}", "AirPods Pro");
+            var plug = det.Update([spk, mic, ap], "{spk}", "{mic}");
+            Assert.AreEqual(1, plug.Count);
+            Assert.AreEqual(DeviceChangeKind.Plugged, plug[0].Kind);
+            Assert.AreEqual("AirPods Pro", plug[0].Name);
+
+            var det2 = new DeviceChangeDetector();
+            det2.Update([spk], "{spk}", null);
+            var auto = det2.Update([spk, ap], "{ap}", null);
+            Assert.AreEqual(1, auto.Count, "Windows switched by itself: only the default announcement");
+            Assert.AreEqual(DeviceChangeKind.DefaultChanged, auto[0].Kind);
+            Assert.AreEqual("AirPods Pro", auto[0].Name);
+
+            det.Update([spk, mic, ap], "{ap}", "{mic}");
+            var unplug = det.Update([spk, mic], "{spk}", "{mic}");
+            Assert.AreEqual(1, unplug.Count, "Unplug + default move is one announcement");
+            Assert.AreEqual(DeviceChangeKind.UnpluggedWasDefault, unplug[0].Kind);
+            Assert.AreEqual("AirPods Pro", unplug[0].Name);
+            Assert.AreEqual("Speakers", unplug[0].ReplacementName);
+
+            det.Update([spk, mic, ap], "{spk}", "{mic}");
+            Assert.AreEqual(0, det.Update([spk, mic], "{spk}", "{mic}").Count, "Unplugging something not in use is silent");
+
+            var mic2 = In("{mic2}", "Headset mic");
+            det.Update([spk, mic, mic2], "{spk}", "{mic}");
+            var micChange = det.Update([spk, mic, mic2], "{spk}", "{mic2}");
+            Assert.AreEqual(1, micChange.Count);
+            Assert.AreEqual(EDataFlow.eCapture, micChange[0].Flow);
+            Assert.AreEqual("Headset mic", micChange[0].Name);
+
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.AreEqual(1, det.Update([spk, mic, mic2, ap], "{spk}", "{mic2}").Count, "plug " + i);
+                Assert.AreEqual(0, det.Update([spk, mic, mic2], "{spk}", "{mic2}").Count, "unplug (not in use) " + i);
+            }
         }
 
         private static void Test_Trimmer()

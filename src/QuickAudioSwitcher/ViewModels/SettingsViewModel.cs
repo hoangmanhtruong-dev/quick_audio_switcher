@@ -1110,6 +1110,18 @@ namespace QuickAudioSwitcher.ViewModels
             }
         }
 
+        public bool IslandNoticeDeviceChange
+        {
+            get => _settings.DynamicIsland.NoticeDeviceChange;
+            set { if (_settings.DynamicIsland.NoticeDeviceChange == value) return; _settings.DynamicIsland.NoticeDeviceChange = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool IslandNoticePlugUnplug
+        {
+            get => _settings.DynamicIsland.NoticePlugUnplug;
+            set { if (_settings.DynamicIsland.NoticePlugUnplug == value) return; _settings.DynamicIsland.NoticePlugUnplug = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         public bool IslandShowRest
         {
             get => _settings.DynamicIsland.ShowRest;

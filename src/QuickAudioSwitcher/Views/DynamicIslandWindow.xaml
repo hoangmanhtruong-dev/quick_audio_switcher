@@ -84,6 +84,45 @@
                              VerticalAlignment="Top" Margin="0,-9,-6,0" Visibility="Collapsed"/>
                 </Grid>
 
+                <!-- Peek: quick controls when the pointer rests on the pill -->
+                <Grid x:Name="PeekPanel" Margin="14,0,8,0" Visibility="Collapsed" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon x:Name="PeekIcon" Symbol="Speaker224" FontSize="20" Foreground="{StaticResource IslandText}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Grid>
+                            <TextBlock x:Name="PeekName" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource IslandText}"
+                                       TextTrimming="CharacterEllipsis" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="PeekPercent" FontSize="11" Foreground="{StaticResource IslandSubtext}" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <!-- Draggable volume bar: the transparent grid gives a taller grab area than the 5 px line -->
+                        <Grid x:Name="PeekTrackHit" Height="16" Background="Transparent" Cursor="Hand"
+                              MouseLeftButtonDown="OnPeekTrackDown" MouseMove="OnPeekTrackMove" MouseLeftButtonUp="OnPeekTrackUp">
+                            <Border x:Name="PeekTrack" Height="5" CornerRadius="2.5" Background="#33FFFFFF" ClipToBounds="True" IsHitTestVisible="False">
+                                <Border x:Name="PeekFill" HorizontalAlignment="Left" Width="0" CornerRadius="2.5" Background="#FF4CC2FF"/>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
+                        <Button x:Name="BtnPeekMute" Style="{StaticResource IslandButton}" Width="36" Click="OnPeekMuteClicked"
+                                AutomationProperties.Name="{loc:Tr Island_PeekMute}">
+                            <ui:SymbolIcon x:Name="PeekMuteIcon" Symbol="Speaker224" FontSize="18" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                        <Button x:Name="BtnPeekMic" Style="{StaticResource IslandButton}" Width="36" Click="OnPeekMicClicked"
+                                AutomationProperties.Name="{loc:Tr Island_PeekMic}">
+                            <ui:SymbolIcon x:Name="PeekMicIcon" Symbol="Mic24" FontSize="18" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                        <Button x:Name="BtnPeekSwitch" Style="{StaticResource IslandButton}" Width="36" Click="OnPeekSwitchClicked"
+                                AutomationProperties.Name="{loc:Tr Island_PeekSwitch}">
+                            <ui:SymbolIcon Symbol="ArrowSwap24" FontSize="18" Foreground="{StaticResource IslandText}"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
                 <!-- Compact: what is playing and/or who is using the microphone -->
                 <StackPanel x:Name="CompactPanel" Orientation="Horizontal" VerticalAlignment="Center"
                             HorizontalAlignment="Center" Margin="12,0" Visibility="Collapsed">
@@ -129,6 +168,20 @@
                             <TextBlock x:Name="EventBatteryText" FontSize="12" FontWeight="SemiBold" Foreground="#FF6CCB5F"/>
                         </StackPanel>
                     </Border>
+                    <!-- Button of an interactive notice ("Use now") -->
+                    <Button x:Name="EventAction" Grid.Row="0" Grid.Column="2" Visibility="Collapsed" Margin="12,0,0,0" VerticalAlignment="Center"
+                            Focusable="False" Cursor="Hand" Click="OnEventActionClicked">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" CornerRadius="14" Background="#FF4CC2FF" Padding="14,6">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="#FF000000"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                     <Border x:Name="EventTrack" Grid.Row="1" Grid.ColumnSpan="3" Height="4" CornerRadius="2"
                             Background="#33FFFFFF" Margin="0,9,0,0" ClipToBounds="True">
                         <Border x:Name="EventFill" HorizontalAlignment="Left" Width="0" CornerRadius="2" Background="#FF4CC2FF"/>

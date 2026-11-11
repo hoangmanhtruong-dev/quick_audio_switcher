@@ -87,11 +87,19 @@ Chi tiết xem tại file log:
   <data name="Hotkey_NotAssigned" xml:space="preserve"><value>Chưa gán</value></data>
   <data name="Hotkey_RecordingPrompt" xml:space="preserve"><value>Bấm tổ hợp phím (Esc để hủy)...</value></data>
   <data name="Hotkey_ShiftOnly" xml:space="preserve"><value>Phím Shift đơn lẻ không thể dùng làm phím bổ trợ cho ký tự thông thường.</value></data>
+  <data name="Island_Connected" xml:space="preserve"><value>Đã kết nối</value></data>
+  <data name="Island_Disconnected" xml:space="preserve"><value>Đã ngắt</value></data>
+  <data name="Island_DisconnectedMoved" xml:space="preserve"><value>{0} → chuyển sang {1}</value></data>
   <data name="Island_MicInUse" xml:space="preserve"><value>{0} đang dùng micro</value></data>
   <data name="Island_MicSomeApp" xml:space="preserve"><value>Một ứng dụng</value></data>
   <data name="Island_Next" xml:space="preserve"><value>Bài tiếp theo</value></data>
+  <data name="Island_NoDevice" xml:space="preserve"><value>Không tìm thấy thiết bị âm thanh</value></data>
+  <data name="Island_PeekMic" xml:space="preserve"><value>Tắt hoặc bật mic</value></data>
+  <data name="Island_PeekMute" xml:space="preserve"><value>Tắt hoặc bật tiếng loa</value></data>
+  <data name="Island_PeekSwitch" xml:space="preserve"><value>Đổi sang thiết bị phát kế tiếp</value></data>
   <data name="Island_PlayPause" xml:space="preserve"><value>Phát hoặc tạm dừng</value></data>
   <data name="Island_Previous" xml:space="preserve"><value>Bài trước</value></data>
+  <data name="Island_UseNow" xml:space="preserve"><value>Dùng ngay</value></data>
   <data name="Lang_English" xml:space="preserve"><value>English</value></data>
   <data name="Lang_System" xml:space="preserve"><value>Theo Windows</value></data>
   <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt</value></data>
@@ -406,10 +414,14 @@ Bạn có muốn lưu các thay đổi này trước khi đóng không?</value><
   <data name="Settings_FocusText" xml:space="preserve"><value>Tắt tiếng mọi ứng dụng trừ ứng dụng bạn đang dùng. Bấm lần nữa để bật lại.</value></data>
   <data name="Settings_FocusTitle" xml:space="preserve"><value>Chế độ tập trung</value></data>
   <data name="Settings_Import" xml:space="preserve"><value>Nhập</value></data>
+  <data name="Settings_IslandChangeText" xml:space="preserve"><value>Hiện thiết bị phát hoặc thu mới, kể cả khi Windows hay app khác đổi.</value></data>
+  <data name="Settings_IslandChangeTitle" xml:space="preserve"><value>Báo khi đổi thiết bị mặc định</value></data>
   <data name="Settings_IslandMicText" xml:space="preserve"><value>Hiện chấm cam trên Island khi có app đang thu âm, để bạn luôn biết ai đang nghe.</value></data>
   <data name="Settings_IslandMicTitle" xml:space="preserve"><value>Báo khi có app dùng micro</value></data>
   <data name="Settings_IslandNowPlayingText" xml:space="preserve"><value>Giữ một viên thuốc nhỏ với bài đang phát khi có nhạc hoặc video. Rê chuột vào để bấm bài trước, phát/tạm dừng, bài sau.</value></data>
   <data name="Settings_IslandNowPlayingTitle" xml:space="preserve"><value>Hiện bài đang phát</value></data>
+  <data name="Settings_IslandPlugText" xml:space="preserve"><value>Thiết bị mới kèm nút "Dùng ngay"; rút thiết bị đang dùng thì báo âm thanh chuyển sang đâu.</value></data>
+  <data name="Settings_IslandPlugTitle" xml:space="preserve"><value>Báo khi cắm hoặc rút thiết bị</value></data>
   <data name="Settings_IslandRestText" xml:space="preserve"><value>Giữ một viên nhỏ ở đầu màn hình hiện thiết bị đang dùng và mức âm lượng khi không có gì khác để hiện.</value></data>
   <data name="Settings_IslandRestTitle" xml:space="preserve"><value>Viên nghỉ</value></data>
   <data name="Settings_IslandScreenText" xml:space="preserve"><value>Hiện Island trên màn hình đang có con trỏ thay vì luôn ở màn hình chính.</value></data>

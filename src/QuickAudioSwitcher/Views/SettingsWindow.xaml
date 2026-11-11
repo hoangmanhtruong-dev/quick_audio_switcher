@@ -361,6 +361,20 @@
                             <ui:ToggleSwitch x:Name="ChkIslandRest" IsChecked="{Binding ProExtras.IslandShowRest, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandRestTitle}"/>
                         </ui:CardControl>
                         <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="ArrowSwap24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandChangeTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandChangeText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandChange" IsChecked="{Binding ProExtras.IslandNoticeDeviceChange, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandChangeTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="PlugConnected24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandPlugTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandPlugText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandPlug" IsChecked="{Binding ProExtras.IslandNoticePlugUnplug, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandPlugTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Desktop24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandScreenTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandScreenText}" Style="{StaticResource RowText}"/></StackPanel>

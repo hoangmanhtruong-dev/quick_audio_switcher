@@ -30,9 +30,10 @@ namespace QuickAudioSwitcher.Views
     /// </summary>
     public partial class DynamicIslandWindow : Window
     {
-        private enum Mode { Hidden, Rest, Compact, Event, Media }
+        private enum Mode { Hidden, Rest, Peek, Compact, Event, Media }
 
         private const double RestWidth = 140, RestHeight = 32, RestRadius = 16;
+        private const double PeekWidth = 360, PeekHeight = 56, PeekRadius = 28;
         private const double CompactWidth = 240, CompactHeight = 36, CompactRadius = 18;
         private const double EventWidth = 340, EventRadius = 28;
         private const double MediaWidth = 380, MediaHeight = 168, MediaRadius = 30;
@@ -48,7 +49,20 @@ namespace QuickAudioSwitcher.Views
         private IMicrophoneWatcher? _micWatcher;
         private IAudioDeviceService? _devices;
         private readonly DispatcherTimer _restTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+        private readonly IslandStateMachine _machine = new();
+        private readonly DispatcherTimer _machineTimer = new();
+        private readonly DeviceChangeDetector _detector = new();
+        private DateTime _lastAppDeviceNoticeUtc = DateTime.MinValue;
+        private double _eventHeight = 60;
+        private Action? _eventAction;
+        private bool _draggingVolume;
+
+        /// <summary>The user pressed "Use now" on a connected device (id, playback or recording).</summary>
+        public event Action<string, EDataFlow>? UseDeviceRequested;
+        /// <summary>The user pressed the quick-switch button in the peek.</summary>
+        public event Action? QuickSwitchRequested;
         private double _restRatio;
+        private double _peekRatio;
         private readonly DispatcherTimer _eventTimer;
         private readonly DispatcherTimer _leaveTimer;
         private readonly DispatcherTimer _timelineTimer;
@@ -81,10 +95,13 @@ namespace QuickAudioSwitcher.Views
             _micWatcher = micWatcher;
             QuickAudioSwitcher.Themes.ThemeResources.EnsureLoaded(this);
             InitializeComponent();
-            _panels = [RestPanel, CompactPanel, EventPanel, MediaPanel];
+            _panels = [RestPanel, PeekPanel, CompactPanel, EventPanel, MediaPanel];
 
-            _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };
-            _eventTimer.Tick += (_, _) => { _eventTimer.Stop(); SettleToIdle(); };
+            _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1800) };   // kept for Refresh(); the machine owns notice timing now
+
+            _machine.StateChanged += OnMachineState;
+            _machine.NoticeAbsorbed += _ => { if (_mode == Mode.Peek) UpdatePeek(); };
+            _machineTimer.Tick += (_, _) => { _machineTimer.Stop(); _machine.Tick(DateTime.UtcNow); ArmMachineTimer(); };
 
             _leaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
             _leaveTimer.Tick += (_, _) =>
@@ -100,22 +117,30 @@ namespace QuickAudioSwitcher.Views
             _restTimer.Tick += (_, _) =>
             {
                 _restTimer.Stop();
-                if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
+                RunDeviceDetector(announce: true);
+                if (_mode == Mode.Peek) { if (!_draggingVolume) UpdatePeek(); }
+                else if (_mode == Mode.Rest || _mode == Mode.Hidden) OnNowPlayingChanged();
             };
 
             // The track is measured after the pill has grown to its size, so the fill follows the real width.
             RestTrack.SizeChanged += (_, _) => RestFill.Width = _restRatio * RestTrack.ActualWidth;
+            PeekTrack.SizeChanged += (_, _) => PeekFill.Width = _peekRatio * PeekTrack.ActualWidth;
 
             Pill.MouseEnter += (_, _) =>
             {
                 _pointerInside = true;
                 _leaveTimer.Stop();
                 if (_mode == Mode.Compact && _nowPlaying?.Current != null) ExpandMedia();
+                _machine.PointerEntered(DateTime.UtcNow, canPeek: !ShouldShowCompact && _mode != Mode.Media);
+                ArmMachineTimer();
             };
             Pill.MouseLeave += (_, _) =>
             {
                 _pointerInside = false;
                 if (_mode == Mode.Media) _leaveTimer.Start();
+                if (_draggingVolume) return;                       // the pointer may leave the bar while it is being dragged
+                _machine.PointerLeft(DateTime.UtcNow);
+                ArmMachineTimer();
             };
 
             if (_nowPlaying != null)
@@ -133,6 +158,7 @@ namespace QuickAudioSwitcher.Views
         {
             if (ReferenceEquals(_devices, devices)) return;
             _devices = devices;
+            RunDeviceDetector(announce: false);          // prime: what exists now is not news
             devices.DeviceVolumeChanged += (_, _) => QueueRestRefresh();
             devices.DefaultDeviceChanged += (_, _) => QueueRestRefresh();
             devices.DevicesChanged += (_, _) => QueueRestRefresh();
@@ -215,9 +241,12 @@ namespace QuickAudioSwitcher.Views
             ShowEvent(icon, title, isMuted ? Loc.Get("Common_Muted") : $"{percent}%", isMuted ? 0 : percent, isMuted ? Red : Blue);
         }
 
-        public void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null) =>
+        public void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null)
+        {
+            _lastAppDeviceNoticeUtc = DateTime.UtcNow;
             ShowEvent(isPlayback ? SymbolRegular.Speaker224 : SymbolRegular.Mic24,
                 Loc.Get(isPlayback ? "Osd_Playback" : "Osd_Capture"), deviceName, null, Blue, batteryPercent);
+        }
 
         public void ShowMicMute(bool isMuted) =>
             ShowEvent(isMuted ? SymbolRegular.MicOff24 : SymbolRegular.Mic24,
@@ -239,7 +268,8 @@ namespace QuickAudioSwitcher.Views
         public void ShowInfo(string message, SymbolRegular icon) =>
             ShowEvent(icon, "Quick Audio Switcher", message, null, Blue);
 
-        private void ShowEvent(SymbolRegular icon, string title, string value, double? levelPercent, Brush tone, int? batteryPercent = null)
+        private void ShowEvent(SymbolRegular icon, string title, string value, double? levelPercent, Brush tone, int? batteryPercent = null,
+            string? actionLabel = null, Action? action = null)
         {
             Dispatcher.BeginInvoke(() =>
             {
@@ -251,7 +281,11 @@ namespace QuickAudioSwitcher.Views
                 EventValue.Text = value;
                 EventFill.Background = tone;
 
-                if (batteryPercent.HasValue)
+                _eventAction = action;
+                EventAction.Visibility = actionLabel != null ? Visibility.Visible : Visibility.Collapsed;
+                if (actionLabel != null) EventAction.Content = actionLabel;
+
+                if (batteryPercent.HasValue && actionLabel == null)
                 {
                     var color = batteryPercent.Value < 20 ? Red : Green;
                     var c = ((SolidColorBrush)color).Color;
@@ -276,14 +310,14 @@ namespace QuickAudioSwitcher.Views
                     EventFill.Width = Math.Max(0, Math.Min(100, levelPercent!.Value)) / 100.0 * track;
                 }
 
+                _eventHeight = height;
                 _leaveTimer.Stop();
-                _mode = Mode.Event;
-                Morph(EventWidth, height, EventRadius, EventPanel);
-
                 int duration = _settings.Osd.DurationMs;
-                _eventTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(duration + 300, 1200, 6000));
-                _eventTimer.Stop();
-                _eventTimer.Start();
+                var notice = new IslandNotice("event", title, value, ActionLabel: actionLabel,
+                    Duration: TimeSpan.FromMilliseconds(Math.Clamp(duration + 300, 1200, 6000)));
+                if (actionLabel != null) notice = notice with { Duration = null };           // 5 s: there is a button to reach
+                _machine.Notify(notice, DateTime.UtcNow);
+                ArmMachineTimer();
             });
         }
 
@@ -302,6 +336,7 @@ namespace QuickAudioSwitcher.Views
             if (!IsActive)
             {
                 _eventTimer.Stop();
+                _machine.Reset();
                 _mode = Mode.Hidden;
                 HideIsland();
                 return;
@@ -407,7 +442,7 @@ namespace QuickAudioSwitcher.Views
             }
             UpdateCompact();
 
-            if (_mode == Mode.Event) return;                       // the event settles back to idle by itself
+            if (_mode == Mode.Event || _mode == Mode.Peek) return; // the machine settles these back to rest by itself
             if (_mode == Mode.Media && _pointerInside) return;     // keep the card stable under the pointer
 
             ShowBase();
@@ -446,6 +481,188 @@ namespace QuickAudioSwitcher.Views
             _mode = Mode.Media;
             UpdateTimeline();
             Morph(MediaWidth, MediaHeight, MediaRadius, MediaPanel);
+        }
+
+        // ------------------------------------------------------------------ state machine glue
+
+        private void ArmMachineTimer()
+        {
+            _machineTimer.Stop();
+            var next = _machine.NextDeadline;
+            if (next == null) return;
+            _machineTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(10, (next.Value - DateTime.UtcNow).TotalMilliseconds));
+            _machineTimer.Start();
+        }
+
+        private void OnMachineState(IslandState state)
+        {
+            switch (state)
+            {
+                case IslandState.Notice:
+                    _mode = Mode.Event;
+                    Morph(EventWidth, _eventHeight, EventRadius, EventPanel);
+                    break;
+                case IslandState.Peek:
+                    _mode = Mode.Peek;
+                    UpdatePeek();
+                    Morph(PeekWidth, PeekHeight, PeekRadius, PeekPanel);
+                    break;
+                default:
+                    EventAction.Visibility = Visibility.Collapsed;
+                    SettleToIdle();
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ device announcements
+
+        /// <summary>Compares the devices with the last look and announces what changed. The first call only primes it.</summary>
+        private void RunDeviceDetector(bool announce)
+        {
+            if (_devices == null) return;
+            try
+            {
+                var active = _devices.GetActiveDevices(EDataFlow.eRender).Concat(_devices.GetActiveDevices(EDataFlow.eCapture)).ToList();
+                string? renderDefault = _devices.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia)?.Id;
+                string? captureDefault = (_devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)
+                                          ?? _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia))?.Id;
+                var changes = _detector.Update(active, renderDefault, captureDefault);
+                if (!announce || !IsActive) return;
+
+                var d = _settings.DynamicIsland;
+                foreach (var c in changes)
+                {
+                    bool playback = c.Flow == EDataFlow.eRender;
+                    switch (c.Kind)
+                    {
+                        case DeviceChangeKind.Plugged when d.NoticePlugUnplug:
+                            ShowPlugged(c.Name, c.DeviceId, c.Flow);
+                            break;
+                        case DeviceChangeKind.UnpluggedWasDefault when d.NoticePlugUnplug:
+                            ShowEvent(SymbolRegular.PlugDisconnected24, Loc.Get("Island_Disconnected"),
+                                c.ReplacementName != null ? Loc.Format("Island_DisconnectedMoved", c.Name, c.ReplacementName) : c.Name, null, Orange);
+                            break;
+                        case DeviceChangeKind.DefaultChanged when d.NoticeDeviceChange:
+                            if (DateTime.UtcNow - _lastAppDeviceNoticeUtc < TimeSpan.FromMilliseconds(1500)) break;   // the app announced its own switch
+                            ShowEvent(playback ? SymbolRegular.Speaker224 : SymbolRegular.Mic24,
+                                Loc.Get(playback ? "Osd_Playback" : "Osd_Capture"), c.Name, null, Blue);
+                            break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+            }
+        }
+
+        /// <summary>"Connected: X" with a "Use now" button. Public for the snapshot tool.</summary>
+        public void ShowPlugged(string name, string deviceId, EDataFlow flow) =>
+            ShowEvent(flow == EDataFlow.eRender ? SymbolRegular.PlugConnected24 : SymbolRegular.Mic24, Loc.Get("Island_Connected"), name, null, Green,
+                actionLabel: Loc.Get("Island_UseNow"), action: () => UseDeviceRequested?.Invoke(deviceId, flow));
+
+        /// <summary>Opens the quick controls as if the pointer had rested on the pill. Public for the snapshot tool.</summary>
+        public void ExpandPeek()
+        {
+            var t = DateTime.UtcNow;
+            _machine.PointerEntered(t);
+            _machine.Tick(t + IslandStateMachine.HoverDelay);
+        }
+
+        // ------------------------------------------------------------------ peek (quick controls)
+
+        private AudioDeviceInfo? PeekOutput => _devices?.GetDefaultDevice(EDataFlow.eRender, ERole.eMultimedia);
+        private AudioDeviceInfo? PeekInput => _devices == null ? null
+            : _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications) ?? _devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eMultimedia);
+
+        private static string Shorten(string name) => name.Length <= 22 ? name : name[..21] + "…";
+
+        private void UpdatePeek()
+        {
+            if (_devices == null) return;
+            var output = PeekOutput;
+            var input = PeekInput;
+            bool muted = output?.IsMuted == true;
+
+            PeekName.Text = output == null ? Loc.Get("Island_NoDevice") : Shorten(DeviceChangeDetector.NameOf(output));
+            PeekIcon.Symbol = output == null ? SymbolRegular.Warning24 : DeviceKinds.IsPersonalAudio(output) ? SymbolRegular.Headphones24 : SymbolRegular.Speaker224;
+            PeekMuteIcon.Symbol = muted ? SymbolRegular.SpeakerMute24 : SymbolRegular.Speaker224;
+            PeekMuteIcon.Foreground = muted ? Red : (Brush)FindResource("IslandText");
+            PeekMicIcon.Symbol = input?.IsMuted == true ? SymbolRegular.MicOff24 : SymbolRegular.Mic24;
+            PeekMicIcon.Foreground = input?.IsMuted == true ? Red : (Brush)FindResource("IslandText");
+            BtnPeekMic.IsEnabled = input != null;
+            BtnPeekMute.IsEnabled = output != null;
+            BtnPeekSwitch.Visibility = _devices.GetActiveDevices(EDataFlow.eRender).Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (!_draggingVolume) SetPeekLevel(muted ? 0 : (output?.MasterVolume ?? 0), showPercent: false);
+        }
+
+        private void SetPeekLevel(double ratio, bool showPercent)
+        {
+            ratio = Math.Clamp(ratio, 0, 1);
+            _peekRatio = ratio;
+            PeekFill.Width = ratio * PeekTrack.ActualWidth;
+            PeekPercent.Text = showPercent ? $"{(int)Math.Round(ratio * 100)}%" : "";
+        }
+
+        private void ApplyPeekPointer(MouseEventArgs e)
+        {
+            var output = PeekOutput;
+            if (_devices == null || output == null || PeekTrackHit.ActualWidth <= 0) return;
+            double ratio = Math.Clamp(e.GetPosition(PeekTrackHit).X / PeekTrackHit.ActualWidth, 0, 1);
+            if (output.IsMuted) _devices.SetMasterMute(output.Id, false);
+            _devices.SetMasterVolume(output.Id, (float)ratio);
+            SetPeekLevel(ratio, showPercent: true);
+        }
+
+        private void OnPeekTrackDown(object sender, MouseButtonEventArgs e)
+        {
+            _draggingVolume = true;
+            PeekTrackHit.CaptureMouse();
+            ApplyPeekPointer(e);
+            e.Handled = true;
+        }
+
+        private void OnPeekTrackMove(object sender, MouseEventArgs e)
+        {
+            if (_draggingVolume && e.LeftButton == MouseButtonState.Pressed) ApplyPeekPointer(e);
+        }
+
+        private void OnPeekTrackUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_draggingVolume) return;
+            _draggingVolume = false;
+            PeekTrackHit.ReleaseMouseCapture();
+            if (!Pill.IsMouseOver) { _machine.PointerLeft(DateTime.UtcNow); ArmMachineTimer(); }
+            UpdatePeek();
+            e.Handled = true;
+        }
+
+        private void OnPeekMuteClicked(object sender, RoutedEventArgs e)
+        {
+            var output = PeekOutput;
+            if (_devices == null || output == null) return;
+            _devices.SetMasterMute(output.Id, !output.IsMuted);
+            UpdatePeek();
+        }
+
+        private void OnPeekMicClicked(object sender, RoutedEventArgs e)
+        {
+            var input = PeekInput;
+            if (_devices == null || input == null) return;
+            _devices.SetMasterMute(input.Id, !input.IsMuted);
+            UpdatePeek();
+        }
+
+        private void OnPeekSwitchClicked(object sender, RoutedEventArgs e) => QuickSwitchRequested?.Invoke();
+
+        private void OnEventActionClicked(object sender, RoutedEventArgs e)
+        {
+            var action = _eventAction;
+            _eventAction = null;
+            _machine.Reset();
+            ArmMachineTimer();
+            action?.Invoke();
         }
 
         private void SettleToIdle()
