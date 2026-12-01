@@ -1,64 +1,132 @@
-# Quick Audio Switcher (QAS)
+<div align="center">
 
-[![Platform: Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-blue)](https://www.microsoft.com/store)
-[![Target: .NET 8.0](https://img.shields.io/badge/.NET-8.0%20LTS-purple)](https://dotnet.microsoft.com/)
-[![License: Proprietary / Freemium](https://img.shields.io/badge/License-Freemium-brightgreen)](#)
+<img src="src/QuickAudioSwitcher/Assets/Square150x150Logo.png" alt="Quick Audio Switcher logo" width="96" />
 
-> **Keyboard-First & Context-Aware Audio Controller chuẩn Fluent Design cho Windows 10 & 11.**  
-> Chuyển đổi thiết bị âm thanh tức thì, điều khiển âm lượng ứng dụng đang mở bằng phím tắt mà không cần `Alt + Tab`, và tự động hóa định tuyến âm thanh theo tiến trình.
+# Quick Audio Switcher
 
----
+**A keyboard-first audio controller for Windows 10 and Windows 11.**
 
-## 📖 Bộ Tài liệu Đặc tả Kỹ thuật (Full Technical Specifications)
+Switch devices, control per-app volume and mute your microphone without leaving the window you are working in.
 
-Toàn bộ tài liệu phân tích nghiệp vụ, kiến trúc kỹ thuật và quy trình kiểm duyệt Microsoft Store được quản lý tại thư mục [`docs/specs/`](docs/specs/):
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-0078D4)](#requirements)
+[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)](https://dotnet.microsoft.com/)
+[![Release](https://img.shields.io/github/v/release/hoangmanhtruong-dev/QAS)](https://github.com/hoangmanhtruong-dev/QAS/releases/latest)
+[![License](https://img.shields.io/badge/license-Proprietary-lightgrey)](LICENSE)
 
-* **[`00_overview_and_matrix.md`](docs/specs/00_overview_and_matrix.md):** Tổng quan sản phẩm, định vị thị trường, Glossary và Ma trận truy vết (Traceability Matrix).
-* **[`01_prd_functional_specs.md`](docs/specs/01_prd_functional_specs.md):** Yêu cầu chức năng (FR-1 đến FR-5), tính năng mở rộng (FT-01 đến FT-05) và ma trận Free vs. Pro.
-* **[`02_architecture_core_engine.md`](docs/specs/02_architecture_core_engine.md):** Kiến trúc hệ thống, COM Interop (`IPolicyConfig`, `IAudioPolicyConfigFactory`), Zero-lag Input Engine, Process Watcher và Audio Math.
-* **[`03_ui_ux_design_specs.md`](docs/specs/03_ui_ux_design_specs.md):** Thiết kế Fluent Design (Acrylic/Mica), No-Activate Overlay và ASCII Wireframes.
-* **[`04_data_schema_and_config.md`](docs/specs/04_data_schema_and_config.md):** JSON Schema cấu hình v1.0, cơ chế ghi file nguyên tử chống hỏng file.
-* **[`05_store_and_deployment.md`](docs/specs/05_store_and_deployment.md):** Đóng gói MSIX, `Package.appxmanifest`, `StartupTask`, Privacy Policy, tối ưu ASO và IAP.
-* **[`06_roadmap_and_qa_matrix.md`](docs/specs/06_roadmap_and_qa_matrix.md):** Lộ trình 3 pha (MVP $\rightarrow$ v1.1 $\rightarrow$ v1.2), ma trận 10 Edge Cases và kế hoạch kiểm thử QA.
+[**Get it from Microsoft Store**](https://apps.microsoft.com/detail/9PC7TTDCCN2V) · [Releases](https://github.com/hoangmanhtruong-dev/QAS/releases) · [Privacy Policy](PRIVACY_POLICY.md)
+
+</div>
 
 ---
 
-## 🏗️ Cấu trúc Thư mục Mã nguồn (Source Code Tree)
+## About
+
+Quick Audio Switcher puts your speakers, headphones and microphones one shortcut away. It lives in the system tray, is built with WPF on .NET 8, and talks directly to the Windows Core Audio APIs. The interface is available in English and Vietnamese.
+
+It is developed by **MTD Studio**. The core app is free, and **Pro** is a one-time purchase through Microsoft Store (no subscription). A 3-day Pro trial is included.
+
+## Features
+
+### Free
+
+- **Instant device switching** for playback and recording devices, from the flyout or with global hotkeys.
+- **Undo a switch** by swapping back to the previously used playback device.
+- **Per-app volume** with <kbd>Alt</kbd> + mouse wheel over a window.
+- **Global microphone mute** with an on-screen indicator.
+- **Dynamic Island** with volume, active device, media playback, calendar, Pomodoro timer and Wi-Fi / Bluetooth toggles. Some controls inside it require Pro.
+- **Settings backup** to JSON.
+
+### Pro
+
+| Area | Highlights |
+|---|---|
+| Routing and mixing | Per-app output routing, Virtual Chat-Mix between game and voice chat |
+| Automation | Auto-switch rules, audio profiles, auto-ducking, Call Autopilot |
+| Protection | Microphone level lock, device hijack guard, Safe Hearing volume guard, Bluetooth low-battery alerts |
+| Desktop surfaces | Taskbar dock with spectrum, side edge notch, album glow, rounded screen corners |
+| Power tools | Command palette, Focus mode, Radial Wheel |
+| Integrations | Local REST / WebSocket API, Elgato Stream Deck plugin |
+
+The version published on Microsoft Store may be behind the latest source while a submission is in certification.
+
+## Installation
+
+Install from **[Microsoft Store](https://apps.microsoft.com/detail/9PC7TTDCCN2V)**. This is the recommended route: the package is signed by Microsoft and updates automatically.
+
+The MSIX attached to [GitHub Releases](https://github.com/hoangmanhtruong-dev/QAS/releases) is the **unsigned** Store submission package. Windows will not install it by double-clicking.
+
+## Default hotkeys
+
+All shortcuts can be changed in **Settings**.
+
+| Action | Shortcut |
+|---|---|
+| Open the flyout | <kbd>Win</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> |
+| Cycle playback devices | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> |
+| Cycle recording devices | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>W</kbd> |
+| Swap to the previous playback device | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> |
+| Mute / unmute the microphone | <kbd>Alt</kbd> + <kbd>M</kbd> |
+| Focus mode (Pro) | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> |
+| Command palette (Pro) | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> |
+| Radial Wheel, hold (Pro) | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> |
+
+## Local API and Stream Deck
+
+When a Pro user enables it under **Settings → Integrations**, the app starts an HTTP / WebSocket server that listens on `127.0.0.1` only and requires a Bearer token. The Stream Deck plugin in [`integrations/streamdeck/`](integrations/streamdeck/) uses this API. It is also attached to each release that ships it.
+
+## Requirements
+
+- Windows 10 version 2004 (build 19041) or later, or Windows 11
+- x64 processor
+
+## Building from source
+
+Building requires the [.NET SDK](https://dotnet.microsoft.com/download) 8.0 or later, on Windows. Please read the [license](#license) first.
+
+```powershell
+# Build
+dotnet build QuickAudioSwitcher.sln -c Release
+
+# Run the test suite (custom console runner)
+dotnet run --project src/QuickAudioSwitcher.Tests -c Release
+
+# Package a self-contained MSIX (needs makepri and makeappx from the Windows SDK)
+.\build\package.ps1
+.\build\package.ps1 -CertThumbprint <thumbprint>   # also sign, for local sideload testing
+```
+
+The app version is defined in [`Directory.Build.props`](Directory.Build.props). The package is written to `artifacts/`.
+
+## Project structure
 
 ```text
-Quick Audio Switcher/
-├── docs/                               # Toàn bộ tài liệu đặc tả & plan
-│   ├── quick_audio_switcher_v1.1.md    # Master blueprint v1.1
-│   └── specs/                          # 7 file đặc tả chuẩn hóa (SPEC-00 đến SPEC-06)
-├── src/
-│   ├── QuickAudioSwitcher.Core/        # Tầng lõi: COM Interop, WASAPI, Hooks, Math, Models
-│   ├── QuickAudioSwitcher/             # Tầng UI: WPF Fluent UI, Tray Icon, OSD, Settings
-│   └── QuickAudioSwitcher.Tests/       # Runner & Unit Tests / Benchmark RAM
-├── QuickAudioSwitcher.sln              # Visual Studio Solution
-├── .gitignore                          # Cấu hình bỏ qua tệp tạm .NET/MSIX
-└── README.md
+src/
+├── QuickAudioSwitcher.Core/    # Core Audio interop, services, local API, models
+├── QuickAudioSwitcher/         # WPF app: tray, flyout, overlays, settings, localization
+└── QuickAudioSwitcher.Tests/   # Unit, end-to-end and stress tests
+integrations/streamdeck/        # Elgato Stream Deck plugin
+build/                          # Packaging and soak-test scripts
+docs/                           # Specifications, plans and release notes
 ```
 
----
+## Documentation
 
-## ⚡ Hướng dẫn Bắt đầu Nhanh (Getting Started)
+- [Technical specifications](docs/specs/) (Vietnamese)
+- [Test infrastructure](TEST_INFRA.md)
+- [Release notes](https://github.com/hoangmanhtruong-dev/QAS/releases)
 
-### Yêu cầu Tiên quyết:
-* Hệ điều hành: Windows 10 (Build 19041+) hoặc Windows 11.
-* SDK: Microsoft .NET 8.0 SDK (x64).
-  * *Tệp cài đặt đã được tải sẵn tại máy:* `C:\Users\ADMIN\AppData\Local\Temp\WinGet\Microsoft.DotNet.SDK.8.8.0.426\dotnet-sdk-8.0.426-win-x64.exe` (chạy với quyền Administrator).
-* Visual Studio 2022 (với Workload *.NET Desktop Development*) hoặc Visual Studio Code.
+## Privacy
 
-### Biên dịch qua dòng lệnh:
-```powershell
-dotnet build QuickAudioSwitcher.sln -c Debug
-```
+Quick Audio Switcher has no analytics, telemetry or advertising, and never records audio. See the [Privacy Policy](PRIVACY_POLICY.md).
 
-### Đóng gói MSIX (self-contained, kèm .NET runtime):
-```powershell
-.\build\package.ps1                                  # gói để nộp Store
-.\build\package.ps1 -CertThumbprint <thumbprint>     # ký thêm để sideload test
-```
-* Version lấy duy nhất từ `Directory.Build.props` — **tăng version trước mỗi lần nộp Store**.
-* Output: `artifacts\QuickAudioSwitcher_<version>_x64.msix`.
-* Plan phát triển: [`docs/V3_PLAN.md`](docs/V3_PLAN.md).
+## Feedback
+
+Report bugs and request features in [GitHub Issues](https://github.com/hoangmanhtruong-dev/QAS/issues).
+
+## License
+
+Copyright © 2026 MTD Studio. All rights reserved.
+
+This is **proprietary, source-available** software, not open source. The code is published for viewing and reference. Copying, redistributing, modifying or selling it requires prior written permission. See [LICENSE](LICENSE).
+
+Third-party packages, including [WPF-UI](https://github.com/lepoco/wpfui), [Hardcodet NotifyIcon for WPF](https://github.com/hardcodet/wpf-notifyicon) and [CsWin32](https://github.com/microsoft/CsWin32), remain under their own licenses.
