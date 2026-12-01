@@ -10,10 +10,10 @@ Switch devices, control per-app volume and mute your microphone without leaving 
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-0078D4)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)](https://dotnet.microsoft.com/)
-[![Release](https://img.shields.io/github/v/release/hoangmanhtruong-dev/QAS)](https://github.com/hoangmanhtruong-dev/QAS/releases/latest)
+[![Release](https://img.shields.io/github/v/release/hoangmanhtruong-dev/quick_audio_switcher)](https://github.com/hoangmanhtruong-dev/quick_audio_switcher/releases/latest)
 [![License](https://img.shields.io/badge/license-Proprietary-lightgrey)](LICENSE)
 
-[**Get it from Microsoft Store**](https://apps.microsoft.com/detail/9PC7TTDCCN2V) · [Releases](https://github.com/hoangmanhtruong-dev/QAS/releases) · [Privacy Policy](PRIVACY_POLICY.md)
+[**Get it from Microsoft Store**](https://apps.microsoft.com/detail/9PC7TTDCCN2V) · [Releases](https://github.com/hoangmanhtruong-dev/quick_audio_switcher/releases) · [Privacy Policy](PRIVACY_POLICY.md)
 
 </div>
 
@@ -53,7 +53,7 @@ The version published on Microsoft Store may be behind the latest source while a
 
 Install from **[Microsoft Store](https://apps.microsoft.com/detail/9PC7TTDCCN2V)**. This is the recommended route: the package is signed by Microsoft and updates automatically.
 
-The MSIX attached to [GitHub Releases](https://github.com/hoangmanhtruong-dev/QAS/releases) is the **unsigned** Store submission package. Windows will not install it by double-clicking.
+The MSIX attached to [GitHub Releases](https://github.com/hoangmanhtruong-dev/quick_audio_switcher/releases) is the **unsigned** Store submission package. Windows will not install it by double-clicking.
 
 ## Default hotkeys
 
@@ -113,7 +113,7 @@ docs/                           # Specifications, plans and release notes
 
 - [Technical specifications](docs/specs/) (Vietnamese)
 - [Test infrastructure](TEST_INFRA.md)
-- [Release notes](https://github.com/hoangmanhtruong-dev/QAS/releases)
+- [Release notes](https://github.com/hoangmanhtruong-dev/quick_audio_switcher/releases)
 
 ## Privacy
 
@@ -121,7 +121,7 @@ Quick Audio Switcher has no analytics, telemetry or advertising, and never recor
 
 ## Feedback
 
-Report bugs and request features in [GitHub Issues](https://github.com/hoangmanhtruong-dev/QAS/issues).
+Report bugs and request features in [GitHub Issues](https://github.com/hoangmanhtruong-dev/quick_audio_switcher/issues).
 
 ## License
 
