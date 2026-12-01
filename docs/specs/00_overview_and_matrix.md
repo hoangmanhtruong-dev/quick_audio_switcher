@@ -100,5 +100,4 @@ Bảng đối chiếu toàn diện 20 điểm rủi ro kỹ thuật (**F-01 đ�
 * **`02_architecture_core_engine.md`**: Thiết kế kỹ thuật chi tiết, COM Interop Code, Input Hooks, Process Resolver và Performance Budget.
 * **`03_ui_ux_design_specs.md`**: Thiết kế giao diện Fluent, DWM Window Attributes, Hệ thống OSD Overlay, Floating Mic Pill và Wireframes.
 * **`04_data_schema_and_config.md`**: Mô tả JSON Schema v1.0, cơ chế lưu trữ an toàn chống hỏng file và cấu trúc dữ liệu.
-* **`05_store_and_deployment.md`**: Hướng dẫn đóng gói MSIX, manifest, chứng nhận Store, chính sách bảo mật, ASO và monetization.
 * **`06_roadmap_and_qa_matrix.md`**: Lộ trình 3 pha chi tiết, xử lý 10 edge cases hóc búa nhất và ma trận kiểm thử chất lượng (QA).

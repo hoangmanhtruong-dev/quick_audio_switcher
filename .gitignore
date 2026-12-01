@@ -33,5 +33,10 @@ publish/
 *.msix
 *.msixbundle
 
+## Store submission dossiers and guides (kept locally, never publish)
+docs/STORE_*.md
+docs/PARTNER_CENTER_*.md
+docs/specs/05_store_and_deployment.md
+
 ## Local agent/MCP config (holds API keys; never commit)
 .agents/mcp_config.json
