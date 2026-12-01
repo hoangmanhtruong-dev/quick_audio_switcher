@@ -2,8 +2,10 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using QuickAudioSwitcher.Core.Interop;
 using QuickAudioSwitcher.ViewModels;
 
@@ -48,6 +50,7 @@ namespace QuickAudioSwitcher.Views
         {
             vm.PositionChanged += OnViewModelPositionChanged;
             vm.ClickThroughChanged += OnViewModelClickThroughChanged;
+            vm.ResetPositionRequested += OnViewModelResetPositionRequested;
             vm.PropertyChanged += OnViewModelPropertyChanged;
             Visibility = vm.IsVisible ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -58,7 +61,34 @@ namespace QuickAudioSwitcher.Views
             {
                 _viewModel.PositionChanged -= OnViewModelPositionChanged;
                 _viewModel.ClickThroughChanged -= OnViewModelClickThroughChanged;
+                _viewModel.ResetPositionRequested -= OnViewModelResetPositionRequested;
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            }
+        }
+
+        private void OnViewModelResetPositionRequested(object? sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(ApplyDefaultPosition);
+        }
+
+        /// <summary>
+        /// Refreshes automatic bottom-right placement when Pro bottom-right surfaces are toggled,
+        /// as long as the user has not dragged the pill to a custom position.
+        /// </summary>
+        private bool ShouldShowWindow => _viewModel != null && _viewModel.IsVisible && !_viewModel.IsSpectrumDockEnabled;
+
+        public void RefreshLayoutFromSettings()
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(RefreshLayoutFromSettings);
+                return;
+            }
+
+            Visibility = ShouldShowWindow ? Visibility.Visible : Visibility.Collapsed;
+            if (_viewModel == null || !_viewModel.HasCustomPosition)
+            {
+                ApplyDefaultPosition();
             }
         }
 
@@ -68,7 +98,7 @@ namespace QuickAudioSwitcher.Views
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    Visibility = _viewModel.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+                    Visibility = ShouldShowWindow ? Visibility.Visible : Visibility.Collapsed;
                 });
             }
         }
@@ -98,34 +128,42 @@ namespace QuickAudioSwitcher.Views
 
             Win32Native.SetWindowLong(_hwnd, Win32Native.GWL_EXSTYLE, newExStyle);
 
-            // 2. Configure Windows 11 DWM rounded corners and immersive dark mode
-            int darkMode = 1;
-            Win32Native.DwmSetWindowAttribute(_hwnd, Win32Native.DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
-            
-            int cornerPref = Win32Native.DWMWCP_ROUND;
-            Win32Native.DwmSetWindowAttribute(_hwnd, Win32Native.DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
-
-            // 3. Attempt DWM Acrylic backdrop if running on Windows 11
-            int backdropType = Win32Native.DWMSBT_TRANSIENTWINDOW;
-            Win32Native.DwmSetWindowAttribute(_hwnd, Win32Native.DWMWA_SYSTEMBACKDROP_TYPE, ref backdropType, sizeof(int));
+            // Pure WPF layered Smoked Liquid Glass rendering (avoid DWMSBT_TRANSIENTWINDOW hazy frame on Margin="6").
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             ApplySavedCoordinates();
+            if (!ShouldShowWindow)
+            {
+                Visibility = Visibility.Collapsed;
+            }
         }
 
         /// <summary>
-        /// The pill sizes to its text ("Mic on" vs "Mic đang bật · Discord"). When it is docked near the right edge it
-        /// grows to the left, and it is always kept fully on screen.
+        /// The pill sizes to its text ("Mic on" vs "Mic đang bật · Discord"), collapse state, and scale.
+        /// When using the default bottom-right anchor, it stays tightly aligned beside the taskbar dock/HUD;
+        /// when dragged near the right or bottom edge, it grows inward and stays fully on screen.
         /// </summary>
         private void OnPillSizeChanged(object sender, SizeChangedEventArgs e)
         {
+            if (_viewModel == null || !_viewModel.HasCustomPosition)
+            {
+                ApplyDefaultPosition();
+                return;
+            }
+
             double vRight = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;
+            double vBottom = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
             double oldRight = Left + e.PreviousSize.Width;
-            if (e.WidthChanged && e.PreviousSize.Width > 0 && oldRight >= vRight - 80)
+            double oldBottom = Top + e.PreviousSize.Height;
+            if (e.WidthChanged && e.PreviousSize.Width > 0 && oldRight >= vRight - 360)
             {
                 Left -= e.NewSize.Width - e.PreviousSize.Width; // keep the right edge where it was
+            }
+            if (e.HeightChanged && e.PreviousSize.Height > 0 && oldBottom >= vBottom - 160)
+            {
+                Top -= e.NewSize.Height - e.PreviousSize.Height; // keep the bottom edge where it was
             }
             KeepOnScreen();
         }
@@ -134,16 +172,64 @@ namespace QuickAudioSwitcher.Views
         {
             double vLeft = SystemParameters.VirtualScreenLeft;
             double vTop = SystemParameters.VirtualScreenTop;
-            double width = ActualWidth > 0 ? ActualWidth : 180;
-            double height = ActualHeight > 0 ? ActualHeight : 48;
+            double width = ActualWidth > 0 ? ActualWidth : 120;
+            double height = ActualHeight > 0 ? ActualHeight : 38;
             Left = Math.Clamp(Left, vLeft, Math.Max(vLeft, vLeft + SystemParameters.VirtualScreenWidth - width));
             Top = Math.Clamp(Top, vTop, Math.Max(vTop, vTop + SystemParameters.VirtualScreenHeight - height));
         }
 
+        private (double X, double Y) GetDefaultBottomRightPosition(double width, double height)
+        {
+            var work = SystemParameters.WorkArea;
+            const double outerMargin = 6.0;
+
+            bool dockOn = _viewModel?.IsSpectrumDockEnabled == true;
+            bool hudOn = _viewModel?.IsStreamerHudEnabled == true;
+
+            double rightAnchor = work.Right - 16.0;
+            if (dockOn)
+            {
+                // TaskbarSpectrumDockWindow is 224px wide at work.Right - 16
+                rightAnchor -= (224.0 + 8.0);
+            }
+            if (hudOn)
+            {
+                // StreamerHudWindow sits directly left of Spectrum (178px expanded / 96px collapsed)
+                double hudBaseWidth = _viewModel!.IsStreamerHudCollapsed
+                    ? StreamerHudWindow.CollapsedWidth
+                    : StreamerHudWindow.ExpandedWidth;
+                double hudWidth = hudBaseWidth * Math.Clamp(_viewModel.StreamerHudScale, StreamerHudWindow.MinScale, StreamerHudWindow.MaxScale);
+                rightAnchor -= (hudWidth + 8.0);
+            }
+
+            double x = rightAnchor - (width - outerMargin);
+            double y = (dockOn || hudOn)
+                ? work.Bottom - 25.0 - (height / 2.0) // vertically aligned in one sleek horizontal strip with Spectrum & HUD
+                : work.Bottom - 8.0 - (height - outerMargin);
+
+            return (x, y);
+        }
+
+        private void ApplyDefaultPosition()
+        {
+            double width = ActualWidth > 0 ? ActualWidth : 112;
+            double height = ActualHeight > 0 ? ActualHeight : 38;
+            var (x, y) = GetDefaultBottomRightPosition(width, height);
+            Left = x;
+            Top = y;
+            KeepOnScreen();
+        }
+
         private void ApplySavedCoordinates()
         {
-            double x = _viewModel?.PositionX ?? 1820;
-            double y = _viewModel?.PositionY ?? 40;
+            if (_viewModel == null || !_viewModel.HasCustomPosition)
+            {
+                ApplyDefaultPosition();
+                return;
+            }
+
+            double x = _viewModel.PositionX;
+            double y = _viewModel.PositionY;
 
             // Multi-monitor safety clamping
             double vLeft = SystemParameters.VirtualScreenLeft;
@@ -151,11 +237,11 @@ namespace QuickAudioSwitcher.Views
             double vWidth = SystemParameters.VirtualScreenWidth;
             double vHeight = SystemParameters.VirtualScreenHeight;
 
-            // If coordinates are invalid or off-screen, fallback to primary screen top-right
-            if (x < vLeft || x > vLeft + vWidth - 100 || y < vTop || y > vTop + vHeight - 40)
+            // If coordinates are invalid or off-screen, fallback to primary screen bottom-right
+            if (x < vLeft || x > vLeft + vWidth - 60 || y < vTop || y > vTop + vHeight - 30)
             {
-                x = SystemParameters.PrimaryScreenWidth - (ActualWidth > 0 ? ActualWidth : 180) - 40;
-                y = 40;
+                ApplyDefaultPosition();
+                return;
             }
 
             Left = x;
@@ -165,15 +251,43 @@ namespace QuickAudioSwitcher.Views
 
         private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Left && (_viewModel == null || !_viewModel.IsClickThrough))
+            if (e.ChangedButton != MouseButton.Left) return;
+            if (_viewModel?.IsClickThrough == true && !_tempCtrlUnlocked) return;
+            if (e.OriginalSource is DependencyObject dep && IsInsideButton(dep)) return;
+
+            if (e.ClickCount == 2)
             {
-                try
-                {
-                    DragMove();
-                }
-                catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
-                ClampAndPersistCoordinates();
+                _viewModel?.ToggleCollapsed();
+                e.Handled = true;
+                return;
             }
+
+            try
+            {
+                DragMove();
+            }
+            catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
+            ClampAndPersistCoordinates();
+        }
+
+        private void OnPillMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (_viewModel == null) return;
+            if (_viewModel.IsClickThrough && !_tempCtrlUnlocked) return;
+
+            double delta = e.Delta > 0 ? MicStatusPillViewModel.ScaleStep : -MicStatusPillViewModel.ScaleStep;
+            _viewModel.AdjustScale(delta);
+            e.Handled = true;
+        }
+
+        private static bool IsInsideButton(DependencyObject? obj)
+        {
+            while (obj != null)
+            {
+                if (obj is Button) return true;
+                obj = VisualTreeHelper.GetParent(obj);
+            }
+            return false;
         }
 
         private void ClampAndPersistCoordinates()
@@ -259,6 +373,27 @@ namespace QuickAudioSwitcher.Views
             Win32Native.SetWindowLong(_hwnd, Win32Native.GWL_EXSTYLE, exStyle);
         }
 
+        private void OnToggleCollapseClick(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            _viewModel?.ToggleCollapsed();
+        }
+
+        private void OnZoomInClick(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.AdjustScale(MicStatusPillViewModel.ScaleStep);
+        }
+
+        private void OnZoomOutClick(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.AdjustScale(-MicStatusPillViewModel.ScaleStep);
+        }
+
+        private void OnZoomResetClick(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.ResetScale();
+        }
+
         private void OnToggleClickThroughClick(object sender, RoutedEventArgs e)
         {
             _viewModel?.ToggleClickThrough();
@@ -266,11 +401,14 @@ namespace QuickAudioSwitcher.Views
 
         private void OnResetPositionClick(object sender, RoutedEventArgs e)
         {
-            double defaultX = SystemParameters.PrimaryScreenWidth - (ActualWidth > 0 ? ActualWidth : 180) - 40;
-            double defaultY = 40;
-            Left = defaultX;
-            Top = defaultY;
-            _viewModel?.UpdatePosition((int)defaultX, (int)defaultY);
+            if (_viewModel != null)
+            {
+                _viewModel.ResetPosition();
+            }
+            else
+            {
+                ApplyDefaultPosition();
+            }
         }
 
         private void OnHidePillClick(object sender, RoutedEventArgs e)

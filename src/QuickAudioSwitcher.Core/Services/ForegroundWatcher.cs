@@ -49,7 +49,7 @@ public class ForegroundWatcher : IForegroundWatcher
             // Wait briefly for the hook to initialize
             try
             {
-                _initTcs.Task.Wait(TimeSpan.FromSeconds(3));
+                _initTcs.Task.Wait(TimeSpan.FromMilliseconds(500));
             }
             catch (System.Exception swallowedEx3)
             {
@@ -71,7 +71,7 @@ public class ForegroundWatcher : IForegroundWatcher
                 Win32Native.PostThreadMessage(_hookThreadId, Win32Native.WM_QUIT, 0, 0);
                 if (_hookThread != null && _hookThread.IsAlive)
                 {
-                    _hookThread.Join(TimeSpan.FromSeconds(2));
+                    _hookThread.Join(TimeSpan.FromMilliseconds(200));
                 }
                 _hookThread = null;
                 _hookThreadId = 0;

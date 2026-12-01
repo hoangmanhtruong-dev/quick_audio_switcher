@@ -371,7 +371,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                 var profMgr = new ProfileManager(settingsMgr, devSvc);
                 var ruleEng = new AutoSwitchRuleEngine(profMgr, settingsMgr);
 
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
 
                 // 1. Global toggle
                 Assert.IsFalse(vm.DevicesTab.GlobalPreventAutoHijack);
@@ -445,7 +445,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                 profMgr.AddProfile(pBase);
 
                 var ruleEng = new AutoSwitchRuleEngine(profMgr, settingsMgr);
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
                 var tab = vm.ProfilesAndRulesTab;
 
                 // 1. Rapidly clone master profile 20 times
@@ -518,7 +518,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                     });
                 }
 
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
                 var tab = vm.ProfilesAndRulesTab;
 
                 Assert.AreEqual(10, tab.Rules.Count);

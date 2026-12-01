@@ -82,14 +82,16 @@ namespace QuickAudioSwitcher.Views
             IAudioRoutingService? routingService = null,
             ILicenseService? licenseService = null,
             AppSettings? settings = null,
-            ISpatialAudioService? spatialAudioService = null)
+            ISpatialAudioService? spatialAudioService = null,
+            IChatMixEngine? chatMixEngine = null)
             : this(new FlyoutViewModel(
                 deviceService,
                 sessionService,
                 routingService ?? new AudioRoutingService(sessionService: sessionService, deviceService: deviceService),
                 licenseService,
                 spatialAudioService,
-                settings),
+                settings,
+                chatMixEngine: chatMixEngine),
                 licenseService,
                 settings)
         {
@@ -108,20 +110,10 @@ namespace QuickAudioSwitcher.Views
 
         private void ApplyDwmBackdrop()
         {
-            try
-            {
-                nint hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd == nint.Zero) return;
-
-                // DWMSBT_TRANSIENTWINDOW = 3 (Acrylic for flyouts)
-                int backdropType = 3;
-                Win32Native.DwmSetWindowAttribute(hwnd, 38, ref backdropType, sizeof(int));
-
-                // DWMWCP_ROUND = 2 (12px rounded corners)
-                int cornerPref = 2;
-                Win32Native.DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
-            }
-            catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
+            // FlyoutWindow uses AllowsTransparency="True" with a 12px shadow margin and Smoked Liquid Glass
+            // WPF visuals. Applying DWMSBT_TRANSIENTWINDOW (Windows 11 Acrylic) on a layered transparent
+            // window causes Windows to draw an unwanted light-gray 12px frame behind the shadow margin.
+            // Keep pure WPF layered transparency so the rounded glass shell and soft shadow render cleanly.
         }
 
         /// <summary>
@@ -145,8 +137,16 @@ namespace QuickAudioSwitcher.Views
             bool taskbarLeft = work.Left > 0;
             bool taskbarRight = work.Right < screenW - 1 && !taskbarLeft;
 
+            double bottomGap = gap;
+            if (!taskbarTop && _settings?.DynamicIsland.TaskbarSpectrumDockEnabled == true)
+            {
+                // Leave room for the 34px Unified Spectrum Dock (docked 8px above work.Bottom -> 42px)
+                // minus FlyoutWindow's 12px shadow margin so the Flyout floats cleanly 6px above the Dock.
+                bottomGap = 36;
+            }
+
             double left = taskbarLeft ? work.Left + gap : work.Right - w - gap;
-            double top = taskbarTop ? work.Top + gap : work.Bottom - h - gap;
+            double top = taskbarTop ? work.Top + gap : work.Bottom - h - bottomGap;
             if (taskbarRight) left = work.Right - w - gap;
 
             Left = Math.Max(work.Left, Math.Min(left, work.Right - w));
@@ -315,6 +315,16 @@ namespace QuickAudioSwitcher.Views
         {
             ViewModel.TogglePin();
             Topmost = ViewModel.IsPinned;
+        }
+
+        private void OnChatMixSliderDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            ViewModel.ResetChatMix();
+        }
+
+        private void OnResetChatMixClick(object sender, RoutedEventArgs e)
+        {
+            ViewModel.ResetChatMix();
         }
 
         // ---- Drag an app onto an output device to route it there (the ComboBox stays for keyboard users) ----

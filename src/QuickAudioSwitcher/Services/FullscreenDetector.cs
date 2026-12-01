@@ -17,19 +17,13 @@ namespace QuickAudioSwitcher.Services
         private static extern int SHQueryUserNotificationState(out int state);
 
         /// <summary>
-        /// Any fullscreen app (video player, F11 browser, game) or a presentation: states BUSY, D3D fullscreen and presentation mode.
-        /// The persistent island hides for all of these; one-off notices only for the exclusive ones (see <see cref="IsExclusiveFullscreen"/>).
+        /// True when a D3D exclusive fullscreen app or presentation mode is active.
+        /// Note: QUNS_BUSY (2) is intentionally excluded because Windows 11 reports QUNS_BUSY
+        /// whenever Focus Assist / Do Not Disturb is active or a normal window is maximized.
         /// </summary>
         public static bool IsFullscreenAppRunning()
         {
-            try
-            {
-                return SHQueryUserNotificationState(out int state) == 0 && state is 2 or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE;
-            }
-            catch
-            {
-                return false;
-            }
+            return IsExclusiveFullscreen();
         }
 
         public static bool IsExclusiveFullscreen()

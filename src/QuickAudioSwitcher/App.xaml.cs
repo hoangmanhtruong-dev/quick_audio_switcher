@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows;
 using QuickAudioSwitcher.Core.Interop;
 using QuickAudioSwitcher.Core.Models;
+using QuickAudioSwitcher.Core.Network;
 using QuickAudioSwitcher.Core.Services;
 using QuickAudioSwitcher.Services;
 using QuickAudioSwitcher.ViewModels;
@@ -29,6 +30,10 @@ namespace QuickAudioSwitcher
         private NamedPipeIpcServer? _ipcServer;
         private IpcCommandHandler? _ipcCommandHandler;
         private UriSchemeRegistrar? _uriSchemeRegistrar;
+        private LocalApiServer? _localApiServer;
+        private string? _localApiLastError;
+        private readonly object _localApiLock = new();
+        public static event Action? LocalApiStateChanged;
 
         private SettingsManager _settingsManager = null!;
         public static AppSettings Settings { get; private set; } = new();
@@ -69,8 +74,17 @@ namespace QuickAudioSwitcher
         private bool _volumeNoticeOpen;
         private INowPlayingService? _nowPlaying;
         private DynamicIslandWindow? _island;
+        private ProSurfacesManager? _proSurfaces;
+        private PaywallWindow? _paywallWindow;
+        private OnboardingWindow? _onboardingWindow;
         private FocusModeController? _focusMode;
+        private CallAutopilotService? _callAutopilot;
+        private SoloFocusService? _soloFocus;
+        private BluetoothBatteryGuard? _btBatteryGuard;
+        private readonly ForegroundWindowResolver _foregroundResolver = new();
         private bool _crashNoticeShown;
+        private ChatMixEngine? _chatMixEngine;
+        public IChatMixEngine? ChatMixEngine => _chatMixEngine;
 
         private OsdOverlayWindow _osdOverlay = null!;
         private OsdNotificationService _osdService = null!;
@@ -151,7 +165,7 @@ namespace QuickAudioSwitcher
             try
             {
                 // 1. Khởi tạo cấu hình & Dịch vụ Bản quyền (IAP)
-                _settingsManager = new SettingsManager();
+                _settingsManager = new SettingsManager(Environment.GetEnvironmentVariable("QAS_TEST_CONFIG_DIRECTORY"));
                 Settings = _settingsManager.CurrentSettings;
                 if (SettingsMigrator.Migrate(Settings))
                 {
@@ -208,23 +222,39 @@ namespace QuickAudioSwitcher
                 _osdOverlay = new OsdOverlayWindow(Settings);
                 _nowPlaying = new NowPlayingService();
                 _island = new DynamicIslandWindow(Settings, _licenseService, _nowPlaying);
-                _osdService = new OsdNotificationService(_osdOverlay, _island,
-                    isSuppressed: () => Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen());
+                _osdService = new OsdNotificationService(
+                    _osdOverlay,
+                    _island,
+                    isSuppressed: () => (_island?.IsAudioDndActive == true) ||
+                                        (Settings.Osd.SuppressInFullscreenExclusive && FullscreenDetector.IsExclusiveFullscreen()),
+                    tryShowSideEdgeVolume: () =>
+                    {
+                        if (_proSurfaces?.IsSideEdgeNotchActive == true)
+                        {
+                            _proSurfaces.PopSideEdgeVolume();
+                            return true;
+                        }
+                        return false;
+                    });
                 _island.AttachDeviceService(_deviceService);
+                _island.AttachProAudioServices(_routingService, _spatialAudioService, _profileManager);
+                _island.AccentColorChanged += color => Dispatcher.BeginInvoke(() => _proSurfaces?.ApplyAccentColor(color));
                 _island.UseDeviceRequested += (id, flow) => Dispatcher.BeginInvoke(() =>
                 {
-                    if (flow == EDataFlow.eRender) DeviceSwitch.SetOutput(_deviceService, id, Settings.Devices.KeepCommunicationsLinked);
-                    else DeviceSwitch.SetInput(_deviceService, id);
+                    SwitchDeviceManually(id, flow);
                 });
                 _island.QuickSwitchRequested += () => Dispatcher.BeginInvoke(QuickSwitchOutput);
                 _island.OpenSettingsRequested += () => Dispatcher.BeginInvoke(() => ShowSettings(SettingsTab.General));
+                _island.ToggleFlyoutRequested += () => Dispatcher.BeginInvoke(() => _flyout?.ToggleVisibility());
+                _island.OpenPaywallRequested += () => Dispatcher.BeginInvoke(ShowPaywall);
+                _island.PreviewProSurfacesRequested += () => Dispatcher.BeginInvoke(() => _proSurfaces?.StartLivePreview(TimeSpan.FromSeconds(10)));
                 _island.SettingsEdited += () => _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
                 Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
                 Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
                 _ = _nowPlaying.StartAsync();
                 // The island follows the settings toggle and the licence (trial ending turns it back into the classic OSD).
-                _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
-                _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(() => _island?.Refresh());
+                _settingsManager.SettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => { _island?.Refresh(); _proSurfaces?.Refresh(); _micPillWindow?.RefreshLayoutFromSettings(); SyncLocalApiServer(); });
+                _licenseService.LicenseChanged += (_, _) => Dispatcher.BeginInvoke(() => { _island?.Refresh(); _proSurfaces?.Refresh(); _micPillWindow?.RefreshLayoutFromSettings(); SyncLocalApiServer(); });
 
                 // Pro: pause the music when the output in use disappears (headphones unplugged / Bluetooth off)
                 _mediaPause = new MediaPauseOnDisconnect(_deviceService, _settingsManager,
@@ -292,7 +322,16 @@ namespace QuickAudioSwitcher
                 };
                 _connectAutoSwitcher.Start();
 
-                _flyout = new FlyoutWindow(_deviceService, _sessionService, _routingService, _licenseService, Settings, _spatialAudioService);
+                // Pro: Chat-Mix engine for balancing game/media audio vs voice chat
+                _chatMixEngine = new ChatMixEngine(_sessionService, Settings);
+                _chatMixEngine.BalanceChanged += (s, state) =>
+                {
+                    int gamePercent = (int)Math.Round(state.GameVolumeScale * 100f);
+                    int chatPercent = (int)Math.Round(state.ChatVolumeScale * 100f);
+                    Dispatcher.BeginInvoke(() => _osdService.ShowChatMix(state.Balance, gamePercent, chatPercent));
+                };
+
+                _flyout = new FlyoutWindow(_deviceService, _sessionService, _routingService, _licenseService, Settings, _spatialAudioService, _chatMixEngine);
 
                 // The app lives hidden in the tray: when none of its windows has been in use for a minute, hand back unused memory.
                 _memoryTrimmer = new MemoryTrimmer(isBusy: IsUserUsingAWindow);
@@ -300,9 +339,25 @@ namespace QuickAudioSwitcher
                 _memoryTrimmer.TrimSoon();
 
                 // 4. Khởi tạo Khay hệ thống
-                _trayManager = new TrayManager(_flyout, _deviceService, _osdService, Settings, _profileManager);
+                _flyout.ViewModel.ManualDeviceSwitch = SwitchDeviceManually;
+                _trayManager = new TrayManager(_flyout, _deviceService, _osdService, Settings, _profileManager)
+                {
+                    ManualDeviceSwitch = SwitchDeviceManually
+                };
                 _trayManager.IsSleepTimerActive = () => _sleepTimer?.IsActive == true;
                 _trayManager.SleepTimerRequested += (_, req) => Dispatcher.BeginInvoke(() => HandleSleepRequest(req.Minutes, req.EndOfTrack));
+                _trayManager.OverlaysSettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+                {
+                    _settingsManager.SaveSettings(Settings);
+                    _island?.Refresh();
+                    _proSurfaces?.Refresh();
+                });
+                _trayManager.UnlockStreamerHudRequested += (_, _) => Dispatcher.BeginInvoke(() =>
+                {
+                    _proSurfaces?.UnlockStreamerHudClickThrough();
+                    _settingsManager.SaveSettings(Settings);
+                });
+                _trayManager.ReplayOnboardingRequested += (_, _) => ShowOnboarding();
 
                 // Lắng nghe sự kiện chuyển Profile để hiển thị OSD
                 _profileManager.ActiveProfileChanged += (s, activeProfile) =>
@@ -320,6 +375,27 @@ namespace QuickAudioSwitcher
                 _microphoneWatcher.Start();
                 _island?.AttachMicrophoneWatcher(_microphoneWatcher);
 
+                // v3.4.0.1 Pro Audio Automation: Call Autopilot, Solo Focus, Bluetooth Battery Guard
+                _callAutopilot = new CallAutopilotService(
+                    micWatcher: _microphoneWatcher,
+                    settingsManager: _settingsManager,
+                    isMediaPlaying: () => _nowPlaying?.Current?.IsPlaying == true,
+                    pauseMediaAsync: () => _nowPlaying?.PauseAllAsync() ?? System.Threading.Tasks.Task.CompletedTask,
+                    resumeMediaAsync: () => _nowPlaying != null && _nowPlaying.Current?.IsPlaying != true
+                        ? _nowPlaying.TogglePlayPauseAsync()
+                        : System.Threading.Tasks.Task.CompletedTask,
+                    licenseService: _licenseService);
+                _callAutopilot.PausedForCall += (_, _) => Dispatcher.BeginInvoke(() =>
+                    _osdService.ShowInfo(Loc.Get("Island_CallAutopilotPaused"), Wpf.Ui.Controls.SymbolRegular.Pause24));
+
+                _soloFocus = new SoloFocusService(_sessionService, _licenseService);
+
+                _btBatteryGuard = new BluetoothBatteryGuard(_deviceService, _settingsManager, _licenseService);
+                _btBatteryGuard.LowBatteryDetected += (_, ev) => Dispatcher.BeginInvoke(() =>
+                    _island?.ShowLowBatteryAlert(ev.Device, ev.FallbackSpeaker));
+
+                _island?.AttachV3401ProServices(_soloFocus, _callAutopilot, GetForegroundProcessName);
+
                 _ruleEngine = new AutoSwitchRuleEngine(
                     profileManager: _profileManager,
                     settingsManager: _settingsManager,
@@ -329,7 +405,9 @@ namespace QuickAudioSwitcher
                     microphoneWatcher: _microphoneWatcher,
                     audioSessionService: _sessionService,
                     initialRules: Settings.AutoSwitchRules,
-                    licenseService: _licenseService);
+                    licenseService: _licenseService,
+                    audioDeviceService: _deviceService,
+                    routingService: _routingService);
 
                 _ruleEngine.Start();
 
@@ -425,9 +503,7 @@ namespace QuickAudioSwitcher
                                 nextIndex = (idx + 1) % captures.Count;
                             }
                             var next = captures[nextIndex];
-                            _deviceService.SetDefaultDevice(next.Id, ERole.eCommunications);
-                            _deviceService.SetDefaultDevice(next.Id, ERole.eConsole);
-                            _osdService.ShowDeviceSwitch(next.DisplayName, false);
+                            SwitchDeviceManually(next.Id, EDataFlow.eCapture);
                         }
                         else if (captures.Count == 1)
                         {
@@ -442,6 +518,10 @@ namespace QuickAudioSwitcher
                 // Pro command palette: type to switch device / profile / run an action
                 _inputHook.CommandPaletteShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowCommandPalette);
                 _inputHook.HotkeyService.RadialWheelShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(ShowRadialWheel);
+                _inputHook.HotkeyService.GameChatPriorityShortcutTriggered += (s, ev) =>
+                {
+                    if (_licenseService.IsPro) _ruleEngine.ToggleGameChatPriority();
+                };
                 _inputHook.HotkeyService.IslandSwitchShortcutTriggered += (s, ev) => Dispatcher.BeginInvoke(QuickSwitchOutput);
 
                 _inputHook.ActiveWindowScrollTriggered += (s, ev) =>
@@ -518,6 +598,9 @@ namespace QuickAudioSwitcher
                 _ipcServer = new NamedPipeIpcServer(IpcConstants.GetUserScopedPipeName());
                 _ipcServer.Start(req => _ipcCommandHandler.HandleAsync(req));
 
+                // 7.1 Start Local Control REST & WebSocket Server if enabled and Pro
+                SyncLocalApiServer();
+
                 // 8. Đăng ký URI scheme qas:// trong HKCU (Zero UAC)
                 _uriSchemeRegistrar = new UriSchemeRegistrar();
                 _uriSchemeRegistrar.EnsureRegistered();
@@ -568,17 +651,16 @@ namespace QuickAudioSwitcher
                 bool isExplicitlyMinimized = e.Args != null && e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
                 if (!Settings.General.HasCompletedOnboarding && !isExplicitlyMinimized)
                 {
-                    // First run: language/theme/shortcuts/autostart welcome instead of the "ready" toast.
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        var onboarding = new OnboardingWindow(_settingsManager);
-                        onboarding.Closed += (_, _) => { _flyout.ShowFlyout(); ShowFirstRunNotices(); };
-                        onboarding.Show();
-                        onboarding.Activate();
-                    });
+                    // First run: interactive 5-step tour instead of the "ready" toast.
+                    ShowOnboarding(isFirstRun: true);
                 }
                 else
                 {
+                    if (!isExplicitlyMinimized)
+                    {
+                        Dispatcher.BeginInvoke(StartupSplashWindow.ShowBrief);
+                    }
+
                     _osdService.ShowInfo(Loc.Get("Osd_Ready"), Wpf.Ui.Controls.SymbolRegular.Headphones24);
 
                     // Start minimized or open the flyout according to StartMinimized
@@ -590,6 +672,23 @@ namespace QuickAudioSwitcher
                     // Visible launches only: a minimized autostart must never pop a dialog.
                     if (!isExplicitlyMinimized) Dispatcher.BeginInvoke(ShowFirstRunNotices, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 }
+
+                _proSurfaces = new ProSurfacesManager(
+                    Settings,
+                    _licenseService,
+                    _deviceService,
+                    _sessionService,
+                    _chatMixEngine,
+                    _microphoneWatcher,
+                    QuickSwitchOutput,
+                    () => _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings));
+                _proSurfaces.OpenPaywallRequested += () => Dispatcher.BeginInvoke(ShowPaywall);
+                _proSurfaces.ApplyAccentColor(IslandThemeEngine.ResolveAccentColor(Settings.DynamicIsland.AccentTheme, null));
+                _proSurfaces.Refresh();
+
+                _island?.AttachSessionServices(_sessionService, _chatMixEngine);
+                _island?.Refresh();
+                _btBatteryGuard?.CheckNow();
 
                 // Tự động kiểm tra bản cập nhật mới khi khởi chạy (nếu được bật)
                 if (Settings.General.AutoCheckUpdates)
@@ -928,9 +1027,8 @@ namespace QuickAudioSwitcher
             }
             else
             {
-                DeviceSwitch.SetOutput(_deviceService, target.Id, Settings.Devices.KeepCommunicationsLinked);
+                SwitchDeviceManually(target.Id, EDataFlow.eRender);
                 _swapHistory.Record(target.Id);
-                _osdService.ShowDeviceSwitch(target.DisplayName, true);
             }
             _reviewService?.RecordAction();
         }
@@ -976,8 +1074,7 @@ namespace QuickAudioSwitcher
             if (next == null) return;
             try
             {
-                DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
-                _osdService.ShowDeviceSwitch(next.DisplayName, true);
+                SwitchDeviceManually(next.Id, EDataFlow.eRender);
             }
             catch (Exception ex)
             {
@@ -988,6 +1085,7 @@ namespace QuickAudioSwitcher
 
         private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
         {
+            DiagnosticLogger.Instance.LogInfo($"[Power] {e.Mode}");
             if (e.Mode == Microsoft.Win32.PowerModes.Resume) RescanDevicesSoon("resume from sleep");
         }
 
@@ -1012,7 +1110,7 @@ namespace QuickAudioSwitcher
             {
                 try
                 {
-                    await System.Threading.Tasks.Task.Delay(2000);
+                    await System.Threading.Tasks.Task.Delay(3000);
                     DiagnosticLogger.Instance.LogInfo($"[Audio] Rescanning devices after {why}");
                     _deviceService?.Rescan();
                 }
@@ -1069,8 +1167,7 @@ namespace QuickAudioSwitcher
                                 Wpf.Ui.Controls.SymbolRegular.Headphones24);
                             return;
                         }
-                        DeviceSwitch.SetOutput(_deviceService, target.Id, Settings.Devices.KeepCommunicationsLinked);
-                        _osdService.ShowInfo(DeviceNameFor(target.Id), personal ? Wpf.Ui.Controls.SymbolRegular.Headphones24 : Wpf.Ui.Controls.SymbolRegular.Speaker224);
+                        SwitchDeviceManually(target.Id, EDataFlow.eRender);
                         break;
                     }
                     case RadialAction.MicMute:
@@ -1122,8 +1219,7 @@ namespace QuickAudioSwitcher
                     dev.IsBluetooth ? Wpf.Ui.Controls.SymbolRegular.Headphones24 : Wpf.Ui.Controls.SymbolRegular.Speaker224,
                     () =>
                     {
-                        DeviceSwitch.SetOutput(_deviceService, dev.Id, Settings.Devices.KeepCommunicationsLinked);
-                        _osdService.ShowDeviceSwitch(dev.DisplayName, true);
+                        SwitchDeviceManually(dev.Id, EDataFlow.eRender);
                     }, Loc.Get("Palette_KeywordsOutput")));
             }
 
@@ -1138,9 +1234,7 @@ namespace QuickAudioSwitcher
                     Wpf.Ui.Controls.SymbolRegular.Mic24,
                     () =>
                     {
-                        _deviceService.SetDefaultDevice(dev.Id, ERole.eCommunications);
-                        _deviceService.SetDefaultDevice(dev.Id, ERole.eConsole);
-                        _osdService.ShowDeviceSwitch(dev.DisplayName, false);
+                        SwitchDeviceManually(dev.Id, EDataFlow.eCapture);
                     }, Loc.Get("Palette_KeywordsMic")));
             }
 
@@ -1190,8 +1284,7 @@ namespace QuickAudioSwitcher
                     nextIndex = (idx + 1) % renders.Count;
                 }
                 var next = renders[nextIndex];
-                DeviceSwitch.SetOutput(_deviceService, next.Id, Settings.Devices.KeepCommunicationsLinked);
-                _osdService.ShowDeviceSwitch(next.DisplayName, true);
+                SwitchDeviceManually(next.Id, EDataFlow.eRender);
             }
             else if (renders.Count == 1)
             {
@@ -1200,6 +1293,47 @@ namespace QuickAudioSwitcher
             else if (_profileManager.Profiles.Count > 0)
             {
                 _profileManager.ActivateNextProfile();
+            }
+        }
+
+        private void SwitchDeviceManually(string deviceId, EDataFlow flow)
+        {
+            bool playback = flow == EDataFlow.eRender;
+            bool linkCommunications = !playback ||
+                (Settings.Devices.KeepCommunicationsLinked && DeviceSwitch.IsCommunicationsLinked(_deviceService, flow));
+            var snapshot = new DefaultDeviceOverride(_deviceService);
+            snapshot.Apply(flow, deviceId, linkCommunications, includeMultimedia: playback);
+            DateTime switchedAt = _deviceService.LastDefaultSetByAppUtc;
+            Action? undo = snapshot.HasChanges ? () =>
+            {
+                if (_deviceService.LastDefaultSetByAppUtc == switchedAt) snapshot.Restore(requireAllChanges: true);
+            } : null;
+            _osdService.ShowManualDeviceSwitch(DeviceNameFor(deviceId), playback, undo);
+            _proSurfaces?.NotifyDeviceSwitched();
+        }
+
+        private void ShowPaywall()
+        {
+            try
+            {
+                if (_paywallWindow != null && _paywallWindow.IsLoaded)
+                {
+                    if (_paywallWindow.WindowState == WindowState.Minimized)
+                    {
+                        _paywallWindow.WindowState = WindowState.Normal;
+                    }
+                    _paywallWindow.Activate();
+                    return;
+                }
+
+                _paywallWindow = new PaywallWindow(_licenseService);
+                _paywallWindow.Closed += (_, _) => { _paywallWindow = null; _memoryTrimmer?.TrimSoon(); };
+                _paywallWindow.Show();
+                _paywallWindow.Activate();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogError("Could not open Paywall", ex);
             }
         }
 
@@ -1221,6 +1355,9 @@ namespace QuickAudioSwitcher
                     {
                         DiagnosticLogger.Instance.LogInfo($"[ShowSettingsInternal] Creating new SettingsWindow for tab={tab}");
                         _settingsWindow = new SettingsWindow(_settingsManager, _deviceService, _profileManager, _ruleEngine!, _licenseService);
+                        _settingsWindow.HideInsteadOfClose = true;
+                        _settingsWindow.PreviewProSurfacesRequested += () => Dispatcher.BeginInvoke(() => _proSurfaces?.StartLivePreview(TimeSpan.FromSeconds(10)));
+                        _settingsWindow.ReplayOnboardingRequested += () => ShowOnboarding();
                         _settingsWindow.Closed += (s, ev) => { _settingsWindow = null; _memoryTrimmer?.TrimSoon(); };
                         _settingsWindow.SelectTab(tab);
                         _settingsWindow.Show();
@@ -1229,7 +1366,17 @@ namespace QuickAudioSwitcher
                     else
                     {
                         DiagnosticLogger.Instance.LogInfo($"[ShowSettingsInternal] Bringing existing SettingsWindow to front for tab={tab}");
+                        bool wasHidden = !_settingsWindow.IsVisible;
                         _settingsWindow.SelectTab(tab);
+                        if (wasHidden)
+                        {
+                            _settingsWindow.Opacity = 0;
+                            _settingsWindow.Show();
+                            _settingsWindow.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120))
+                            {
+                                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+                            });
+                        }
                         _settingsWindow.BringToFront();
                     }
                 }
@@ -1241,19 +1388,199 @@ namespace QuickAudioSwitcher
             });
         }
 
+        private string? GetForegroundProcessName()
+        {
+            try
+            {
+                var (_, pid, name) = _foregroundResolver.GetForegroundWindowInfo();
+                if (pid <= 0 || string.IsNullOrWhiteSpace(name) || string.Equals(name, "Unknown", StringComparison.OrdinalIgnoreCase))
+                    return null;
+                return name;
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Instance.LogSwallowed(ex);
+                return null;
+            }
+        }
+
+        private void ShowOnboarding(bool isFirstRun = false)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    if (_onboardingWindow != null && _onboardingWindow.IsLoaded)
+                    {
+                        if (_onboardingWindow.WindowState == WindowState.Minimized)
+                        {
+                            _onboardingWindow.WindowState = WindowState.Normal;
+                        }
+                        _onboardingWindow.Activate();
+                        return;
+                    }
+
+                    var onboarding = new OnboardingWindow(_settingsManager, licenseService: _licenseService);
+                    onboarding.DemoDynamicIslandRequested += () => Dispatcher.BeginInvoke(() =>
+                    {
+                        if (!Settings.DynamicIsland.Enabled)
+                        {
+                            Settings.DynamicIsland.Enabled = true;
+                            _settingsManager.SaveSettings(Settings);
+                            _island?.Refresh();
+                        }
+                        _island?.ExpandPanel();
+                    });
+                    onboarding.ProSurfacesChanged += () => Dispatcher.BeginInvoke(() =>
+                    {
+                        _settingsManager.SaveSettings(Settings);
+                        _proSurfaces?.Refresh();
+                    });
+                    onboarding.Closed += (_, _) =>
+                    {
+                        _onboardingWindow = null;
+                        if (isFirstRun)
+                        {
+                            _flyout.ShowFlyout();
+                            ShowFirstRunNotices();
+                        }
+                        _memoryTrimmer?.TrimSoon();
+                    };
+                    _onboardingWindow = onboarding;
+                    onboarding.Show();
+                    onboarding.Activate();
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticLogger.Instance.LogError("Could not open OnboardingWindow", ex);
+                }
+            });
+        }
+
+        public static (bool IsRunning, int Port, int ConnectedClients, string? LastError) GetLocalApiStatusSnapshot()
+        {
+            if (Current is App app)
+            {
+                lock (app._localApiLock)
+                {
+                    return (
+                        app._localApiServer?.IsRunning == true,
+                        app._localApiServer?.Port ?? app._settingsManager?.CurrentSettings.LocalApiPort ?? 49152,
+                        app._localApiServer?.ConnectedClientsCount ?? 0,
+                        app._localApiLastError);
+                }
+            }
+            return (false, 49152, 0, null);
+        }
+
+        public static void SyncLocalApiServerNow()
+        {
+            if (Current is App app)
+            {
+                app.SyncLocalApiServer();
+            }
+        }
+
+        private void SyncLocalApiServer()
+        {
+            if (_settingsManager == null || _licenseService == null || _deviceService == null)
+            {
+                return;
+            }
+
+            var current = _settingsManager.CurrentSettings;
+            bool shouldRun = current.IsLocalApiEnabled && _licenseService.IsPro;
+            int desiredPort = Math.Clamp(current.LocalApiPort, 1024, 65535);
+
+            lock (_localApiLock)
+            {
+                if (!shouldRun)
+                {
+                    if (_localApiServer != null)
+                    {
+                        try { _localApiServer.Dispose(); }
+                        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+                        _localApiServer = null;
+                    }
+                    _localApiLastError = null;
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(current.LocalApiToken))
+                    {
+                        current.LocalApiToken = AppSettings.GenerateApiToken();
+                    }
+
+                    if (_localApiServer != null && _localApiServer.IsRunning && _localApiServer.Port == desiredPort)
+                    {
+                        _localApiLastError = null;
+                    }
+                    else
+                    {
+                        if (_localApiServer != null)
+                        {
+                            try { _localApiServer.Dispose(); }
+                            catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+                            _localApiServer = null;
+                        }
+
+                        try
+                        {
+                            var server = new LocalApiServer(
+                                current,
+                                _deviceService,
+                                _sessionService,
+                                _chatMixEngine,
+                                _profileManager,
+                                _licenseService);
+                            server.StartAsync().GetAwaiter().GetResult();
+                            _localApiServer = server;
+                            _localApiLastError = null;
+                        }
+                        catch (Exception ex)
+                        {
+                            _localApiLastError = ex.Message;
+                            DiagnosticLogger.Instance.LogError($"[LocalApi] Failed to start server on port {desiredPort}", ex);
+                        }
+                    }
+                }
+            }
+
+            try { LocalApiStateChanged?.Invoke(); }
+            catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+        }
+
         protected override void OnExit(ExitEventArgs e)
         {
+            DiagnosticLogger.Instance.LogInfo($"Quick Audio Switcher shutdown requested (exit code {e.ApplicationExitCode}).");
+            try { _localApiServer?.Dispose(); }
+            catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            _localApiServer = null;
             _ipcServer?.Dispose();
             _ipcServer = null;
 
             _cts?.Cancel();
             _wakeupEvent?.Dispose();
 
+            _callAutopilot?.Dispose();
+            _callAutopilot = null;
+            _btBatteryGuard?.Dispose();
+            _btBatteryGuard = null;
+            _soloFocus?.RestoreAll();
+            _soloFocus = null;
+
+            _island?.RestoreAudioDndIfNeeded();
+            _settingsWindow?.ForceClose();
+            _settingsWindow = null;
             _micPillWindow?.Close();
             _micPillViewModel?.Dispose();
+            _proSurfaces?.Dispose();
+            _proSurfaces = null;
             _sessionLockWatcher?.Dispose();
             _pttService?.Dispose();
             _chimeService?.Dispose();
+            _chatMixEngine?.Dispose();
+            _chatMixEngine = null;
             _duckingLifecycle?.Dispose();
             _memoryTrimmer?.Dispose();
             _smartDuckingEngine?.Dispose();

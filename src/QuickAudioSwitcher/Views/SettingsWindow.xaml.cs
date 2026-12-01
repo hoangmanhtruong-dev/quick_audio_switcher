@@ -15,6 +15,18 @@ namespace QuickAudioSwitcher.Views
     {
         public SettingsViewModel ViewModel { get; }
 
+        public event Action? PreviewProSurfacesRequested;
+        public event Action? ReplayOnboardingRequested;
+
+        public bool HideInsteadOfClose { get; set; }
+        private bool _forceClosing;
+
+        public void ForceClose()
+        {
+            _forceClosing = true;
+            Close();
+        }
+
         public SettingsWindow(SettingsViewModel viewModel, ILicenseService? licenseService = null)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
@@ -35,8 +47,7 @@ namespace QuickAudioSwitcher.Views
             Loaded += (s, e) =>
             {
                 QuickAudioSwitcher.Services.ThemeManager.ApplyTheme(ViewModel.GeneralTab.Theme, this);
-                ApplyDwmBackdrop();
-                SyncTabButtons(ViewModel.CurrentTab);
+                SyncTabButtons(ViewModel.CurrentTab, animate: false);
             };
 
             Closed += (s, e) =>
@@ -85,6 +96,12 @@ namespace QuickAudioSwitcher.Views
                     ViewModel.DiscardChanges();
                 }
             }
+            if (HideInsteadOfClose && !_forceClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
             base.OnClosing(e);
         }
 
@@ -128,7 +145,7 @@ namespace QuickAudioSwitcher.Views
         public void SelectTab(SettingsTab tab)
         {
             ViewModel.CurrentTab = tab;
-            SyncTabButtons(tab);
+            SyncTabButtons(tab, animate: IsVisible);
         }
 
         private void OnNavTabChanged(object sender, RoutedEventArgs e)
@@ -139,13 +156,14 @@ namespace QuickAudioSwitcher.Views
             else if (sender == NavHotkeys) ViewModel.CurrentTab = SettingsTab.Hotkeys;
             else if (sender == NavDevices) ViewModel.CurrentTab = SettingsTab.Devices;
             else if (sender == NavProfilesAndRules) ViewModel.CurrentTab = SettingsTab.ProfilesAndRules;
+            else if (sender == NavIntegrations) ViewModel.CurrentTab = SettingsTab.Integrations;
 
-            SyncTabButtons(ViewModel.CurrentTab);
+            SyncTabButtons(ViewModel.CurrentTab, animate: true);
         }
 
-        private void SyncTabButtons(SettingsTab tab)
+        private void SyncTabButtons(SettingsTab tab, bool animate = true)
         {
-            if (NavGeneral == null || NavHotkeys == null || NavDevices == null || NavProfilesAndRules == null)
+            if (NavGeneral == null || NavHotkeys == null || NavDevices == null || NavProfilesAndRules == null || NavIntegrations == null)
             {
                 return;
             }
@@ -154,17 +172,44 @@ namespace QuickAudioSwitcher.Views
             NavHotkeys.IsChecked = tab == SettingsTab.Hotkeys;
             NavDevices.IsChecked = tab == SettingsTab.Devices;
             NavProfilesAndRules.IsChecked = tab == SettingsTab.ProfilesAndRules;
+            NavIntegrations.IsChecked = tab == SettingsTab.Integrations;
 
             if (PanelGeneral != null) PanelGeneral.Visibility = tab == SettingsTab.General ? Visibility.Visible : Visibility.Collapsed;
             if (PanelHotkeys != null) PanelHotkeys.Visibility = tab == SettingsTab.Hotkeys ? Visibility.Visible : Visibility.Collapsed;
             if (PanelDevices != null) PanelDevices.Visibility = tab == SettingsTab.Devices ? Visibility.Visible : Visibility.Collapsed;
             if (PanelProfilesAndRules != null) PanelProfilesAndRules.Visibility = tab == SettingsTab.ProfilesAndRules ? Visibility.Visible : Visibility.Collapsed;
+            if (PanelIntegrations != null) PanelIntegrations.Visibility = tab == SettingsTab.Integrations ? Visibility.Visible : Visibility.Collapsed;
+
+            UIElement? activePanel = tab switch
+            {
+                SettingsTab.General => PanelGeneral,
+                SettingsTab.Hotkeys => PanelHotkeys,
+                SettingsTab.Devices => PanelDevices,
+                SettingsTab.ProfilesAndRules => PanelProfilesAndRules,
+                SettingsTab.Integrations => PanelIntegrations,
+                _ => PanelGeneral
+            };
+
+            if (animate && activePanel != null && SystemParameters.ClientAreaAnimation)
+            {
+                var tr = new TranslateTransform(0, 8);
+                activePanel.RenderTransform = tr;
+                var dur = TimeSpan.FromMilliseconds(130);
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                activePanel.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, dur) { EasingFunction = ease });
+                tr.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(8.0, 0.0, dur) { EasingFunction = ease });
+            }
 
             if (tab == SettingsTab.Devices)
             {
-                ViewModel?.DevicesTab?.RefreshDevices();
+                // Run WASAPI device refresh at Background priority so tab transition renders immediately without stutter
+                Dispatcher.BeginInvoke(() => ViewModel?.DevicesTab?.RefreshDevices(), System.Windows.Threading.DispatcherPriority.Background);
             }
         }
+
+        private void OnPreviewProSurfacesClick(object sender, RoutedEventArgs e) => PreviewProSurfacesRequested?.Invoke();
+
+        private void OnReplayOnboardingClick(object sender, RoutedEventArgs e) => ReplayOnboardingRequested?.Invoke();
 
         public void BringToFront()
         {

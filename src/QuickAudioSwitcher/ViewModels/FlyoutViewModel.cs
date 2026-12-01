@@ -233,12 +233,23 @@ namespace QuickAudioSwitcher.ViewModels
         private readonly Action<Action> _dispatcher;
         private readonly bool _applyVolumeSynchronously;
         private readonly EventHandler<QuickAudioSwitcher.Core.Models.LicenseStatus>? _licenseChangedHandler;
+        private readonly EventHandler? _languageChangedHandler;
         private readonly EventHandler<bool>? _spatialAudioChangedHandler;
+        private readonly IChatMixEngine? _chatMixEngine;
+        private readonly EventHandler<ChatMixState>? _chatMixChangedHandler;
+        private float _cachedChatMixBalance;
+        private float? _pendingChatMixBalance;
+        private bool _chatMixWriterRunning;
+        private readonly object _chatMixWriteLock = new object();
         private bool _disposed;
         private bool _isCompactMode;
 
         public event EventHandler? RequestPaywall;
         public bool IsPro => _licenseService == null || _licenseService.IsPro;
+        public bool IsTrialActive => _licenseService != null && _licenseService.IsTrialActive;
+        public string TrialBadgeText => IsTrialActive
+            ? Loc.Format("Trial_ActiveBadgeFormat", Math.Max(1, _licenseService!.DaysRemainingInTrial))
+            : "";
 
         public bool IsCompactMode
         {
@@ -263,6 +274,74 @@ namespace QuickAudioSwitcher.ViewModels
         public string CompactModeIcon => IsCompactMode ? "↕️" : "↔️";
         public Wpf.Ui.Controls.SymbolRegular CompactModeSymbol => IsCompactMode ? Wpf.Ui.Controls.SymbolRegular.ArrowMaximize24 : Wpf.Ui.Controls.SymbolRegular.ArrowMinimize24;
         public string CompactModeTooltip => Loc.Get(IsCompactMode ? "Flyout_ExpandTooltip" : "Flyout_CompactTooltip");
+
+        public bool HasChatMix => _chatMixEngine != null;
+
+        public float ChatMixBalance
+        {
+            get => _cachedChatMixBalance;
+            set
+            {
+                if (Math.Abs(_cachedChatMixBalance - value) <= 0.0001f) return;
+                _cachedChatMixBalance = value;
+                NotifyChatMixProperties();
+
+                if (_chatMixEngine == null) return;
+
+                if (_applyVolumeSynchronously)
+                {
+                    _chatMixEngine.SetBalance(value);
+                    return;
+                }
+
+                lock (_chatMixWriteLock)
+                {
+                    _pendingChatMixBalance = value;
+                    if (_chatMixWriterRunning) return;
+                    _chatMixWriterRunning = true;
+                }
+
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    while (true)
+                    {
+                        float target;
+                        lock (_chatMixWriteLock)
+                        {
+                            if (!_pendingChatMixBalance.HasValue)
+                            {
+                                _chatMixWriterRunning = false;
+                                return;
+                            }
+                            target = _pendingChatMixBalance.Value;
+                            _pendingChatMixBalance = null;
+                        }
+                        try { _chatMixEngine.SetBalance(target); }
+                        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+                        System.Threading.Thread.Sleep(15);
+                    }
+                });
+            }
+        }
+
+        public int ChatMixGamePercent => (int)Math.Round(ChatMixEngine.CalculateScales(_cachedChatMixBalance).GameScale * 100f);
+
+        public int ChatMixChatPercent => (int)Math.Round(ChatMixEngine.CalculateScales(_cachedChatMixBalance).ChatScale * 100f);
+
+        public string ChatMixText => $"🎮 {ChatMixGamePercent}% · {ChatMixChatPercent}% 🎧";
+
+        public void ResetChatMix()
+        {
+            ChatMixBalance = 0.0f;
+        }
+
+        private void NotifyChatMixProperties()
+        {
+            OnPropertyChanged(nameof(ChatMixBalance));
+            OnPropertyChanged(nameof(ChatMixGamePercent));
+            OnPropertyChanged(nameof(ChatMixChatPercent));
+            OnPropertyChanged(nameof(ChatMixText));
+        }
 
         public bool IsSpatialAudioEnabled => _spatialAudioService?.IsSpatialAudioEnabled ?? false;
         public string SpatialAudioStatusText => Loc.Get(IsSpatialAudioEnabled ? "Flyout_SpatialOn" : "Flyout_SpatialOff");
@@ -308,7 +387,8 @@ namespace QuickAudioSwitcher.ViewModels
             ILicenseService? licenseService = null,
             ISpatialAudioService? spatialAudioService = null,
             AppSettings? settings = null,
-            Action<Action>? dispatcher = null)
+            Action<Action>? dispatcher = null,
+            IChatMixEngine? chatMixEngine = null)
         {
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _sessionService = sessionService ?? throw new ArgumentNullException(nameof(sessionService));
@@ -316,6 +396,7 @@ namespace QuickAudioSwitcher.ViewModels
             _licenseService = licenseService;
             _spatialAudioService = spatialAudioService;
             _settings = settings;
+            _chatMixEngine = chatMixEngine;
 
             if (_settings != null)
             {
@@ -344,11 +425,26 @@ namespace QuickAudioSwitcher.ViewModels
                     {
                         OnPropertyChanged(nameof(IsPro));
                         OnPropertyChanged(nameof(ShowProUpsell));
+                        OnPropertyChanged(nameof(IsTrialActive));
+                        OnPropertyChanged(nameof(TrialBadgeText));
                         RefreshSessions();
                     });
                 };
                 _licenseService.LicenseChanged += _licenseChangedHandler;
             }
+
+            _languageChangedHandler = (s, e) =>
+            {
+                _dispatcher(() =>
+                {
+                    OnPropertyChanged(nameof(TrialBadgeText));
+                    OnPropertyChanged(nameof(ActiveAppsCountText));
+                    OnPropertyChanged(nameof(CompactModeTooltip));
+                    OnPropertyChanged(nameof(PinTooltip));
+                    OnPropertyChanged(nameof(SpatialAudioStatusText));
+                });
+            };
+            Loc.Instance.LanguageChanged += _languageChangedHandler;
 
             if (_spatialAudioService != null)
             {
@@ -361,6 +457,20 @@ namespace QuickAudioSwitcher.ViewModels
                     });
                 };
                 _spatialAudioService.SpatialAudioChanged += _spatialAudioChangedHandler;
+            }
+
+            if (_chatMixEngine != null)
+            {
+                _cachedChatMixBalance = _chatMixEngine.Balance;
+                _chatMixChangedHandler = (s, e) =>
+                {
+                    _dispatcher(() =>
+                    {
+                        _cachedChatMixBalance = e.Balance;
+                        NotifyChatMixProperties();
+                    });
+                };
+                _chatMixEngine.BalanceChanged += _chatMixChangedHandler;
             }
 
             _deviceService.DevicesChanged += OnDevicesChanged;
@@ -460,16 +570,19 @@ namespace QuickAudioSwitcher.ViewModels
             QueueMasterVolumeWrite(deviceId, volume);
         }
 
+        public Action<string, EDataFlow>? ManualDeviceSwitch { get; set; }
+
         public void SetDefaultOutputDevice(string deviceId)
         {
-            DeviceSwitch.SetOutput(_deviceService, deviceId, _settings?.Devices.KeepCommunicationsLinked ?? true);
+            if (ManualDeviceSwitch != null) ManualDeviceSwitch(deviceId, EDataFlow.eRender);
+            else DeviceSwitch.SetOutput(_deviceService, deviceId, _settings?.Devices.KeepCommunicationsLinked ?? true);
             RefreshDevices();
         }
 
         public void SetDefaultInputDevice(string deviceId)
         {
-            _deviceService.SetDefaultDevice(deviceId, ERole.eCommunications);
-            _deviceService.SetDefaultDevice(deviceId, ERole.eConsole);
+            if (ManualDeviceSwitch != null) ManualDeviceSwitch(deviceId, EDataFlow.eCapture);
+            else DeviceSwitch.SetInput(_deviceService, deviceId);
             RefreshDevices();
         }
 
@@ -897,9 +1010,17 @@ namespace QuickAudioSwitcher.ViewModels
             {
                 _licenseService.LicenseChanged -= _licenseChangedHandler;
             }
+            if (_languageChangedHandler != null)
+            {
+                Loc.Instance.LanguageChanged -= _languageChangedHandler;
+            }
             if (_spatialAudioService != null && _spatialAudioChangedHandler != null)
             {
                 _spatialAudioService.SpatialAudioChanged -= _spatialAudioChangedHandler;
+            }
+            if (_chatMixEngine != null && _chatMixChangedHandler != null)
+            {
+                _chatMixEngine.BalanceChanged -= _chatMixChangedHandler;
             }
 
             Sessions.Clear();

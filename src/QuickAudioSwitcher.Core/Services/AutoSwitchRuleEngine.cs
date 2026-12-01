@@ -6,6 +6,8 @@ using QuickAudioSwitcher.Core.Models;
 
 namespace QuickAudioSwitcher.Core.Services;
 
+public sealed record RuleDecision(string RuleId, string RuleName, string ProfileId, string Trigger, DateTime At);
+
 public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 {
     private readonly IProfileManager _profileManager;
@@ -17,6 +19,71 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
     private readonly IAudioSessionService? _audioSessionService;
     private readonly ILicenseService? _licenseService;
     private readonly bool _ownsWatchers;
+    private readonly IAudioRoutingService? _routing;
+    private DateTime? _pausedUntil;
+    private readonly Dictionary<string, RuleDecision> _lastRuns = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool RulesPaused { get { lock (_lock) return _pausedUntil is DateTime until && Clock() < until; } }
+
+    public void PauseRules(TimeSpan? duration)
+    {
+        lock (_lock)
+        {
+            _pausedUntil = duration.HasValue ? Clock().Add(duration.Value) : DateTime.MaxValue;
+            _cooldownFilter.Cancel();
+            // Keep the selected profile. Release temporary mixer and routing changes.
+            _gameAudio?.Restore(restoreDevices: false);
+            _gameAudio = null;
+            RestoreAllDuckedApps();
+            ActiveRule = null;
+            ActiveRuleChanged?.Invoke(this, null);
+        }
+    }
+
+    public void ResumeRules()
+    {
+        lock (_lock) _pausedUntil = null;
+        EvaluateRules();
+    }
+
+    public RuleDecision? LastRun(string ruleId)
+    {
+        lock (_lock) return _lastRuns.GetValueOrDefault(ruleId);
+    }
+
+    public RuleDecision? PreviewRule()
+    {
+        lock (_lock)
+        {
+            var winner = BestRule();
+            return winner == null ? null : Describe(winner);
+        }
+    }
+
+    public void ToggleGameChatPriority()
+    {
+        lock (_lock)
+        {
+            if (_gameAudio != null && ActiveRule != null && (_licenseService == null || _licenseService.IsPro))
+                _gameAudio.ToggleChatPriority(ActiveRule.Triggers.ProcessNames);
+        }
+    }
+
+    private AutoSwitchRule? BestRule() => _rules.Where(rule => rule.Enabled && IsRuleMatched(rule))
+        .OrderBy(rule => rule.Priority).FirstOrDefault();
+
+    private RuleDecision Describe(AutoSwitchRule rule)
+    {
+        string trigger = rule.Triggers.ProcessNames.FirstOrDefault(name => rule.IsGameMode
+            ? _gameProcesses.Contains(name) : _runningProcesses.Contains(name) ||
+              string.Equals(_foregroundProcess, name, StringComparison.OrdinalIgnoreCase))
+            ?? rule.TriggerType.ToString();
+        return new(rule.Id, rule.Name, rule.Actions.ApplyProfileId, trigger, Clock());
+    }
+    private readonly IAudioDeviceService? _devices;
+    private GameAudioOverride? _gameAudio;
+    private string? _manuallyOverriddenGameRule;
+    private readonly HashSet<string> _gameProcesses = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly List<AutoSwitchRule> _rules = [];
     private readonly HashSet<string> _runningProcesses = new(StringComparer.OrdinalIgnoreCase);
@@ -25,6 +92,13 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
     private readonly object _lock = new();
     private Timer? _processWatcherTimer;
     private int _lastEvaluatedMinute = -1;
+    private static readonly int CurrentSessionId = GetCurrentSessionId();
+
+    private static int GetCurrentSessionId()
+    {
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        return process.SessionId;
+    }
 
     /// <summary>Clock used by time-of-day rules (replaceable in tests).</summary>
     public Func<DateTime> Clock { get; set; } = () => DateTime.Now;
@@ -76,12 +150,16 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
         IMicrophoneWatcher? microphoneWatcher = null,
         IAudioSessionService? audioSessionService = null,
         IEnumerable<AutoSwitchRule>? initialRules = null,
-        ILicenseService? licenseService = null)
+        ILicenseService? licenseService = null,
+        IAudioDeviceService? audioDeviceService = null,
+        IAudioRoutingService? routingService = null)
     {
         _profileManager = profileManager ?? throw new ArgumentNullException(nameof(profileManager));
         _settingsManager = settingsManager;
         _audioSessionService = audioSessionService;
         _licenseService = licenseService;
+        _devices = audioDeviceService;
+        _routing = routingService;
 
         if (_licenseService != null)
         {
@@ -146,6 +224,7 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 
         lock (_lock)
         {
+            _lastRuns.Remove(ruleId);
             _rules.RemoveAll(r => string.Equals(r.Id, ruleId, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -211,27 +290,28 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
             }
 
             _cooldownFilter.Cancel();
-            RestoreAllDuckedApps();
+            if (_gameAudio != null) RevertActiveRule();
+            else RestoreAllDuckedApps();
+            _gameProcesses.Clear();
+            _manuallyOverriddenGameRule = null;
         }
     }
 
     public void EvaluateRules()
     {
         if (!IsRunning) return;
-        if (_licenseService != null && !_licenseService.IsPro) return;
-
         lock (_lock)
         {
             if (!IsRunning) return;
-            if (_licenseService != null && !_licenseService.IsPro) return;
+            if (_licenseService != null && !_licenseService.IsPro)
+            {
+                if (_gameAudio != null) RevertActiveRule();
+                return;
+            }
 
-            // Filter enabled rules and match against current state
-            var matchingRules = _rules
-                .Where(r => r.Enabled && IsRuleMatched(r))
-                .OrderBy(r => r.Priority) // Ascending order: Priority 1 is highest priority
-                .ToList();
-
-            var bestRule = matchingRules.FirstOrDefault();
+            if (RulesPaused) return;
+            _pausedUntil = null;
+            var bestRule = BestRule();
 
             if (bestRule != null)
             {
@@ -239,6 +319,7 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
                 {
                     ApplyRule(bestRule);
                 }
+                _gameAudio?.ApplyNewSessions();
             }
             else if (ActiveRule != null && !_cooldownFilter.IsInCooldown)
             {
@@ -250,6 +331,9 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 
     private bool IsRuleMatched(AutoSwitchRule rule)
     {
+        if (rule.IsGameMode)
+            return rule.Id != _manuallyOverriddenGameRule && rule.Triggers.ProcessNames.Any(_gameProcesses.Contains);
+
         // 0. Time-of-day trigger (ignores processes)
         if (rule.Triggers.UseTimeWindow)
         {
@@ -288,12 +372,27 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
             CooldownCancelled?.Invoke(this, _cooldownFilter.ActiveCooldown?.ProcessName ?? string.Empty);
         }
 
+        if (_gameAudio != null || (rule.IsGameMode && ActiveRule != null)) RevertActiveRule();
+
         if (ActiveRule == null)
         {
             PreviousProfileId = _profileManager.ActiveProfile?.Id;
         }
 
         ActiveRule = rule;
+        _lastRuns[rule.Id] = Describe(rule);
+
+        if (rule.IsGameMode)
+        {
+            var profile = _profileManager.Profiles.FirstOrDefault(p => p.Id == rule.Actions.ApplyProfileId);
+            if (profile != null && _devices != null && _audioSessionService != null)
+            {
+                _gameAudio = new GameAudioOverride(_devices, _audioSessionService, profile, _routing);
+                _gameAudio.ApplyDevices(_settingsManager?.CurrentSettings.Devices.KeepCommunicationsLinked ?? true);
+            }
+            ActiveRuleChanged?.Invoke(this, ActiveRule);
+            return;
+        }
 
         // Activate Target Profile
         if (!string.IsNullOrEmpty(rule.Actions.ApplyProfileId))
@@ -355,7 +454,9 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
     {
         RestoreAllDuckedApps();
 
-        string? target = explicitFallbackProfile ?? PreviousProfileId;
+        string? target = ActiveRule?.IsGameMode == true ? null : explicitFallbackProfile ?? PreviousProfileId;
+        _gameAudio?.Restore();
+        _gameAudio = null;
         if (!string.IsNullOrEmpty(target))
         {
             _isEngineSwitching = true;
@@ -423,6 +524,7 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
         lock (_lock)
         {
             _runningProcesses.Add(proc);
+            _gameProcesses.Add(proc);
             CancelPendingCooldown(proc);
         }
 
@@ -452,12 +554,14 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
         lock (_lock)
         {
             _runningProcesses.Remove(proc);
+            _gameProcesses.Remove(proc);
+            ClearGameOverrideAfterExit();
             if (string.Equals(_foregroundProcess, proc, StringComparison.OrdinalIgnoreCase))
             {
                 _foregroundProcess = null;
             }
 
-            if (ActiveRule != null && ActiveRule.Triggers.ProcessNames.Contains(proc, StringComparer.OrdinalIgnoreCase))
+            if (ActiveRule is { IsGameMode: false } && ActiveRule.Triggers.ProcessNames.Contains(proc, StringComparer.OrdinalIgnoreCase))
             {
                 // Trigger Cooldown Filter (Fix F-09)
                 if (ActiveRule.RevertOnExit.Enabled)
@@ -503,9 +607,10 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 
     private void OnCooldownFilterExpired(object? sender, CooldownExpiredEventArgs e)
     {
-        CooldownCompleted?.Invoke(this, e.ProcessName);
         lock (_lock)
         {
+            if (!IsRunning || ActiveRule == null || _pausedUntil.HasValue) return;
+            CooldownCompleted?.Invoke(this, e.ProcessName);
             RevertActiveRule(e.FallbackProfileId);
         }
         if (IsRunning) EvaluateRules();
@@ -527,6 +632,9 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
 
             if (ActiveRule != null)
             {
+                if (ActiveRule.IsGameMode) _manuallyOverriddenGameRule = ActiveRule.Id;
+                _gameAudio?.Restore();
+                _gameAudio = null;
                 RestoreAllDuckedApps();
                 ActiveRule = null;
                 ActiveRuleChanged?.Invoke(this, null);
@@ -536,9 +644,49 @@ public class AutoSwitchRuleEngine : IAutoSwitchRuleEngine
         }
     }
 
+    private void ClearGameOverrideAfterExit()
+    {
+        if (_manuallyOverriddenGameRule != null &&
+            !_rules.Any(rule => rule.Id == _manuallyOverriddenGameRule &&
+                rule.Triggers.ProcessNames.Any(_gameProcesses.Contains)))
+            _manuallyOverriddenGameRule = null;
+    }
+
     private void PruneTerminatedProcesses(object? state)
     {
         if (!IsRunning) return;
+
+        try
+        {
+            lock (_lock)
+            {
+                var watched = _rules.Where(r => r.Enabled && r.IsGameMode)
+                    .SelectMany(r => r.Triggers.ProcessNames).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (watched.Length > 0 || _gameProcesses.Count > 0)
+                {
+                    _gameProcesses.Clear();
+                    foreach (var name in watched)
+                    {
+                        string executable = System.IO.Path.GetFileNameWithoutExtension(name);
+                        if (string.IsNullOrWhiteSpace(executable)) continue;
+                        var processes = System.Diagnostics.Process.GetProcessesByName(executable);
+                        try
+                        {
+                            if (processes.Any(process => process.SessionId == CurrentSessionId)) _gameProcesses.Add(name);
+                        }
+                        finally
+                        {
+                            foreach (var process in processes) process.Dispose();
+                        }
+                    }
+                    ClearGameOverrideAfterExit();
+                    EvaluateRules();
+                }
+            }
+        }
+        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+
+        if (_pausedUntil.HasValue && !RulesPaused) EvaluateRules();
 
         // Time-of-day rules: re-evaluate once per minute (the timer ticks every 3 s).
         int minute = Clock().Minute;

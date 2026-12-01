@@ -21,6 +21,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
     public const int HOTKEY_COMMAND_PALETTE_ID = 1007;
     public const int HOTKEY_RADIAL_WHEEL_ID = 1008;
     public const int HOTKEY_ISLAND_SWITCH_ID = 1009;
+    public const int HOTKEY_GAME_CHAT_ID = 1010;
 
     public const string HOTKEY_NAME_FLYOUT = "OpenFlyout";
     public const string HOTKEY_NAME_CYCLE_PLAYBACK = "CyclePlayback";
@@ -54,6 +55,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
     public event EventHandler? CommandPaletteShortcutTriggered;
     public event EventHandler? RadialWheelShortcutTriggered;
     public event EventHandler? IslandSwitchShortcutTriggered;
+    public event EventHandler? GameChatPriorityShortcutTriggered;
 
     public IReadOnlyDictionary<string, bool> RegisteredHotkeys => _registeredHotkeys;
     public IReadOnlyDictionary<string, HotkeyStatus> HotkeyDetails => _hotkeyDetails;
@@ -210,6 +212,9 @@ public class GlobalHotkeyService : IGlobalHotkeyService
             case HOTKEY_RADIAL_WHEEL_ID:
                 Task.Run(() => RadialWheelShortcutTriggered?.Invoke(this, EventArgs.Empty));
                 break;
+            case HOTKEY_GAME_CHAT_ID:
+                Task.Run(() => GameChatPriorityShortcutTriggered?.Invoke(this, EventArgs.Empty));
+                break;
             case HOTKEY_ISLAND_SWITCH_ID:
                 Task.Run(() => IslandSwitchShortcutTriggered?.Invoke(this, EventArgs.Empty));
                 break;
@@ -256,6 +261,9 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         {
             RegisterSingleHotkey(HOTKEY_NAME_ISLAND_SWITCH, HOTKEY_ISLAND_SWITCH_ID, _settings.IslandQuickSwitch);
         }
+
+        if (_settings.GameChatPriority != null)
+            RegisterSingleHotkey("GameChatPriority", HOTKEY_GAME_CHAT_ID, _settings.GameChatPriority);
 
         return allOk;
     }
@@ -317,6 +325,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_COMMAND_PALETTE_ID);
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_RADIAL_WHEEL_ID);
         Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_ISLAND_SWITCH_ID);
+        Win32Native.UnregisterHotKey(_messageHwnd, HOTKEY_GAME_CHAT_ID);
 
         foreach (var key in _registeredHotkeys.Keys)
         {
@@ -348,6 +357,7 @@ public class GlobalHotkeyService : IGlobalHotkeyService
         if (_settings.FocusMode != null) SetInitialStatus(HOTKEY_NAME_FOCUS_MODE, _settings.FocusMode);
         if (_settings.CommandPalette != null) SetInitialStatus(HOTKEY_NAME_COMMAND_PALETTE, _settings.CommandPalette);
         if (_settings.RadialWheel != null) SetInitialStatus(HOTKEY_NAME_RADIAL_WHEEL, _settings.RadialWheel);
+        if (_settings.GameChatPriority != null) SetInitialStatus("GameChatPriority", _settings.GameChatPriority);
         if (_settings.IslandQuickSwitch != null) SetInitialStatus(HOTKEY_NAME_ISLAND_SWITCH, _settings.IslandQuickSwitch);
     }
 

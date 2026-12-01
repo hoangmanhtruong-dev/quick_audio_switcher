@@ -82,7 +82,7 @@ public class MicrophoneWatcher : IMicrophoneWatcher
             _pollCts?.Cancel();
             try
             {
-                _pollTask?.Wait(TimeSpan.FromSeconds(1));
+                _pollTask?.Wait(TimeSpan.FromMilliseconds(200));
             }
             catch (System.Exception swallowedEx5)
             {

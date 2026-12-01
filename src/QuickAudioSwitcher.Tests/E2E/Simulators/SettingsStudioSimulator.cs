@@ -10,7 +10,8 @@ namespace QuickAudioSwitcher.Tests.E2E.Simulators
         General = 0,
         Hotkeys = 1,
         Devices = 2,
-        ProfilesAndRules = 3
+        ProfilesAndRules = 3,
+        Integrations = 4
     }
 
     public enum WindowBackdropType

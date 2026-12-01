@@ -35,6 +35,7 @@ public class MicPillViewModelTests : ITestSuite
         registry.Add("Test_MicPill_ToggleClickThrough_UpdatesPropertyAndCursor", Test_MicPill_ToggleClickThrough_UpdatesPropertyAndCursor);
         registry.Add("Test_MicPill_VisibilityBinding_SyncsWithSettings", Test_MicPill_VisibilityBinding_SyncsWithSettings);
         registry.Add("Test_MicPill_PTTActive_OverridesState", Test_MicPill_PTTActive_OverridesState);
+        registry.Add("Test_MicPill_CollapseScaleAndResetPosition_PersistsToSettings", Test_MicPill_CollapseScaleAndResetPosition_PersistsToSettings);
         registry.Add("Test_MicPill_Dispose_UnsubscribesEvents_NoMemoryLeaks", Test_MicPill_Dispose_UnsubscribesEvents_NoMemoryLeaks);
 
         // Audio Chime & Tone Synthesizer Tests
@@ -315,6 +316,53 @@ public class MicPillViewModelTests : ITestSuite
             hook.SimulateKeyEvent(Win32Native.VK_CAPITAL, isDown: false);
             Assert.IsTrue(vm.IsMuted);
             Assert.AreEqual("🔴 MIC MUTED", vm.StatusText);
+        }
+        finally
+        {
+            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    private void Test_MicPill_CollapseScaleAndResetPosition_PersistsToSettings()
+    {
+        var deviceService = new MockAudioDeviceService();
+        var watcher = new MockMicrophoneWatcher();
+        string tempDir = Path.Combine(Path.GetTempPath(), "QAS_PillCollapse_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var settingsManager = new SettingsManager(tempDir);
+            using var vm = new MicStatusPillViewModel(deviceService, watcher, settingsManager, action => action());
+
+            Assert.IsFalse(vm.HasCustomPosition, "Default MicPill must use automatic bottom-right anchor");
+            Assert.IsFalse(vm.IsCollapsed);
+            Assert.AreEqual(1.0, vm.Scale);
+
+            vm.ToggleCollapsed();
+            Assert.IsTrue(vm.IsCollapsed);
+            Assert.AreEqual(QuickAudioSwitcher.Localization.Loc.Get("MicPill_Expand"), vm.CollapseMenuText);
+
+            vm.AdjustScale(-0.50); // clamps to MinScale (0.75)
+            Assert.AreEqual(MicStatusPillViewModel.MinScale, vm.Scale);
+
+            vm.AdjustScale(2.00); // clamps to MaxScale (1.40)
+            Assert.AreEqual(MicStatusPillViewModel.MaxScale, vm.Scale);
+
+            vm.ResetScale();
+            Assert.AreEqual(1.0, vm.Scale);
+
+            vm.UpdatePosition(900, 600);
+            Assert.IsTrue(vm.HasCustomPosition);
+
+            bool resetFired = false;
+            vm.ResetPositionRequested += (_, _) => resetFired = true;
+            vm.ResetPosition();
+            Assert.IsTrue(resetFired);
+            Assert.IsFalse(vm.HasCustomPosition);
+
+            var saved = settingsManager.LoadSettings();
+            Assert.IsTrue(saved.Osd.MicPillCollapsed);
+            Assert.AreEqual(1.0, saved.Osd.MicPillScale);
+            Assert.IsTrue(saved.Osd.MicPillPosition == null);
         }
         finally
         {

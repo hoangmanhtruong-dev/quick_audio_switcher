@@ -22,6 +22,8 @@ namespace QuickAudioSwitcher.Tests.Mocks
         public event EventHandler<(string GroupKey, float Volume, bool IsMuted)>? SessionVolumeChanged;
         private int _peakUsers;
         public bool IsPeakMonitoringActive { get; private set; }
+        public bool? LastSetVolumeIsTransient { get; private set; }
+        public int TransientVolumeCallsCount { get; private set; }
 
         public IReadOnlyList<(string GroupKey, float Volume, DateTime Timestamp)> VolumeHistory
         {
@@ -114,6 +116,12 @@ namespace QuickAudioSwitcher.Tests.Mocks
 
             lock (_lock)
             {
+                LastSetVolumeIsTransient = isTransient;
+                if (isTransient)
+                {
+                    TransientVolumeCallsCount++;
+                }
+
                 if (_groups.TryGetValue(groupKey, out var old))
                 {
                     updatedGroup = old with { Volume = clamped };

@@ -45,7 +45,7 @@ public sealed class KeyboardHookService : IKeyboardHookService
             _hookThread.SetApartmentState(ApartmentState.STA);
             _hookThread.Start();
 
-            bool ready = _initTcs.Task.Wait(TimeSpan.FromSeconds(3));
+            bool ready = _initTcs.Task.Wait(TimeSpan.FromMilliseconds(500));
             return ready && _initTcs.Task.Result;
         }
     }
@@ -59,7 +59,7 @@ public sealed class KeyboardHookService : IKeyboardHookService
                 Win32Native.PostThreadMessage(_hookThreadId, Win32Native.WM_QUIT, 0, 0);
                 if (_hookThread != null && _hookThread.IsAlive)
                 {
-                    _hookThread.Join(TimeSpan.FromSeconds(2));
+                    _hookThread.Join(TimeSpan.FromMilliseconds(200));
                 }
                 _hookThread = null;
                 _hookThreadId = 0;

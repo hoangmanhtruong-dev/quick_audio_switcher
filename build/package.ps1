@@ -32,8 +32,13 @@ $layout    = Join-Path $artifacts "layout"
 # --- Version (single source of truth) ---
 [xml]$props = Get-Content (Join-Path $root "Directory.Build.props") -Raw
 $version = ($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1).Trim()
-if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$version' in Directory.Build.props must be X.Y.Z" }
-$packageVersion = "$version.0"
+if ($version -match '^\d+\.\d+\.\d+$') {
+    $packageVersion = "$version.0"
+} elseif ($version -match '^\d+\.\d+\.\d+\.\d+$') {
+    $packageVersion = $version
+} else {
+    throw "Version '$version' in Directory.Build.props must be X.Y.Z or X.Y.Z.W"
+}
 Write-Host "==> Quick Audio Switcher $packageVersion" -ForegroundColor Cyan
 
 # --- Locate Windows SDK tools (Windows Kits first, then NuGet BuildTools) ---
@@ -81,8 +86,20 @@ $assetsDst = Join-Path $layout "Assets"
 New-Item -ItemType Directory -Force $assetsDst | Out-Null
 Copy-Item (Join-Path $assetsSrc "*.png") $assetsDst -Force
 
+$pluginArtifact = Join-Path $artifacts "com.mtdstudio.quickaudioswitcher.streamDeckPlugin"
+if (Test-Path $pluginArtifact) {
+    Copy-Item $pluginArtifact $layout -Force
+}
+
 [xml]$m = Get-Content $manifest -Raw
 $m.Package.Identity.Version = $packageVersion
+if ($CertThumbprint) {
+    $cert = Get-Item "Cert:\CurrentUser\My\$CertThumbprint" -ErrorAction SilentlyContinue
+    if (-not $cert) { $cert = Get-Item "Cert:\LocalMachine\My\$CertThumbprint" -ErrorAction SilentlyContinue }
+    if ($cert) {
+        $m.Package.Identity.Publisher = $cert.Subject
+    }
+}
 $m.Save((Join-Path $layout "AppxManifest.xml"))
 
 # --- 3. resources.pri ---

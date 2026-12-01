@@ -60,6 +60,10 @@
                                    VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                     </Grid>
 
+                    <TextBlock Text="{loc:Tr Pro_FallbackOutput}" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox ItemsSource="{Binding AvailableRenderDevices}" DisplayMemberPath="DisplayName" SelectedValuePath="Id"
+                              SelectedValue="{Binding FallbackRenderDeviceId}" AutomationProperties.Name="{loc:Tr Pro_FallbackOutput}"/>
+
                     <TextBlock Text="{loc:Tr Editor_Recording}" Style="{StaticResource FieldLabel}"/>
                     <ComboBox ItemsSource="{Binding AvailableCaptureDevices}" DisplayMemberPath="DisplayName" SelectedValuePath="Id"
                               SelectedValue="{Binding CaptureDeviceId}" AutomationProperties.Name="{loc:Tr Editor_Recording}"/>
@@ -70,6 +74,9 @@
                         <TextBlock Grid.Column="1" Text="{Binding DefaultMicVolume, StringFormat={}{0}%}" MinWidth="44" TextAlignment="Right"
                                    VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                     </Grid>
+                    <TextBlock Text="{loc:Tr Pro_FallbackMic}" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox ItemsSource="{Binding AvailableCaptureDevices}" DisplayMemberPath="DisplayName" SelectedValuePath="Id"
+                              SelectedValue="{Binding FallbackCaptureDeviceId}" AutomationProperties.Name="{loc:Tr Pro_FallbackMic}"/>
                     <CheckBox Content="{loc:Tr Editor_ForceUnmute}" IsChecked="{Binding ForceMicUnmute}" Margin="0,10,0,0"/>
 
                     <Grid Margin="0,18,0,6">
@@ -83,6 +90,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource QasCard}" Padding="10,8">
+                                    <StackPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="170"/>
@@ -105,6 +113,11 @@
                                             <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" FontSize="16"/></ui:Button.Icon>
                                         </ui:Button>
                                     </Grid>
+                                        <TextBlock Text="{loc:Tr Pro_AppOutput}" Style="{StaticResource QasCaption}" Margin="0,5,0,3"/>
+                                        <ComboBox ItemsSource="{Binding DataContext.ProfileEditor.AvailableRenderDevices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  DisplayMemberPath="DisplayName" SelectedValuePath="Id" SelectedValue="{Binding OutputDeviceId}"
+                                                  AutomationProperties.Name="{loc:Tr Pro_AppOutput}"/>
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

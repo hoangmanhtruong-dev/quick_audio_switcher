@@ -53,7 +53,7 @@ namespace QuickAudioSwitcher.Tests.Mocks
             lock (_syncLock)
             {
                 activeList = _devices.Values
-                    .Where(d => d.DataFlow == dataFlow && d.State == DeviceState.Active)
+                    .Where(d => (dataFlow == EDataFlow.eAll || d.DataFlow == dataFlow) && d.State == DeviceState.Active)
                     .ToList();
             }
 
@@ -260,8 +260,28 @@ namespace QuickAudioSwitcher.Tests.Mocks
         }
 
         private readonly Dictionary<string, float> _devicePeaks = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, float> _stereoBalances = new(StringComparer.OrdinalIgnoreCase);
         public void SetDevicePeak(string deviceId, float peak) => _devicePeaks[deviceId] = peak;
         public float GetDevicePeak(string deviceId) => _devicePeaks.TryGetValue(deviceId, out var p) ? p : 0f;
+
+        public float GetStereoBalance(string deviceId)
+        {
+            if (string.IsNullOrEmpty(deviceId)) return 0f;
+            lock (_syncLock)
+            {
+                return _stereoBalances.TryGetValue(deviceId, out var balance) ? balance : 0f;
+            }
+        }
+
+        public void SetStereoBalance(string deviceId, float balance)
+        {
+            if (string.IsNullOrEmpty(deviceId)) return;
+            float clamped = float.IsNaN(balance) ? 0f : Math.Clamp(balance, -1f, 1f);
+            lock (_syncLock)
+            {
+                _stereoBalances[deviceId] = clamped;
+            }
+        }
 
         public void Dispose() { }
     }

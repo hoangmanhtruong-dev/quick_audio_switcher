@@ -1,6 +1,7 @@
 <Window x:Class="QuickAudioSwitcher.Views.OsdOverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="QuickAudioSwitcher OSD"
         Width="344" SizeToContent="Height" MinHeight="88"
@@ -38,6 +39,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -58,6 +60,8 @@
                                  Background="Transparent" BorderThickness="0"
                                  Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
                 </Border>
+                <ui:Button x:Name="UndoButton" Grid.Row="2" Grid.ColumnSpan="2" HorizontalAlignment="Right"
+                           Margin="0,4,0,0" Visibility="Collapsed" Content="{loc:Tr Osd_UndoDevice}" Click="OnUndoClick"/>
             </Grid>
         </Grid>
     </Border>

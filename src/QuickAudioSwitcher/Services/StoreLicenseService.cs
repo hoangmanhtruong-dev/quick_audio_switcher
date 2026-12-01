@@ -11,7 +11,7 @@ namespace QuickAudioSwitcher.Services
 {
     /// <summary>
     /// Production implementation of ILicenseService using Microsoft Store Commerce API (Windows.Services.Store).
-    /// Supports Durable In-App Purchase (qas_pro_lifetime), 7-day Trial, offline license caching, and Desktop Bridge window initialization.
+    /// Supports Durable In-App Purchase (qas_pro_lifetime), 3-day Trial, offline license caching, and Desktop Bridge window initialization.
     /// </summary>
     public class StoreLicenseService : ILicenseService
     {
@@ -31,8 +31,8 @@ namespace QuickAudioSwitcher.Services
 
         private bool _isTrialStarted;
         private DateTime? _trialStartDateUtc;
-        /// <summary>Length of the free Pro trial. Applies to everyone (older 7-day trials are extended to this).</summary>
-        public const int TrialLengthDays = 30;
+        /// <summary>Length of the free Pro trial (3 days, automatically activated on first launch).</summary>
+        public const int TrialLengthDays = 3;
 
         private int _trialDurationDays = TrialLengthDays;
         private DateTime? _freeProEndsUtc;
@@ -164,6 +164,11 @@ namespace QuickAudioSwitcher.Services
                         license.TrialStartDateUtc = earliest;
                         _ = _settingsManager.SaveSettingsAsync(_settingsManager.CurrentSettings);
                     }
+                }
+                else if (_currentStatus != LicenseStatus.ProLifetime)
+                {
+                    // Automatically activate the 3-day Pro trial on first launch.
+                    StartTrial();
                 }
             }
             catch (Exception ex)

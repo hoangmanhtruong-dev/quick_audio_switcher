@@ -279,7 +279,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                 var profMgr = new ProfileManager(settingsMgr, devSvc);
                 var ruleEng = new AutoSwitchRuleEngine(profMgr, settingsMgr);
 
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
                 var devicesTab = vm.DevicesTab;
 
                 var item = devicesTab.RenderDevices.FirstOrDefault(d => d.Id == "{dev_headset}");
@@ -333,7 +333,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                 var profMgr = new ProfileManager(settingsMgr, devSvc);
                 var ruleEng = new AutoSwitchRuleEngine(profMgr, settingsMgr);
 
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
                 vm.DevicesTab.GlobalPreventAutoHijack = true;
                 Assert.IsTrue(vm.DevicesTab.GlobalPreventAutoHijack);
 
@@ -370,7 +370,7 @@ namespace QuickAudioSwitcher.Tests.Suites
                 ruleEng.AddRule(r1);
                 ruleEng.AddRule(r2);
 
-                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng);
+                var vm = new SettingsViewModel(settingsMgr, devSvc, profMgr, ruleEng, new MockStartupService());
                 var tab = vm.ProfilesAndRulesTab;
 
                 // 1. Profile cloning

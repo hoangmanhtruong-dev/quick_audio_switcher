@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using QuickAudioSwitcher.Core.Interop;
 using QuickAudioSwitcher.Core.Models;
 using QuickAudioSwitcher.Core.Services;
 using QuickAudioSwitcher.Tests.Harness;
@@ -18,6 +19,16 @@ namespace QuickAudioSwitcher.Tests.Suites
 
         public void RegisterTests(TestRegistry registry)
         {
+            registry.Add("GameMode_RestoresOnlyUnchangedDevicesAndVolumes", GameMode_RestoresOnlyUnchangedDevicesAndVolumes);
+
+            registry.Add("UndoDevice_RequiresAllPreviousDevicesToBeAvailable", UndoDevice_RequiresAllPreviousDevicesToBeAvailable);
+
+            registry.Add("ProRules_PreviewHistoryPauseAndResume", ProRules_PreviewHistoryPauseAndResume);
+            registry.Add("ProProfiles_BundleRemapsReferencesAndDisablesRules", ProProfiles_BundleRemapsReferencesAndDisablesRules);
+
+            registry.Add("ObsAudio_CreatesOnlyGameAndMic", ObsAudio_CreatesOnlyGameAndMic);
+            registry.Add("ObsAudio_BlocksGlobalAudioAndCleansUpFailedScene", ObsAudio_BlocksGlobalAudioAndCleansUpFailedScene);
+
             // Model & Schema tests
             registry.Add("Test_RuleEngine_AutoSwitchRule_ConvenienceProperties", Test_RuleEngine_AutoSwitchRule_ConvenienceProperties);
             registry.Add("Test_RuleEngine_MuteSystemSounds_WhileRuleActive", Test_RuleEngine_MuteSystemSounds);
@@ -56,6 +67,204 @@ namespace QuickAudioSwitcher.Tests.Suites
             // Watcher tests
             registry.Add("Test_RuleEngine_ForegroundWatcher_LifecycleAndEventDispatch", Test_ForegroundWatcher_LifecycleAndEventDispatch);
             registry.Add("Test_RuleEngine_MicrophoneWatcher_LifecycleAndStateDispatch", Test_MicrophoneWatcher_LifecycleAndStateDispatch);
+        }
+
+        private static void ObsAudio_CreatesOnlyGameAndMic()
+        {
+            var requests = new List<(string Type, JsonElement Data)>();
+            string window = ObsAudioSetup.EncodeWindow("Game: #1", "GameWindow", "game.exe");
+            Assert.AreEqual("Game#3A #221:GameWindow:game.exe", window);
+            Assert.AreEqual("zTM5ki6L2vVvBQiTG9ckH1Lh64AbnCf6XZ226UmnkIA=",
+                ObsAudioSetup.Authenticate("password", "salt", "challenge"));
+
+            var scene = ObsAudioSetup.ConfigureSceneAsync((type, data, _) =>
+            {
+                requests.Add((type, JsonSerializer.SerializeToElement(data)));
+                return System.Threading.Tasks.Task.FromResult(type switch
+                {
+                    "GetInputKindList" => JsonSerializer.SerializeToElement(new
+                    {
+                        inputKinds = new[] { "wasapi_process_output_capture", "wasapi_input_capture" }
+                    }),
+                    "GetSpecialInputs" => JsonSerializer.SerializeToElement(new { desktop1 = (string?)null, mic1 = "Mic/Aux" }),
+                    "GetInputMute" => JsonSerializer.SerializeToElement(new { inputMuted = true }),
+                    _ => default
+                });
+            }, window, "game.exe", "my-mic", CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.IsTrue(scene.StartsWith("QAS game ", StringComparison.Ordinal));
+            var created = requests.Where(request => request.Type == "CreateInput").Select(request => request.Data).ToArray();
+            Assert.AreEqual(2, created.Length);
+            Assert.AreEqual("wasapi_process_output_capture", created[0].GetProperty("inputKind").GetString());
+            Assert.AreEqual(window, created[0].GetProperty("inputSettings").GetProperty("window").GetString());
+            Assert.AreEqual("my-mic", created[1].GetProperty("inputSettings").GetProperty("device_id").GetString());
+            Assert.IsFalse(requests.Any(request => request.Type is "SetCurrentProgramScene" or "SetInputMute"));
+        }
+
+        private static void ObsAudio_BlocksGlobalAudioAndCleansUpFailedScene()
+        {
+            bool globalMuted = false;
+            int created = 0;
+            var requests = new List<string>();
+            System.Threading.Tasks.Task<JsonElement> Request(string type, object? data, CancellationToken token)
+            {
+                requests.Add(type);
+                if (type == "CreateInput" && ++created == 2) throw new ObsAudioSetupException("Mic creation failed.");
+                return System.Threading.Tasks.Task.FromResult(type switch
+                {
+                    "GetInputKindList" => JsonSerializer.SerializeToElement(new
+                    {
+                        inputKinds = new[] { "wasapi_process_output_capture", "wasapi_input_capture" }
+                    }),
+                    "GetSpecialInputs" => JsonSerializer.SerializeToElement(new { desktop1 = "Desktop Audio" }),
+                    "GetInputMute" => JsonSerializer.SerializeToElement(new { inputMuted = globalMuted }),
+                    _ => default
+                });
+            }
+
+            void Create() => ObsAudioSetup.ConfigureSceneAsync(Request, "Game:Class:game.exe",
+                "game.exe", "my-mic", CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.Throws<ObsAudioSetupException>(Create);
+            Assert.IsFalse(requests.Contains("CreateScene"));
+            globalMuted = true;
+            Assert.Throws<ObsAudioSetupException>(Create);
+            Assert.AreEqual(2, requests.Count(type => type == "RemoveInput"));
+            Assert.AreEqual("RemoveScene", requests.Last());
+        }
+
+        private static void ProRules_PreviewHistoryPauseAndResume()
+        {
+            var (manager, _, game, voice) = CreateTestProfiles();
+            var first = new AutoSwitchRule { Id = "first", Name = "Game", ProcessName = "game.exe", TargetProfileId = game.Id, Priority = 2 };
+            var second = new AutoSwitchRule { Id = "second", Name = "Voice", ProcessName = "voice.exe", TargetProfileId = voice.Id, Priority = 1 };
+            using var engine = new AutoSwitchRuleEngine(manager, initialRules: [first, second]);
+            var now = new DateTime(2026, 11, 17);
+            engine.Clock = () => now;
+            engine.Start();
+            engine.SimulateProcessLaunch("game.exe");
+            Assert.AreEqual("game.exe", engine.LastRun("first")?.Trigger);
+            engine.PauseRules(TimeSpan.FromMinutes(30));
+            engine.SimulateProcessLaunch("voice.exe");
+            Assert.IsTrue(engine.RulesPaused);
+            Assert.AreEqual(game.Id, manager.ActiveProfile?.Id);
+            Assert.AreEqual("second", engine.PreviewRule()?.RuleId);
+            Assert.IsTrue(engine.LastRun("second") == null);
+            now = now.AddMinutes(30);
+            engine.EvaluateRules();
+            Assert.AreEqual(voice.Id, manager.ActiveProfile?.Id);
+            Assert.AreEqual(now, engine.LastRun("second")!.At);
+
+            engine.PauseRules(null);
+            engine.EvaluateRules();
+            Assert.IsTrue(engine.RulesPaused);
+            engine.ResumeRules();
+            Assert.IsFalse(engine.RulesPaused);
+        }
+
+        private static void ProProfiles_BundleRemapsReferencesAndDisablesRules()
+        {
+            var profile = new AudioProfile
+            {
+                Id = "old", Name = "Game", RenderDeviceId = "main", FallbackRenderDeviceId = "spare",
+                AppRoutingOverrides = new() { ["discord.exe"] = "chat-output" }
+            };
+            var rule = new AutoSwitchRule { Id = "original", Name = "Rule", TargetProfileId = profile.Id };
+            rule.RevertOnExit.FallbackProfileId = profile.Id;
+            var imported = ProfileRuleBundle.Import(new ProfileRuleBundle([profile], [rule]).Export());
+            Assert.IsTrue(imported.Profiles[0].Id != "old");
+            Assert.IsFalse(imported.Rules[0].Enabled);
+            Assert.AreEqual(imported.Profiles[0].Id, imported.Rules[0].TargetProfileId);
+            Assert.AreEqual(imported.Profiles[0].Id, imported.Rules[0].RevertOnExit.FallbackProfileId);
+            Assert.AreEqual("spare", imported.Profiles[0].FallbackRenderDeviceId);
+            Assert.AreEqual("chat-output", imported.Profiles[0].AppRoutingOverrides["discord.exe"]);
+            rule.TargetProfileId = "missing";
+            Assert.Throws<InvalidDataException>(() => ProfileRuleBundle.Import(new ProfileRuleBundle([profile], [rule]).Export()));
+        }
+
+        private static void UndoDevice_RequiresAllPreviousDevicesToBeAvailable()
+        {
+            using var devices = new MockAudioDeviceService();
+            devices.AddDevice(new AudioDeviceInfo("a", "A", "A", EDataFlow.eRender, DeviceState.Active,
+                true, true, 0.5f, false, false, null, null));
+            devices.AddDevice(new AudioDeviceInfo("b", "B", "B", EDataFlow.eRender, DeviceState.Active,
+                false, false, 0.5f, false, false, null, null));
+
+            var snapshot = new DefaultDeviceOverride(devices);
+            snapshot.Apply(EDataFlow.eRender, "b", includeCommunications: true);
+            snapshot.Restore(requireAllChanges: true);
+            Assert.AreEqual("a", devices.GetDefaultDevice(EDataFlow.eRender)?.Id);
+
+            snapshot.Apply(EDataFlow.eRender, "b", includeCommunications: true);
+            devices.RemoveDevice("a");
+            snapshot.Restore(requireAllChanges: true);
+            Assert.AreEqual("b", devices.GetDefaultDevice(EDataFlow.eRender)?.Id);
+        }
+
+        private static void GameMode_RestoresOnlyUnchangedDevicesAndVolumes()
+        {
+            using var devices = new MockAudioDeviceService();
+            using var sessions = new MockAudioSessionService();
+            using var routing = new MockAudioRoutingService();
+
+            static AudioDeviceInfo Device(string id, EDataFlow flow, bool isDefault = false) =>
+                new(id, id, id, flow, DeviceState.Active, isDefault, isDefault, 0.5f, false, false, null, null);
+
+            devices.AddDevice(Device("speakers", EDataFlow.eRender, true));
+            devices.AddDevice(Device("headphones", EDataFlow.eRender));
+            devices.AddDevice(Device("webcam", EDataFlow.eCapture, true));
+            devices.AddDevice(Device("headset-mic", EDataFlow.eCapture));
+            devices.AddDevice(Device("usb-mic", EDataFlow.eCapture));
+
+            var profile = new AudioProfile
+            {
+                Id = "gaming",
+                RenderDeviceId = "unplugged-headphones",
+                FallbackRenderDeviceId = "headphones",
+                CaptureDeviceId = "headset-mic",
+                AppVolumeOverrides = new() { ["discord.exe"] = 60, ["music.exe"] = 20, ["mock-game.exe"] = 90 },
+                AppRoutingOverrides = new() { ["discord.exe"] = "speakers" }
+            };
+            var manager = new ProfileManager(initialProfiles: [profile]);
+            var rule = new AutoSwitchRule
+            {
+                Id = "game-rule",
+                TargetProfileId = profile.Id,
+                TriggerType = AutoSwitchTriggerType.GameMode,
+                ProcessName = "mock-game.exe"
+            };
+            using var engine = new AutoSwitchRuleEngine(manager, audioSessionService: sessions,
+                initialRules: [rule], audioDeviceService: devices, routingService: routing);
+
+            sessions.AddSession("discord.exe", 42, "discord.exe", volume: 0.8f);
+            sessions.AddSession("mock-game.exe", 44, "mock-game.exe", volume: 0.9f);
+            routing.RouteProcess("discord.exe", "headphones");
+            engine.Start();
+            engine.SimulateProcessLaunch(rule.ProcessName);
+            Assert.AreEqual("headphones", devices.GetDefaultDevice(EDataFlow.eRender)?.Id);
+            Assert.AreEqual("headset-mic", devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)?.Id);
+            Assert.AreEqual(AudioMath.PercentToAmplitude(60), sessions.GetSessionByProcessId(42)!.Volume);
+
+            Assert.AreEqual("speakers", routing.GetProcessRoute("discord.exe"));
+            engine.ToggleGameChatPriority();
+            Assert.IsTrue(sessions.GetSessionByProcessId(44)!.Volume < AudioMath.PercentToAmplitude(90));
+            Assert.AreEqual(AudioMath.PercentToAmplitude(60), sessions.GetSessionByProcessId(42)!.Volume);
+            engine.ToggleGameChatPriority();
+            Assert.AreEqual(AudioMath.PercentToAmplitude(90), sessions.GetSessionByProcessId(44)!.Volume);
+
+            sessions.AddSession("music.exe", 43, "music.exe", volume: 0.7f);
+            engine.SimulateWindowFocus("discord.exe");
+            Assert.AreEqual(AudioMath.PercentToAmplitude(20), sessions.GetSessionByProcessId(43)!.Volume);
+
+            devices.SetDefaultDevice("usb-mic", ERole.eCommunications);
+            sessions.SetSessionVolume("discord.exe", 0.4f);
+            engine.SimulateProcessExit(rule.ProcessName);
+            Assert.AreEqual("speakers", devices.GetDefaultDevice(EDataFlow.eRender)?.Id);
+            Assert.AreEqual("usb-mic", devices.GetDefaultDevice(EDataFlow.eCapture, ERole.eCommunications)?.Id);
+            Assert.AreEqual(0.4f, sessions.GetSessionByProcessId(42)!.Volume);
+            Assert.AreEqual(0.7f, sessions.GetSessionByProcessId(43)!.Volume);
+            Assert.AreEqual("headphones", routing.GetProcessRoute("discord.exe"));
+            Assert.AreEqual(0.9f, sessions.GetSessionByProcessId(44)!.Volume);
         }
 
         private static (ProfileManager profMgr, AudioProfile pDefault, AudioProfile pGame, AudioProfile pVoice) CreateTestProfiles()

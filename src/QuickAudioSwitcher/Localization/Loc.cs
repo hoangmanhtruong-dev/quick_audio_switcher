@@ -20,17 +20,62 @@ namespace QuickAudioSwitcher.Localization
         public const string English = "en-US";
         public const string Vietnamese = "vi-VN";
 
-        public static Loc Instance { get; } = new();
-
         private static readonly ResourceManager Resources =
             new("QuickAudioSwitcher.Localization.Strings", typeof(Loc).Assembly);
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, System.Collections.Generic.Dictionary<string, string>> _cultureCache = new();
+
+        public static Loc Instance { get; } = new();
+
+        private volatile System.Collections.Generic.Dictionary<string, string>? _activeMap;
 
         private CultureInfo _culture = CultureInfo.GetCultureInfo(English);
 
         public event PropertyChangedEventHandler? PropertyChanged;
         public event EventHandler? LanguageChanged;
 
-        private Loc() { }
+        private Loc()
+        {
+            _activeMap = GetOrBuildMap(_culture);
+        }
+
+        private static System.Collections.Generic.Dictionary<string, string> GetOrBuildMap(CultureInfo culture)
+        {
+            return _cultureCache.GetOrAdd(culture.Name, _ =>
+            {
+                var map = new System.Collections.Generic.Dictionary<string, string>(1024, StringComparer.Ordinal);
+                try
+                {
+                    var fallback = Resources.GetResourceSet(CultureInfo.GetCultureInfo(English), true, true);
+                    if (fallback != null)
+                    {
+                        foreach (System.Collections.DictionaryEntry entry in fallback)
+                        {
+                            if (entry.Key is string k && entry.Value is string v)
+                                map[k] = v;
+                        }
+                    }
+
+                    if (!string.Equals(culture.Name, English, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var specific = Resources.GetResourceSet(culture, true, true);
+                        if (specific != null)
+                        {
+                            foreach (System.Collections.DictionaryEntry entry in specific)
+                            {
+                                if (entry.Key is string k && entry.Value is string v)
+                                    map[k] = v;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticLogger.Instance.LogSwallowed(ex);
+                }
+                return map;
+            });
+        }
 
         public CultureInfo Culture => _culture;
 
@@ -59,6 +104,7 @@ namespace QuickAudioSwitcher.Localization
             if (Equals(culture, _culture) && Equals(Thread.CurrentThread.CurrentUICulture, culture)) return;
 
             _culture = culture;
+            _activeMap = GetOrBuildMap(culture);
             CultureInfo.DefaultThreadCurrentUICulture = culture;
             Thread.CurrentThread.CurrentUICulture = culture;
 
@@ -70,6 +116,9 @@ namespace QuickAudioSwitcher.Localization
         {
             try
             {
+                var map = Instance._activeMap;
+                if (map != null && map.TryGetValue(key, out var cached))
+                    return cached;
                 return Resources.GetString(key, Instance._culture) ?? Missing(key);
             }
             catch (Exception ex)

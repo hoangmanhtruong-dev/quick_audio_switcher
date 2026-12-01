@@ -1,8 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace QuickAudioSwitcher.Services
 {
+    /// <summary>Compact summary of one active Windows media session for the multi-source switcher.</summary>
+    public sealed record MediaSessionSummary(
+        string Id,
+        string SourceApp,
+        string Title,
+        bool IsPlaying,
+        bool IsSelected);
+
     /// <summary>What the system media session (Spotify, browser, YouTube Music...) is playing right now.</summary>
     /// <param name="Art">Album art / thumbnail as an encoded image (PNG/JPEG), when the app provides one.</param>
     /// <param name="Duration">Track length; zero when unknown (live streams).</param>
@@ -39,6 +48,15 @@ namespace QuickAudioSwitcher.Services
 
         /// <summary>The session to show: a playing one if any, otherwise the system's current one; null when there is none.</summary>
         NowPlayingInfo? Current { get; }
+
+        /// <summary>All active media sessions currently available in Windows SMTC (used to switch sources when 2+ apps are open).</summary>
+        IReadOnlyList<MediaSessionSummary> Sessions => Array.Empty<MediaSessionSummary>();
+
+        /// <summary>Pins the Music tab to a specific session ID (from <see cref="MediaSessionSummary.Id"/>).</summary>
+        void SelectSession(string sessionId) { }
+
+        /// <summary>Cycles to the next available media session when multiple apps are open.</summary>
+        void CycleSession() { }
 
         Task StartAsync();
         Task TogglePlayPauseAsync();

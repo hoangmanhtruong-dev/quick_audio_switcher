@@ -3,7 +3,7 @@
   Soak test: runs the app for hours and records CPU, memory, handles and threads, to catch leaks.
 
 .DESCRIPTION
-  Starts artifacts\layout\QuickAudioSwitcher.exe with a throw-away LOCALAPPDATA (default settings; your real settings
+  Starts artifacts\layout\QuickAudioSwitcher.exe with isolated test settings (your real settings
   are never touched), samples the process every -IntervalSeconds, writes a CSV and prints a verdict:
   a steady climb in handles or private memory over the run is a leak.
 
@@ -19,50 +19,120 @@ param(
     [int]$IntervalSeconds = 60,
     [int]$SettleMinutes = 3,
     [double]$MaxHandleGrowthPerHour = 5,
-    [double]$MaxPrivateGrowthMBPerHour = 5
+    [double]$MaxPrivateGrowthMBPerHour = 5,
+    [string]$BinaryPath,
+    [string]$OutputDirectory,
+    [switch]$KeepAwake,
+    [switch]$EnableLocalApi,
+    [switch]$SimulateTraffic
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root "artifacts\layout\QuickAudioSwitcher.exe"
+$exe = if ($BinaryPath) { (Resolve-Path -LiteralPath $BinaryPath).Path } else {
+    Join-Path $root "artifacts\layout\QuickAudioSwitcher.exe"
+}
 if (-not (Test-Path $exe)) { throw "Build the package first: build\package.ps1 ($exe is missing)" }
 
-$tmp = Join-Path $env:TEMP ("qas_soak_" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Force "$tmp\QuickAudioSwitcher\Config" | Out-Null
-$csv = Join-Path $root ("artifacts\soak_{0:yyyyMMdd_HHmmss}.csv" -f (Get-Date))
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root "artifacts" }
+New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
+$csv = Join-Path $OutputDirectory ("soak_{0:yyyyMMdd_HHmmss}.csv" -f (Get-Date))
 
-Get-Process QuickAudioSwitcher -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep 1
-$env:LOCALAPPDATA = $tmp
+if (Get-Process QuickAudioSwitcher -ErrorAction SilentlyContinue) {
+    throw "Close the active Quick Audio Switcher instance before starting the soak."
+}
+$config = [IO.Path]::ChangeExtension($csv, ".config")
+New-Item -ItemType Directory -Force -Path $config | Out-Null
+$settingsMap = [ordered]@{
+    General = [ordered]@{
+        HasCompletedOnboarding = $true
+        StartWithWindows = $false
+        StartMinimized = $true
+        AutoCheckUpdates = $false
+    }
+}
+if ($EnableLocalApi) {
+    $settingsMap["IsLocalApiEnabled"] = $true
+    $settingsMap["LocalApiPort"] = 49152
+    $settingsMap["LocalApiToken"] = "soak_test_token_1234567890abcdef"
+}
+$settingsMap | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $config "settings.json")
+$previousConfig = $env:QAS_TEST_CONFIG_DIRECTORY
+$previousLog = $env:QAS_TEST_LOG_PATH
+$previousLicense = $env:QAS_DEV_LICENSE
+$env:QAS_TEST_CONFIG_DIRECTORY = $config
+$env:QAS_TEST_LOG_PATH = [IO.Path]::ChangeExtension($csv, ".log")
 $env:QAS_DEV_LICENSE = 'pro'
-$p = Start-Process $exe -ArgumentList "--minimized" -PassThru
+try {
+    $p = Start-Process $exe -ArgumentList "--minimized" -PassThru -WindowStyle Hidden
+} finally {
+    $env:QAS_TEST_CONFIG_DIRECTORY = $previousConfig
+    $env:QAS_TEST_LOG_PATH = $previousLog
+    $env:QAS_DEV_LICENSE = $previousLicense
+}
 "pid $($p.Id) started; sampling every ${IntervalSeconds}s for ${DurationMinutes} min -> $csv"
+
+$trafficJob = $null
+if ($SimulateTraffic -and $EnableLocalApi) {
+    $trafficJob = Start-Job -ScriptBlock {
+        param($port, $token)
+        Start-Sleep -Seconds 5
+        $headers = @{ "Authorization" = "Bearer $token" }
+        $urlStatus = "http://127.0.0.1:$port/api/v1/status"
+        $urlSessions = "http://127.0.0.1:$port/api/v1/sessions"
+        while ($true) {
+            try {
+                Invoke-RestMethod -Uri $urlStatus -Headers $headers -TimeoutSec 3 -ErrorAction SilentlyContinue | Out-Null
+                Invoke-RestMethod -Uri $urlSessions -Headers $headers -TimeoutSec 3 -ErrorAction SilentlyContinue | Out-Null
+            } catch { }
+            Start-Sleep -Seconds 5
+        }
+    } -ArgumentList 49152, "soak_test_token_1234567890abcdef"
+}
 
 $rows = New-Object System.Collections.Generic.List[object]
 $start = Get-Date
 $lastCpu = 0.0
+$lastSample = $start
 try {
+    if ($KeepAwake) {
+        Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class QasSoakPower { [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags); }'
+        if ([QasSoakPower]::SetThreadExecutionState(2147483649) -eq 0) { throw "Could not request idle sleep prevention." }
+    }
     while (((Get-Date) - $start).TotalMinutes -lt $DurationMinutes) {
         Start-Sleep $IntervalSeconds
-        if ($p.HasExited) { throw "The app exited after $([int]((Get-Date) - $start).TotalMinutes) minutes (crash?)" }
+        $sampleTime = Get-Date
+        if ($p.HasExited) {
+            $exitTime = $p.ExitTime
+            $exitCode = '0x{0:X8}' -f $p.ExitCode
+            $eventPath = [IO.Path]::ChangeExtension($csv, '.exit-events.txt')
+            foreach ($logName in 'System', 'Application') {
+                Get-WinEvent -FilterHashtable @{LogName=$logName; StartTime=$exitTime.AddMinutes(-2); EndTime=$sampleTime} -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Id -in 1, 42, 107, 187, 1000, 1001, 1002, 1026, 1074, 6005, 6006 } |
+                    Format-List TimeCreated, Id, ProviderName, Message | Out-File -LiteralPath $eventPath -Append
+            }
+            throw "App PID $($p.Id) exited at $($exitTime.ToString('o')) with code $exitCode. Events: $eventPath"
+        }
         $p.Refresh()
         $cpu = $p.CPU
         $row = [pscustomobject]@{
-            Minute     = [math]::Round(((Get-Date) - $start).TotalMinutes, 1)
-            CpuPercent = [math]::Round(($cpu - $lastCpu) / $IntervalSeconds * 100, 2)
+            Minute     = [math]::Round(($sampleTime - $start).TotalMinutes, 1)
+            CpuPercent = [math]::Round(($cpu - $lastCpu) / ($sampleTime - $lastSample).TotalSeconds * 100, 2)
             WorkingMB  = [math]::Round($p.WorkingSet64 / 1MB, 1)
             PrivateMB  = [math]::Round($p.PrivateMemorySize64 / 1MB, 1)
             Handles    = $p.HandleCount
             Threads    = $p.Threads.Count
         }
         $lastCpu = $cpu
+        $lastSample = $sampleTime
         $rows.Add($row)
         $row | Export-Csv $csv -NoTypeInformation -Append
     }
 }
 finally {
+    if ($trafficJob) { Stop-Job $trafficJob -ErrorAction SilentlyContinue; Remove-Job $trafficJob -Force -ErrorAction SilentlyContinue }
+    if ($KeepAwake -and ('QasSoakPower' -as [type])) { [void][QasSoakPower]::SetThreadExecutionState(2147483648) }
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # Least-squares slope (units per hour) of a column over the settled part of the run.
@@ -95,8 +165,9 @@ $cpuAvg = ($settled | Measure-Object CpuPercent -Average).Average
 
 # A trend extrapolated from a few minutes is noise (allocations still settling), so no verdict on short runs.
 $span = $settled[-1].Minute - $settled[0].Minute
-if ($span -lt 30) {
-    "VERDICT: run too short to judge ($([int]$span) settled minutes; need at least 30, ideally 480). CSV: $csv"
+$minSpan = [math]::Min(25, [int]($DurationMinutes - $SettleMinutes - 1))
+if ($span -lt $minSpan) {
+    "VERDICT: run too short to judge ($([int]$span) settled minutes; need at least $minSpan, ideally 480). CSV: $csv"
     return
 }
 

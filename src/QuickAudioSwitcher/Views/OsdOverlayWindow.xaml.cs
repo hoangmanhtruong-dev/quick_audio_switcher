@@ -16,6 +16,7 @@ namespace QuickAudioSwitcher.Views
         private readonly Storyboard _fadeInStoryboard;
         private readonly Storyboard _fadeOutStoryboard;
         private readonly AppSettings? _settings;
+        private Action? _undo;
 
         public OsdOverlayWindow(AppSettings? settings = null)
         {
@@ -45,6 +46,7 @@ namespace QuickAudioSwitcher.Views
             _hideTimer.Tick += (s, e) =>
             {
                 _hideTimer.Stop();
+                SetUndo(null);
                 _fadeOutStoryboard.Begin();
             };
 
@@ -104,7 +106,27 @@ namespace QuickAudioSwitcher.Views
             }
         }
 
-        private void BeginDisplay()
+        private void SetUndo(Action? undo)
+        {
+            _undo = undo;
+            UndoButton.Visibility = undo == null ? Visibility.Collapsed : Visibility.Visible;
+            nint hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == 0) return;
+            int style = Win32Native.GetWindowLong(hwnd, Win32Native.GWL_EXSTYLE);
+            style = undo == null ? style | Win32Native.WS_EX_TRANSPARENT : style & ~Win32Native.WS_EX_TRANSPARENT;
+            Win32Native.SetWindowLong(hwnd, Win32Native.GWL_EXSTYLE, style);
+        }
+
+        private void OnUndoClick(object sender, RoutedEventArgs e)
+        {
+            var undo = _undo;
+            SetUndo(null);
+            _hideTimer.Stop();
+            _fadeOutStoryboard.Begin();
+            undo?.Invoke();
+        }
+
+        private void BeginDisplay(Action? undo = null)
         {
             if (_settings != null && !_settings.Osd.Enabled)
             {
@@ -114,9 +136,10 @@ namespace QuickAudioSwitcher.Views
             UpdatePosition();
 
             int duration = _settings?.Osd.DurationMs ?? 1500;
-            _hideTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(duration, 500, 10000));
+            _hideTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(duration, undo == null ? 500 : 5000, 10000));
 
             Visibility = Visibility.Visible;
+            SetUndo(undo);
             _fadeInStoryboard.Begin();
             _hideTimer.Start();
         }
@@ -165,7 +188,7 @@ namespace QuickAudioSwitcher.Views
             });
         }
 
-        public void ShowDeviceSwitch(string deviceName, bool isPlayback)
+        public void ShowDeviceSwitch(string deviceName, bool isPlayback, Action? undo = null)
         {
             Dispatcher.BeginInvoke(() =>
             {
@@ -179,7 +202,7 @@ namespace QuickAudioSwitcher.Views
                 VolumeProgress.Value = 100;
                 SetTone(Accent);
 
-                BeginDisplay();
+                BeginDisplay(undo);
             });
         }
 
@@ -246,6 +269,24 @@ namespace QuickAudioSwitcher.Views
                 TitleText.Text = Loc.Get("Osd_Profile");
                 ValueText.Text = profile.Name;
                 VolumeProgress.Value = Math.Clamp(profile.DefaultOutputVolume, 0, 100);
+                SetTone(Accent);
+
+                BeginDisplay();
+            });
+        }
+
+        public void ShowChatMix(float balance, int gamePercent, int chatPercent)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_settings != null && !_settings.Osd.Enabled) return;
+                _fadeOutStoryboard.Stop();
+                _hideTimer.Stop();
+
+                Icon.Symbol = Wpf.Ui.Controls.SymbolRegular.Games24;
+                TitleText.Text = "Chat-Mix";
+                ValueText.Text = $"🎮 {gamePercent}% | {chatPercent}% 🎧";
+                VolumeProgress.Value = Math.Clamp((balance + 1.0f) * 50f, 0, 100);
                 SetTone(Accent);
 
                 BeginDisplay();

@@ -15,6 +15,7 @@ using System.Windows.Input;
 using QuickAudioSwitcher.Core.Interop;
 using QuickAudioSwitcher.Core.Models;
 using QuickAudioSwitcher.Core.Services;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace QuickAudioSwitcher.ViewModels
 {
@@ -23,7 +24,8 @@ namespace QuickAudioSwitcher.ViewModels
         General = 0,
         Hotkeys = 1,
         Devices = 2,
-        ProfilesAndRules = 3
+        ProfilesAndRules = 3,
+        Integrations = 4
     }
 
     public abstract class ViewModelBase : INotifyPropertyChanged
@@ -303,14 +305,32 @@ namespace QuickAudioSwitcher.ViewModels
                 if (SetProperty(ref _language, value))
                 {
                     _settings.General.Language = value;
-                    Loc.Instance.SetLanguage(value);
-                    string langName = value switch
+                    var app = Application.Current;
+                    if (app?.Dispatcher != null)
                     {
-                        Loc.English => Loc.Get("Lang_English"),
-                        Loc.Vietnamese => Loc.Get("Lang_Vietnamese"),
-                        _ => Loc.Get("Lang_System"),
-                    };
-                    _showStatus?.Invoke(Loc.Format("SettingsVm_LanguageApplied", langName));
+                        app.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            Loc.Instance.SetLanguage(value);
+                            string langName = value switch
+                            {
+                                Loc.English => Loc.Get("Lang_English"),
+                                Loc.Vietnamese => Loc.Get("Lang_Vietnamese"),
+                                _ => Loc.Get("Lang_System"),
+                            };
+                            _showStatus?.Invoke(Loc.Format("SettingsVm_LanguageApplied", langName));
+                        }), System.Windows.Threading.DispatcherPriority.Background);
+                    }
+                    else
+                    {
+                        Loc.Instance.SetLanguage(value);
+                        string langName = value switch
+                        {
+                            Loc.English => Loc.Get("Lang_English"),
+                            Loc.Vietnamese => Loc.Get("Lang_Vietnamese"),
+                            _ => Loc.Get("Lang_System"),
+                        };
+                        _showStatus?.Invoke(Loc.Format("SettingsVm_LanguageApplied", langName));
+                    }
                     _onChangedCallback();
                 }
             }
@@ -796,6 +816,7 @@ namespace QuickAudioSwitcher.ViewModels
         public KeyRecorderViewModel FocusModeRecorder { get; }
         public KeyRecorderViewModel CommandPaletteRecorder { get; }
         public KeyRecorderViewModel RadialWheelRecorder { get; }
+        public KeyRecorderViewModel GameChatRecorder { get; }
         public KeyRecorderViewModel IslandSwitchRecorder { get; }
 
         public ObservableCollection<ProfileHotkeyItemViewModel> ProfileHotkeys { get; } = [];
@@ -854,6 +875,12 @@ namespace QuickAudioSwitcher.ViewModels
                 _onChangedCallback();
             });
 
+            GameChatRecorder = new KeyRecorderViewModel(settings.Hotkeys.GameChatPriority, GetAllActiveBindings, b =>
+            {
+                if (b != null) settings.Hotkeys.GameChatPriority = b;
+                _onChangedCallback();
+            });
+
             IslandSwitchRecorder = new KeyRecorderViewModel(settings.Hotkeys.IslandQuickSwitch, GetAllActiveBindings, b =>
             {
                 if (b != null) settings.Hotkeys.IslandQuickSwitch = b;
@@ -885,6 +912,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (_settings.Hotkeys.FocusMode != null) list.Add(_settings.Hotkeys.FocusMode);
             if (_settings.Hotkeys.CommandPalette != null) list.Add(_settings.Hotkeys.CommandPalette);
             if (_settings.Hotkeys.RadialWheel != null) list.Add(_settings.Hotkeys.RadialWheel);
+            if (_settings.Hotkeys.GameChatPriority != null) list.Add(_settings.Hotkeys.GameChatPriority);
             if (_settings.Hotkeys.IslandQuickSwitch != null) list.Add(_settings.Hotkeys.IslandQuickSwitch);
 
             foreach (var p in _profileManager.Profiles)
@@ -905,6 +933,7 @@ namespace QuickAudioSwitcher.ViewModels
             if (FocusModeRecorder.CurrentBinding != null) settings.Hotkeys.FocusMode = FocusModeRecorder.CurrentBinding;
             if (CommandPaletteRecorder.CurrentBinding != null) settings.Hotkeys.CommandPalette = CommandPaletteRecorder.CurrentBinding;
             if (RadialWheelRecorder.CurrentBinding != null) settings.Hotkeys.RadialWheel = RadialWheelRecorder.CurrentBinding;
+            if (GameChatRecorder.CurrentBinding != null) settings.Hotkeys.GameChatPriority = GameChatRecorder.CurrentBinding;
             if (IslandSwitchRecorder.CurrentBinding != null) settings.Hotkeys.IslandQuickSwitch = IslandSwitchRecorder.CurrentBinding;
         }
     }
@@ -1089,8 +1118,17 @@ namespace QuickAudioSwitcher.ViewModels
         public bool IslandEnabled
         {
             get => _settings.DynamicIsland.Enabled;
-            set { if (_settings.DynamicIsland.Enabled == value) return; _settings.DynamicIsland.Enabled = value; OnPropertyChanged(); _onChangedCallback(); }
+            set
+            {
+                if (_settings.DynamicIsland.Enabled == value) return;
+                _settings.DynamicIsland.Enabled = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsClassicOsdActive));
+                _onChangedCallback();
+            }
         }
+
+        public bool IsClassicOsdActive => !_settings.DynamicIsland.Enabled;
 
         public bool IslandShowNowPlaying
         {
@@ -1124,8 +1162,9 @@ namespace QuickAudioSwitcher.ViewModels
             get => _settings.DynamicIsland.NoticeSeconds;
             set
             {
-                if (Math.Abs(_settings.DynamicIsland.NoticeSeconds - value) < 0.001) return;
-                _settings.DynamicIsland.NoticeSeconds = value;
+                double rounded = Math.Round(value, 1);
+                if (Math.Abs(_settings.DynamicIsland.NoticeSeconds - rounded) < 0.001) return;
+                _settings.DynamicIsland.NoticeSeconds = rounded;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IslandNoticeSecondsText));
                 _onChangedCallback();
@@ -1178,6 +1217,90 @@ namespace QuickAudioSwitcher.ViewModels
             set { if (_settings.DynamicIsland.ShowMicInUse == value) return; _settings.DynamicIsland.ShowMicInUse = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
+        public bool IslandUseEdgeNotchStyle
+        {
+            get => _settings.DynamicIsland.UseEdgeNotchStyle;
+            set { if (_settings.DynamicIsland.UseEdgeNotchStyle == value) return; _settings.DynamicIsland.UseEdgeNotchStyle = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool IslandOpenOnHover
+        {
+            get => _settings.DynamicIsland.OpenOnHover;
+            set { if (_settings.DynamicIsland.OpenOnHover == value) return; _settings.DynamicIsland.OpenOnHover = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public IReadOnlyList<string> AvailableIslandAccentThemes { get; } =
+            QuickAudioSwitcher.Services.IslandThemeEngine.ThemeKeys;
+
+        public string IslandAccentTheme
+        {
+            get => NormalizeAccentTheme(_settings.DynamicIsland.AccentTheme);
+            set
+            {
+                string normalized = NormalizeAccentTheme(value);
+                if (string.Equals(_settings.DynamicIsland.AccentTheme, normalized, StringComparison.Ordinal)) return;
+                _settings.DynamicIsland.AccentTheme = normalized;
+                OnPropertyChanged();
+                _onChangedCallback();
+            }
+        }
+
+        private static string NormalizeAccentTheme(string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                foreach (var key in QuickAudioSwitcher.Services.IslandThemeEngine.ThemeKeys)
+                {
+                    if (string.Equals(key, value, StringComparison.OrdinalIgnoreCase))
+                        return key;
+                }
+            }
+            return "ObsidianBlue";
+        }
+
+        public bool SideEdgeNotchEnabled
+        {
+            get => _settings.DynamicIsland.SideEdgeNotchEnabled;
+            set { if (_settings.DynamicIsland.SideEdgeNotchEnabled == value) return; _settings.DynamicIsland.SideEdgeNotchEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public string SideEdgePosition
+        {
+            get => string.Equals(_settings.DynamicIsland.SideEdgePosition, "Right", StringComparison.OrdinalIgnoreCase) ? "Right" : "Left";
+            set
+            {
+                string normalized = string.Equals(value, "Right", StringComparison.OrdinalIgnoreCase) ? "Right" : "Left";
+                if (string.Equals(_settings.DynamicIsland.SideEdgePosition, normalized, StringComparison.Ordinal)) return;
+                _settings.DynamicIsland.SideEdgePosition = normalized;
+                OnPropertyChanged();
+                _onChangedCallback();
+            }
+        }
+
+        public bool StreamerGlassHudEnabled
+        {
+            get => _settings.DynamicIsland.StreamerGlassHudEnabled;
+            set { if (_settings.DynamicIsland.StreamerGlassHudEnabled == value) return; _settings.DynamicIsland.StreamerGlassHudEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool StreamerHudClickThrough
+        {
+            get => _settings.DynamicIsland.StreamerHudClickThrough;
+            set { if (_settings.DynamicIsland.StreamerHudClickThrough == value) return; _settings.DynamicIsland.StreamerHudClickThrough = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool TaskbarSpectrumDockEnabled
+        {
+            get => _settings.DynamicIsland.TaskbarSpectrumDockEnabled;
+            set { if (_settings.DynamicIsland.TaskbarSpectrumDockEnabled == value) return; _settings.DynamicIsland.TaskbarSpectrumDockEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool RoundedScreenCornersEnabled
+        {
+            get => _settings.DynamicIsland.RoundedScreenCornersEnabled;
+            set { if (_settings.DynamicIsland.RoundedScreenCornersEnabled == value) return; _settings.DynamicIsland.RoundedScreenCornersEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
         public bool KeepCommunicationsLinked
         {
             get => _settings.Devices.KeepCommunicationsLinked;
@@ -1188,6 +1311,24 @@ namespace QuickAudioSwitcher.ViewModels
         {
             get => _settings.Devices.PauseMediaOnOutputDisconnect;
             set { if (_settings.Devices.PauseMediaOnOutputDisconnect == value) return; _settings.Devices.PauseMediaOnOutputDisconnect = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool AutoPauseMusicOnCall
+        {
+            get => _settings.Devices.AutoPauseMusicOnCall;
+            set { if (_settings.Devices.AutoPauseMusicOnCall == value) return; _settings.Devices.AutoPauseMusicOnCall = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool AutoResumeMusicAfterCall
+        {
+            get => _settings.Devices.AutoResumeMusicAfterCall;
+            set { if (_settings.Devices.AutoResumeMusicAfterCall == value) return; _settings.Devices.AutoResumeMusicAfterCall = value; OnPropertyChanged(); _onChangedCallback(); }
+        }
+
+        public bool BluetoothLowBatteryAlertEnabled
+        {
+            get => _settings.Devices.BluetoothLowBatteryAlertEnabled;
+            set { if (_settings.Devices.BluetoothLowBatteryAlertEnabled == value) return; _settings.Devices.BluetoothLowBatteryAlertEnabled = value; OnPropertyChanged(); _onChangedCallback(); }
         }
 
         public bool SafeTransitionEnabled
@@ -1223,6 +1364,8 @@ namespace QuickAudioSwitcher.ViewModels
         }
 
         public string MicLockLevelText => $"{MicLockLevelPercent}%";
+
+        public void Refresh() => OnPropertyChanged(string.Empty);
     }
 
     public class DevicesTabViewModel : ViewModelBase
@@ -1441,6 +1584,8 @@ namespace QuickAudioSwitcher.ViewModels
 
         public ObservableCollection<AudioDeviceInfo> AvailableRenderDevices { get; } = [];
         public ObservableCollection<AudioDeviceInfo> AvailableCaptureDevices { get; } = [];
+        public string FallbackRenderDeviceId { get; set; } = "";
+        public string FallbackCaptureDeviceId { get; set; } = "";
         public ObservableCollection<AppVolumeOverrideItemViewModel> AppVolumeOverrides { get; } = [];
 
         public string Name
@@ -1520,15 +1665,23 @@ namespace QuickAudioSwitcher.ViewModels
             Icon = string.IsNullOrWhiteSpace(profile.Icon) ? "Headset" : profile.Icon;
             RenderDeviceId = profile.DefaultRenderDeviceId;
             CaptureDeviceId = profile.DefaultCaptureDeviceId;
+            FallbackRenderDeviceId = profile.FallbackRenderDeviceId;
+            FallbackCaptureDeviceId = profile.FallbackCaptureDeviceId;
+            OnPropertyChanged(nameof(FallbackRenderDeviceId));
+            OnPropertyChanged(nameof(FallbackCaptureDeviceId));
             DefaultOutputVolume = profile.DefaultOutputVolume;
             DefaultMicVolume = profile.DefaultMicVolume;
             ForceMicUnmute = profile.ForceMicUnmute;
 
             AppVolumeOverrides.Clear();
-            foreach (var (proc, vol) in profile.AppVolumeOverrides)
+            foreach (var proc in profile.AppVolumeOverrides.Keys.Union(profile.AppRoutingOverrides.Keys, StringComparer.OrdinalIgnoreCase))
             {
                 bool muted = profile.AppMuteOverrides.GetValueOrDefault(proc, false);
-                AppVolumeOverrides.Add(new AppVolumeOverrideItemViewModel(proc, vol, muted));
+                AppVolumeOverrides.Add(new AppVolumeOverrideItemViewModel(proc,
+                    profile.AppVolumeOverrides.GetValueOrDefault(proc, 100), muted)
+                {
+                    OutputDeviceId = profile.AppRoutingOverrides.GetValueOrDefault(proc, "")
+                });
             }
         }
 
@@ -1559,12 +1712,15 @@ namespace QuickAudioSwitcher.ViewModels
             profile.Icon = Icon;
             profile.DefaultRenderDeviceId = RenderDeviceId;
             profile.DefaultCaptureDeviceId = CaptureDeviceId;
+            profile.FallbackRenderDeviceId = FallbackRenderDeviceId ?? "";
+            profile.FallbackCaptureDeviceId = FallbackCaptureDeviceId ?? "";
             profile.DefaultOutputVolume = DefaultOutputVolume;
             profile.DefaultMicVolume = DefaultMicVolume;
             profile.ForceMicUnmute = ForceMicUnmute;
 
             profile.AppVolumeOverrides.Clear();
             profile.AppMuteOverrides.Clear();
+            profile.AppRoutingOverrides.Clear();
             foreach (var item in AppVolumeOverrides)
             {
                 if (!string.IsNullOrWhiteSpace(item.ProcessName))
@@ -1572,6 +1728,7 @@ namespace QuickAudioSwitcher.ViewModels
                     string p = item.ProcessName.Trim().ToLowerInvariant();
                     profile.AppVolumeOverrides[p] = item.VolumePercent;
                     profile.AppMuteOverrides[p] = item.IsMuted;
+                    if (!string.IsNullOrWhiteSpace(item.OutputDeviceId)) profile.AppRoutingOverrides[p] = item.OutputDeviceId;
                 }
             }
         }
@@ -1579,6 +1736,7 @@ namespace QuickAudioSwitcher.ViewModels
 
     public class AppVolumeOverrideItemViewModel : ViewModelBase
     {
+        public string OutputDeviceId { get; set; } = "";
         private string _processName;
         private int _volumePercent;
         private bool _isMuted;
@@ -1624,7 +1782,7 @@ namespace QuickAudioSwitcher.ViewModels
         private string? _errorMessage;
 
         public IReadOnlyList<AutoSwitchTriggerType> AvailableTriggerTypes { get; } =
-            [AutoSwitchTriggerType.ForegroundFocus, AutoSwitchTriggerType.ProcessLaunch, AutoSwitchTriggerType.MicActive, AutoSwitchTriggerType.TimeOfDay];
+            [AutoSwitchTriggerType.ForegroundFocus, AutoSwitchTriggerType.ProcessLaunch, AutoSwitchTriggerType.MicActive, AutoSwitchTriggerType.TimeOfDay, AutoSwitchTriggerType.GameMode];
 
         public ObservableCollection<AudioProfile> AvailableProfiles { get; } = [];
 
@@ -1649,11 +1807,15 @@ namespace QuickAudioSwitcher.ViewModels
                 {
                     OnPropertyChanged(nameof(IsProcessTrigger));
                     OnPropertyChanged(nameof(IsTimeTrigger));
+                    OnPropertyChanged(nameof(IsGameTrigger));
+                    OnPropertyChanged(nameof(ShowStandardRuleActions));
                 }
             }
         }
 
         public bool IsProcessTrigger => TriggerType is not AutoSwitchTriggerType.MicActive and not AutoSwitchTriggerType.TimeOfDay;
+        public bool IsGameTrigger => TriggerType == AutoSwitchTriggerType.GameMode;
+        public bool ShowStandardRuleActions => !IsGameTrigger;
         public bool IsTimeTrigger => TriggerType == AutoSwitchTriggerType.TimeOfDay;
 
         public IReadOnlyList<int> AvailableHours { get; } = Enumerable.Range(0, 24).ToList();
@@ -1768,6 +1930,14 @@ namespace QuickAudioSwitcher.ViewModels
                 return false;
             }
 
+            if (IsGameTrigger && !AvailableProfiles.Any(profile => profile.Id == TargetProfileId &&
+                !string.IsNullOrWhiteSpace(profile.RenderDeviceId) && !string.IsNullOrWhiteSpace(profile.CaptureDeviceId)))
+            {
+                error = Loc.Get("Editor_GameNeedsDevices");
+                ErrorMessage = error;
+                return false;
+            }
+
             if (IsProcessTrigger)
             {
                 var processes = ProcessNamesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -1854,6 +2024,21 @@ namespace QuickAudioSwitcher.ViewModels
 
         public ICommand AddRuleCommand { get; }
         public ICommand EditRuleCommand { get; }
+        public ICommand CloneRuleCommand { get; }
+        public ICommand PauseRulesCommand { get; }
+        public ICommand ResumeRulesCommand { get; }
+        public ICommand PreviewRuleCommand { get; }
+        public ICommand LastRuleRunCommand { get; }
+        public ICommand ExportProfilesCommand { get; }
+        public ICommand ImportProfilesCommand { get; }
+        public ICommand ObsAudioCommand { get; }
+
+        private string _ruleStatus = "";
+        public string RuleStatus
+        {
+            get => _ruleStatus;
+            private set => SetProperty(ref _ruleStatus, value);
+        }
         public ICommand DeleteRuleCommand { get; }
         public ICommand MoveRuleUpCommand { get; }
         public ICommand MoveRuleDownCommand { get; }
@@ -1890,14 +2075,83 @@ namespace QuickAudioSwitcher.ViewModels
             // Rule Commands
             AddRuleCommand = new RelayCommand(OpenAddRule);
             EditRuleCommand = new RelayCommand(param => OpenEditRule(param as string));
+            CloneRuleCommand = new RelayCommand(param => CloneRule(param as string));
             DeleteRuleCommand = new RelayCommand(param => DeleteRule(param as string));
             MoveRuleUpCommand = new RelayCommand(param => MoveRule(param as string, -1));
             MoveRuleDownCommand = new RelayCommand(param => MoveRule(param as string, 1));
             SaveRuleEditorCommand = new RelayCommand(SaveRuleEditor);
             CancelRuleEditorCommand = new RelayCommand(() => IsRuleEditorOpen = false);
 
+            PauseRulesCommand = new AsyncRelayCommand(async value =>
+            {
+                TimeSpan? duration = int.TryParse(value as string, out int minutes) ? TimeSpan.FromMinutes(minutes) : null;
+                await Task.Run(() => _ruleEngine.PauseRules(duration));
+                RuleStatus = duration.HasValue ? Loc.Format("Pro_RulesPausedFor", duration.Value.TotalMinutes) : Loc.Get("Pro_RulesPaused");
+            });
+            ResumeRulesCommand = new AsyncRelayCommand(async () =>
+            {
+                await Task.Run(_ruleEngine.ResumeRules);
+                RuleStatus = Loc.Get("Pro_RulesResumed");
+            });
+            PreviewRuleCommand = new RelayCommand(() =>
+            {
+                var decision = _ruleEngine.PreviewRule();
+                RuleStatus = decision == null ? Loc.Get("Pro_NoRuleMatch") :
+                    Loc.Format(_ruleEngine.RulesPaused ? "Pro_RulePreviewPaused" : "Pro_RulePreview",
+                        decision.RuleName, decision.Trigger, _profileManager.GetProfile(decision.ProfileId)?.Name ?? decision.ProfileId);
+            });
+            LastRuleRunCommand = new RelayCommand(value =>
+            {
+                var decision = value is string id ? _ruleEngine.LastRun(id) : null;
+                RuleStatus = decision == null ? Loc.Get("Pro_NoRuleRun") : Loc.Format("Pro_RuleLastRun",
+                    decision.RuleName, decision.Trigger, _profileManager.GetProfile(decision.ProfileId)?.Name ?? decision.ProfileId, decision.At);
+            });
+            ExportProfilesCommand = new AsyncRelayCommand(ExportProfilesAsync);
+            ImportProfilesCommand = new AsyncRelayCommand(ImportProfilesAsync);
+            ObsAudioCommand = new RelayCommand(() =>
+            {
+                var dialog = new QuickAudioSwitcher.Views.ObsAudioSetupWindow(_deviceService, _profileManager, _ruleEngine.Rules);
+                dialog.Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive);
+                dialog.ShowDialog();
+            });
+
             RefreshProfiles();
             RefreshRules();
+        }
+
+        private async Task ExportProfilesAsync()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "JSON (*.json)|*.json", FileName = "qas-profiles-and-rules.json" };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                string json = new ProfileRuleBundle(_profileManager.Profiles.ToList(), _ruleEngine.Rules.ToList()).Export();
+                await System.IO.File.WriteAllTextAsync(dialog.FileName, json);
+                RuleStatus = Loc.Get("Pro_ProfilesExported");
+            }
+            catch (Exception ex) { RuleStatus = Loc.Format("Pro_TransferError", ex.Message); }
+        }
+
+        private async Task ImportProfilesAsync()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "JSON (*.json)|*.json" };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                var bundle = await Task.Run(async () =>
+                {
+                    if (new System.IO.FileInfo(dialog.FileName).Length > 4 * 1024 * 1024)
+                        throw new System.IO.InvalidDataException("File exceeds 4 MB.");
+                    return ProfileRuleBundle.Import(await System.IO.File.ReadAllTextAsync(dialog.FileName));
+                });
+                foreach (var profile in bundle.Profiles) _profileManager.AddProfile(profile);
+                foreach (var rule in bundle.Rules) _ruleEngine.AddRule(rule);
+                RefreshProfiles();
+                RefreshRules();
+                _onChangedCallback();
+                RuleStatus = Loc.Format("Pro_ProfilesImported", bundle.Profiles.Count, bundle.Rules.Count);
+            }
+            catch (Exception ex) { RuleStatus = Loc.Format("Pro_TransferError", ex.Message); }
         }
 
         public void RefreshProfiles()
@@ -1937,6 +2191,7 @@ namespace QuickAudioSwitcher.ViewModels
                 vm.TriggerDescription = r.TriggerType switch
                 {
                     AutoSwitchTriggerType.ForegroundFocus => Loc.Format("SettingsVm_TriggerFocus", string.Join(", ", r.TargetProcesses)),
+                    AutoSwitchTriggerType.GameMode => Loc.Format("SettingsVm_TriggerGame", string.Join(", ", r.TargetProcesses)),
                     AutoSwitchTriggerType.ProcessLaunch => Loc.Format("SettingsVm_TriggerLaunch", string.Join(", ", r.TargetProcesses)),
                     AutoSwitchTriggerType.MicActive => Loc.Get("SettingsVm_TriggerMic"),
                     AutoSwitchTriggerType.TimeOfDay => Loc.Format("SettingsVm_TriggerTime", r.Triggers.TimeStartHour, r.Triggers.TimeEndHour),
@@ -1944,7 +2199,9 @@ namespace QuickAudioSwitcher.ViewModels
                 };
 
                 var prof = _profileManager.GetProfile(r.TargetProfileId);
-                vm.ActionDescription = Loc.Format("SettingsVm_RuleAction", prof?.Name ?? r.TargetProfileId, r.CooldownSeconds);
+                vm.ActionDescription = r.IsGameMode
+                    ? Loc.Format("SettingsVm_GameAction", prof?.Name ?? r.TargetProfileId)
+                    : Loc.Format("SettingsVm_RuleAction", prof?.Name ?? r.TargetProfileId, r.CooldownSeconds);
                 Rules.Add(vm);
             }
         }
@@ -1991,10 +2248,14 @@ namespace QuickAudioSwitcher.ViewModels
                 Icon = source.Icon,
                 DefaultRenderDeviceId = source.DefaultRenderDeviceId,
                 DefaultCaptureDeviceId = source.DefaultCaptureDeviceId,
+                FallbackRenderDeviceId = source.FallbackRenderDeviceId,
+                FallbackCaptureDeviceId = source.FallbackCaptureDeviceId,
                 DefaultOutputVolume = source.DefaultOutputVolume,
                 DefaultMicVolume = source.DefaultMicVolume,
                 ForceMicUnmute = source.ForceMicUnmute,
                 AppVolumeOverrides = new Dictionary<string, int>(source.AppVolumeOverrides),
+                IsPlaybackMuted = source.IsPlaybackMuted,
+                AppRoutingOverrides = new Dictionary<string, string>(source.AppRoutingOverrides),
                 AppMuteOverrides = new Dictionary<string, bool>(source.AppMuteOverrides)
             };
 
@@ -2105,6 +2366,22 @@ namespace QuickAudioSwitcher.ViewModels
             IsRuleEditorOpen = true;
         }
 
+        private void CloneRule(string? ruleId)
+        {
+            var source = _ruleEngine.Rules.FirstOrDefault(rule => rule.Id == ruleId);
+            if (source == null) return;
+
+            var clone = System.Text.Json.JsonSerializer.Deserialize<AutoSwitchRule>(
+                System.Text.Json.JsonSerializer.Serialize(source))!;
+            clone.Id = $"rule_{Guid.NewGuid():N}"[..14];
+            clone.Name = Loc.Format("SettingsVm_CopySuffix", source.Name);
+            clone.Enabled = false;
+            _ruleEngine.AddRule(clone);
+            RefreshRules();
+            _onChangedCallback();
+            OpenEditRule(clone.Id);
+        }
+
         private void DeleteRule(string? ruleId)
         {
             if (string.IsNullOrWhiteSpace(ruleId)) return;
@@ -2203,6 +2480,7 @@ namespace QuickAudioSwitcher.ViewModels
                     OnPropertyChanged(nameof(IsHotkeysTabActive));
                     OnPropertyChanged(nameof(IsDevicesTabActive));
                     OnPropertyChanged(nameof(IsProfilesAndRulesTabActive));
+                    OnPropertyChanged(nameof(IsIntegrationsTabActive));
                 }
             }
         }
@@ -2211,6 +2489,153 @@ namespace QuickAudioSwitcher.ViewModels
         public bool IsHotkeysTabActive => CurrentTab == SettingsTab.Hotkeys;
         public bool IsDevicesTabActive => CurrentTab == SettingsTab.Devices;
         public bool IsProfilesAndRulesTabActive => CurrentTab == SettingsTab.ProfilesAndRules;
+        public bool IsIntegrationsTabActive => CurrentTab == SettingsTab.Integrations;
+
+        private bool _isTokenRevealed;
+
+        public bool IsLocalApiEnabled
+        {
+            get => _settings.IsLocalApiEnabled;
+            set
+            {
+                if (_settings.IsLocalApiEnabled != value)
+                {
+                    if (value && _licenseService != null && !_licenseService.IsPro)
+                    {
+                        OpenPaywallCommand.Execute(null);
+                        OnPropertyChanged();
+                        return;
+                    }
+
+                    _settings.IsLocalApiEnabled = value;
+                    if (value && string.IsNullOrWhiteSpace(_settings.LocalApiToken))
+                    {
+                        _settings.LocalApiToken = AppSettings.GenerateApiToken();
+                        OnPropertyChanged(nameof(LocalApiToken));
+                        OnPropertyChanged(nameof(TokenDisplayText));
+                    }
+                    _settingsManager.SaveSettings(_settings);
+                    App.SyncLocalApiServerNow();
+                    OnPropertyChanged();
+                    RefreshLocalApiStatus();
+                }
+            }
+        }
+
+        public int LocalApiPort
+        {
+            get => _settings.LocalApiPort;
+            set
+            {
+                int clamped = Math.Clamp(value, 1024, 65535);
+                if (_settings.LocalApiPort != clamped)
+                {
+                    _settings.LocalApiPort = clamped;
+                    _settingsManager.SaveSettings(_settings);
+                    if (_settings.IsLocalApiEnabled)
+                    {
+                        App.SyncLocalApiServerNow();
+                    }
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(LocalApiBaseUrl));
+                    OnPropertyChanged(nameof(LocalApiWsUrl));
+                    RefreshLocalApiStatus();
+                }
+            }
+        }
+
+        public string LocalApiBaseUrl => $"http://127.0.0.1:{LocalApiPort}";
+        public string LocalApiWsUrl => $"ws://127.0.0.1:{LocalApiPort}/ws";
+
+        private void RefreshLocalApiStatus()
+        {
+            OnPropertyChanged(nameof(LocalApiStatusText));
+            OnPropertyChanged(nameof(LocalApiStatusBrush));
+        }
+
+        public string LocalApiToken
+        {
+            get => _settings.LocalApiToken ?? "";
+            set
+            {
+                if (_settings.LocalApiToken != value)
+                {
+                    _settings.LocalApiToken = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(TokenDisplayText));
+                    OnSettingsChangedDebounced();
+                }
+            }
+        }
+
+        public bool IsTokenRevealed
+        {
+            get => _isTokenRevealed;
+            set
+            {
+                if (SetProperty(ref _isTokenRevealed, value))
+                {
+                    OnPropertyChanged(nameof(TokenDisplayText));
+                    OnPropertyChanged(nameof(TokenRevealToolTip));
+                    OnPropertyChanged(nameof(TokenRevealIcon));
+                }
+            }
+        }
+
+        public string TokenDisplayText
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(LocalApiToken)) return "";
+                return IsTokenRevealed ? LocalApiToken : new string('●', Math.Min(LocalApiToken.Length, 32));
+            }
+        }
+
+        public string TokenRevealToolTip => Loc.Get(IsTokenRevealed ? "Settings_TokenHide" : "Settings_TokenReveal");
+
+        public SymbolRegular TokenRevealIcon => IsTokenRevealed ? SymbolRegular.EyeOff24 : SymbolRegular.Eye24;
+
+        public string LocalApiStatusText
+        {
+            get
+            {
+                var snap = App.GetLocalApiStatusSnapshot();
+                if (!string.IsNullOrWhiteSpace(snap.LastError))
+                {
+                    return Loc.Format("Settings_LocalApiStatusError", snap.LastError);
+                }
+                if (!IsLocalApiEnabled)
+                {
+                    return Loc.Get("Settings_LocalApiStatusStopped");
+                }
+                if (snap.IsRunning)
+                {
+                    return Loc.Format("Settings_LocalApiStatusRunningLive", snap.Port, snap.ConnectedClients);
+                }
+                return Loc.Format("Settings_LocalApiStatusRunning", LocalApiPort);
+            }
+        }
+
+        public System.Windows.Media.Brush LocalApiStatusBrush
+        {
+            get
+            {
+                var snap = App.GetLocalApiStatusSnapshot();
+                if (!string.IsNullOrWhiteSpace(snap.LastError))
+                    return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68));
+                if (IsLocalApiEnabled && snap.IsRunning)
+                    return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(34, 197, 94));
+                return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
+            }
+        }
+
+        public ICommand GenerateNewTokenCommand { get; }
+        public ICommand CopyTokenCommand { get; }
+        public ICommand ToggleTokenRevealCommand { get; }
+        public ICommand InstallStreamDeckPluginCommand { get; }
+        public ICommand TestLocalApiCommand { get; }
+        public ICommand CopyApiBaseUrlCommand { get; }
+        public ICommand CopyCurlExampleCommand { get; }
 
         public string StatusMessage
         {
@@ -2238,7 +2663,9 @@ namespace QuickAudioSwitcher.ViewModels
         public ICommand CloseCommand { get; }
         public ICommand OpenPaywallCommand { get; }
         public ICommand RestorePurchasesCommand { get; }
+        public const string SupportStudioUrl = "https://paypal.me/Developerhoangtruong";
         public ICommand RateOnStoreCommand { get; }
+        public ICommand SupportStudioCommand { get; }
         public ICommand ResetDefaultsCommand { get; }
         public ICommand ExportSettingsCommand { get; }
         public ICommand ImportSettingsCommand { get; }
@@ -2248,8 +2675,13 @@ namespace QuickAudioSwitcher.ViewModels
 
         private readonly ILicenseService? _licenseService;
         private readonly EventHandler<QuickAudioSwitcher.Core.Models.LicenseStatus>? _licenseChangedHandler;
+        private readonly EventHandler? _languageChangedHandler;
         public bool IsPro => _licenseService == null || _licenseService.IsPro;
         public bool ShowProTeaserBanner => !IsPro;
+        public bool IsTrialActive => _licenseService != null && _licenseService.IsTrialActive;
+        public string TrialBadgeText => IsTrialActive
+            ? Loc.Format("Trial_ActiveBadgeFormat", Math.Max(1, _licenseService!.DaysRemainingInTrial))
+            : "";
         public string LicenseStatusText
         {
             get
@@ -2283,10 +2715,21 @@ namespace QuickAudioSwitcher.ViewModels
                 {
                     OnPropertyChanged(nameof(IsPro));
                     OnPropertyChanged(nameof(ShowProTeaserBanner));
+                    OnPropertyChanged(nameof(IsTrialActive));
+                    OnPropertyChanged(nameof(TrialBadgeText));
                     OnPropertyChanged(nameof(LicenseStatusText));
                 };
                 _licenseService.LicenseChanged += _licenseChangedHandler;
             }
+
+            _languageChangedHandler = (s, e) =>
+            {
+                OnPropertyChanged(nameof(TrialBadgeText));
+                OnPropertyChanged(nameof(LicenseStatusText));
+                OnPropertyChanged(nameof(LocalApiStatusText));
+                OnPropertyChanged(nameof(TokenRevealToolTip));
+            };
+            Loc.Instance.LanguageChanged += _languageChangedHandler;
 
             OpenPaywallCommand = new RelayCommand(() => RequestPaywall?.Invoke(this, EventArgs.Empty));
             RateOnStoreCommand = new RelayCommand(() =>
@@ -2304,6 +2747,27 @@ namespace QuickAudioSwitcher.ViewModels
                     }
                     catch (System.Exception swallowedEx1) { QuickAudioSwitcher.Core.Services.DiagnosticLogger.Instance.LogSwallowed(swallowedEx1); }
                 }
+            });
+            SupportStudioCommand = new RelayCommand(() =>
+            {
+                try
+                {
+                    var dialog = new QuickAudioSwitcher.Views.SupportStudioWindow();
+                    var owner = Application.Current?.Windows
+                        .OfType<QuickAudioSwitcher.Views.SettingsWindow>()
+                        .FirstOrDefault(w => w.IsVisible);
+                    if (owner != null)
+                    {
+                        dialog.Owner = owner;
+                        dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                    }
+                    else
+                    {
+                        dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                    }
+                    dialog.ShowDialog();
+                }
+                catch (System.Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
             });
             RestorePurchasesCommand = new RelayCommand(async () =>
             {
@@ -2336,13 +2800,187 @@ namespace QuickAudioSwitcher.ViewModels
                 {
                     CurrentTab = tab;
                 }
-                else if (param is int tabIdx && tabIdx >= 0 && tabIdx <= 3)
+                else if (param is int tabIdx && tabIdx >= 0 && tabIdx <= 4)
                 {
                     CurrentTab = (SettingsTab)tabIdx;
                 }
                 else if (param is string tabStr && Enum.TryParse<SettingsTab>(tabStr, true, out var parsed))
                 {
                     CurrentTab = parsed;
+                }
+            });
+
+            GenerateNewTokenCommand = new RelayCommand(() =>
+            {
+                string token = AppSettings.GenerateApiToken();
+                LocalApiToken = token;
+                _settings.LocalApiToken = token;
+                _settingsManager.SaveSettings(_settings);
+                ShowStatus(Loc.Get("Settings_TokenGenerated"));
+            });
+
+            CopyTokenCommand = new RelayCommand(() =>
+            {
+                if (!string.IsNullOrEmpty(LocalApiToken))
+                {
+                    try
+                    {
+                        Clipboard.SetText(LocalApiToken);
+                        ShowStatus(Loc.Get("Settings_TokenCopied"));
+                    }
+                    catch (Exception ex)
+                    {
+                        DiagnosticLogger.Instance.LogError("[Settings] Failed to copy token to clipboard", ex);
+                    }
+                }
+            });
+
+            ToggleTokenRevealCommand = new RelayCommand(() =>
+            {
+                IsTokenRevealed = !IsTokenRevealed;
+            });
+
+            CopyApiBaseUrlCommand = new RelayCommand(() =>
+            {
+                try
+                {
+                    Clipboard.SetText(LocalApiBaseUrl);
+                    ShowStatus(Loc.Get("Settings_LocalApiUrlCopied"));
+                }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            });
+
+            CopyCurlExampleCommand = new RelayCommand(() =>
+            {
+                try
+                {
+                    string cmd = $"curl -H \"Authorization: Bearer {LocalApiToken}\" {LocalApiBaseUrl}/api/v1/status";
+                    Clipboard.SetText(cmd);
+                    ShowStatus(Loc.Get("Settings_LocalApiCurlCopied"));
+                }
+                catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+            });
+
+            TestLocalApiCommand = new RelayCommand(async () =>
+            {
+                if (_licenseService != null && !_licenseService.IsPro)
+                {
+                    OpenPaywallCommand.Execute(null);
+                    return;
+                }
+
+                if (!IsLocalApiEnabled)
+                {
+                    ShowStatus(Loc.Get("Settings_LocalApiTestStopped"));
+                    return;
+                }
+
+                App.SyncLocalApiServerNow();
+                RefreshLocalApiStatus();
+
+                try
+                {
+                    using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(2.5) };
+                    using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, $"{LocalApiBaseUrl}/api/v1/status");
+                    if (!string.IsNullOrEmpty(LocalApiToken))
+                    {
+                        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", LocalApiToken);
+                    }
+                    var sw = Stopwatch.StartNew();
+                    using var resp = await http.SendAsync(req);
+                    sw.Stop();
+
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        ShowStatus(Loc.Format("Settings_LocalApiTestOk", (int)sw.ElapsedMilliseconds));
+                    }
+                    else
+                    {
+                        ShowStatus(Loc.Format("Settings_LocalApiTestFail", $"HTTP {(int)resp.StatusCode}"));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(Loc.Format("Settings_LocalApiTestFail", ex.Message));
+                }
+                finally
+                {
+                    RefreshLocalApiStatus();
+                }
+            });
+
+            InstallStreamDeckPluginCommand = new RelayCommand(() =>
+            {
+                if (_licenseService != null && !_licenseService.IsPro)
+                {
+                    OpenPaywallCommand.Execute(null);
+                    return;
+                }
+
+                // Auto-enable and start Local Control Server so Stream Deck connects out of the box
+                if (!IsLocalApiEnabled)
+                {
+                    IsLocalApiEnabled = true;
+                }
+
+                try
+                {
+                    string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                    string? pluginFile = null;
+
+                    // 1. Search in application directory and subfolders
+                    try
+                    {
+                        pluginFile = Directory.EnumerateFiles(baseDir, "*.streamDeckPlugin", SearchOption.AllDirectories).FirstOrDefault();
+                    }
+                    catch (Exception ex)
+                    {
+                        DiagnosticLogger.Instance.LogSwallowed(ex);
+                    }
+
+                    // 2. Check candidate locations including artifacts folder
+                    if (pluginFile == null || !File.Exists(pluginFile))
+                    {
+                        string[] candidates =
+                        [
+                            Path.Combine(baseDir, "com.mtdstudio.quickaudioswitcher.streamDeckPlugin"),
+                            Path.Combine(baseDir, "artifacts", "com.mtdstudio.quickaudioswitcher.streamDeckPlugin"),
+                            Path.Combine(baseDir, "..", "..", "..", "artifacts", "com.mtdstudio.quickaudioswitcher.streamDeckPlugin"),
+                            Path.Combine(baseDir, "..", "..", "..", "..", "artifacts", "com.mtdstudio.quickaudioswitcher.streamDeckPlugin")
+                        ];
+
+                        foreach (var path in candidates)
+                        {
+                            try
+                            {
+                                string fullPath = Path.GetFullPath(path);
+                                if (File.Exists(fullPath))
+                                {
+                                    pluginFile = fullPath;
+                                    break;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                DiagnosticLogger.Instance.LogSwallowed(ex);
+                            }
+                        }
+                    }
+
+                    if (pluginFile != null && File.Exists(pluginFile))
+                    {
+                        Process.Start(new ProcessStartInfo(pluginFile) { UseShellExecute = true });
+                        ShowStatus(Loc.Get("Settings_StreamDeckInstallLaunched"));
+                    }
+                    else
+                    {
+                        ShowStatus(Loc.Get("Settings_StreamDeckPluginNotFound"));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticLogger.Instance.LogError("[Settings] Failed to launch Stream Deck plugin installer", ex);
+                    ShowStatus(Loc.Format("Common_Error") + ": " + ex.Message);
                 }
             });
 
@@ -2375,6 +3013,9 @@ namespace QuickAudioSwitcher.ViewModels
                             HotkeysTab.ApplyToModel(_settings);
                             DevicesTab.ApplyToModel(_settings);
                             ProfilesAndRulesTab.ApplyToModel(_settings);
+                            _settings.IsLocalApiEnabled = IsLocalApiEnabled;
+                            _settings.LocalApiPort = LocalApiPort;
+                            _settings.LocalApiToken = LocalApiToken;
                             _settingsManager.SaveSettings(_settings);
                         }
                     });
@@ -2393,6 +3034,9 @@ namespace QuickAudioSwitcher.ViewModels
                 HotkeysTab.ApplyToModel(_settings);
                 DevicesTab.ApplyToModel(_settings);
                 ProfilesAndRulesTab.ApplyToModel(_settings);
+                _settings.IsLocalApiEnabled = IsLocalApiEnabled;
+                _settings.LocalApiPort = LocalApiPort;
+                _settings.LocalApiToken = LocalApiToken;
 
                 _startupService.SetStartWithWindows(GeneralTab.StartWithWindows);
                 _settingsManager.SaveSettings(_settings);
@@ -2434,9 +3078,16 @@ namespace QuickAudioSwitcher.ViewModels
             GeneralTab.NightModeEndHour = _settings.General.NightMode.EndHour;
             GeneralTab.NightModeMaxVolumePercent = _settings.General.NightMode.NightMaxVolumePercent;
             DevicesTab.RefreshDevices();
+            ProExtras.Refresh();
             HotkeysTab.RefreshProfileHotkeys();
             ProfilesAndRulesTab.RefreshProfiles();
             ProfilesAndRulesTab.RefreshRules();
+            IsTokenRevealed = false;
+            OnPropertyChanged(nameof(IsLocalApiEnabled));
+            OnPropertyChanged(nameof(LocalApiPort));
+            OnPropertyChanged(nameof(LocalApiToken));
+            OnPropertyChanged(nameof(TokenDisplayText));
+            OnPropertyChanged(nameof(LocalApiStatusText));
             HasChanges = false;
             ShowStatus(Loc.Get("SettingsVm_Discarded"));
         }
@@ -2520,6 +3171,10 @@ namespace QuickAudioSwitcher.ViewModels
             if (_licenseService != null && _licenseChangedHandler != null)
             {
                 _licenseService.LicenseChanged -= _licenseChangedHandler;
+            }
+            if (_languageChangedHandler != null)
+            {
+                Loc.Instance.LanguageChanged -= _languageChangedHandler;
             }
             _debounceCts?.Cancel();
             _debounceCts?.Dispose();

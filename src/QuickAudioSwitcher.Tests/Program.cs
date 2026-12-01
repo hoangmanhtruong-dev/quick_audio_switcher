@@ -208,7 +208,10 @@ namespace QuickAudioSwitcher.Tests
                 new DynamicTrayIconRendererTests(),
                 new FluentAudioGlowTests(),
                 new V2FeatureTests(),
-                new CrashGuardAndAntiHangTests()
+                new CrashGuardAndAntiHangTests(),
+                new ChatMixEngineTests(),
+                new LocalApiServerTests(),
+                new V34UiTests()
             };
 
             var runner = new TestRunner();

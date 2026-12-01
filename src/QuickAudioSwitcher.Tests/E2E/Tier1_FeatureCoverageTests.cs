@@ -1175,11 +1175,12 @@ namespace QuickAudioSwitcher.Tests.E2E
         private void F16_ContainsFourTabs()
         {
             var tabs = Enum.GetValues<SettingsTab>();
-            Assert.AreEqual(4, tabs.Length);
+            Assert.AreEqual(5, tabs.Length);
             Assert.AreEqual(SettingsTab.General, tabs[0]);
             Assert.AreEqual(SettingsTab.Hotkeys, tabs[1]);
             Assert.AreEqual(SettingsTab.Devices, tabs[2]);
             Assert.AreEqual(SettingsTab.ProfilesAndRules, tabs[3]);
+            Assert.AreEqual(SettingsTab.Integrations, tabs[4]);
         }
 
         private void F16_TabSelection_SwitchesContent()

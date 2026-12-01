@@ -1119,7 +1119,7 @@ namespace QuickAudioSwitcher.Tests.E2E
         {
             var studio = new SimulatedSettingsStudio(settings: null);
             Assert.NotNull(studio.Settings);
-            Assert.AreEqual(4, Enum.GetValues<SettingsTab>().Length);
+            Assert.AreEqual(5, Enum.GetValues<SettingsTab>().Length);
         }
 
         private void F15_BVA_RoundedCornersToggle()

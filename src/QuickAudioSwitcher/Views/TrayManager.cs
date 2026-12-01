@@ -36,6 +36,9 @@ namespace QuickAudioSwitcher.Views
         private bool _disposed;
 
         public event EventHandler? OpenSettingsRequested;
+        public event EventHandler? OverlaysSettingsChanged;
+        public event EventHandler? UnlockStreamerHudRequested;
+        public event EventHandler? ReplayOnboardingRequested;
 
         /// <summary>A choice in the Sleep timer submenu (Minutes 0 and not EndOfTrack = cancel).</summary>
         public sealed record SleepTimerRequest(int Minutes, bool EndOfTrack);
@@ -43,6 +46,7 @@ namespace QuickAudioSwitcher.Views
         /// <summary>Lets the submenu show "Cancel" only while a timer runs.</summary>
         public Func<bool>? IsSleepTimerActive { get; set; }
         private readonly MenuItem _sleepMenuItem = new();
+        private readonly MenuItem _overlaysMenuItem = new();
 
         public TrayManager(
             FlyoutWindow flyout,
@@ -111,6 +115,12 @@ namespace QuickAudioSwitcher.Views
             _sleepMenuItem.SubmenuOpened += (s, e) => PopulateSleepMenu();
             contextMenu.Items.Add(_sleepMenuItem);
             PopulateSleepMenu();
+
+            // Overlays & Dynamic Island submenu: rebuilt on open so checkmarks, click-through unlock, and language stay in sync
+            Loc.Bind(_overlaysMenuItem, HeaderedItemsControl.HeaderProperty, "Tray_OverlaysMenu");
+            _overlaysMenuItem.SubmenuOpened += (s, e) => PopulateOverlaysMenu();
+            contextMenu.Items.Add(_overlaysMenuItem);
+            PopulateOverlaysMenu();
 
             if (_profileManager != null)
             {
@@ -216,6 +226,8 @@ namespace QuickAudioSwitcher.Views
             }
         }
 
+        public Action<string, EDataFlow>? ManualDeviceSwitch { get; set; }
+
         private void CycleOutputDevice()
         {
             var hidden = _settings.Devices.HiddenDeviceIds;
@@ -225,8 +237,12 @@ namespace QuickAudioSwitcher.Views
             var next = DeviceCycler.Next(renders, currentDefault?.Id);
             if (next == null) return;
 
-            DeviceSwitch.SetOutput(_deviceService, next.Id, _settings.Devices.KeepCommunicationsLinked);
-            _osdService.ShowDeviceSwitch(next.DisplayName, true);
+            if (ManualDeviceSwitch != null) ManualDeviceSwitch(next.Id, EDataFlow.eRender);
+            else
+            {
+                DeviceSwitch.SetOutput(_deviceService, next.Id, _settings.Devices.KeepCommunicationsLinked);
+                _osdService.ShowDeviceSwitch(next.DisplayName, true);
+            }
         }
 
         private void PopulateSleepMenu()
@@ -251,6 +267,47 @@ namespace QuickAudioSwitcher.Views
                 cancel.Click += (s, e) => SleepTimerRequested?.Invoke(this, new SleepTimerRequest(0, false));
                 _sleepMenuItem.Items.Add(cancel);
             }
+        }
+
+        private void PopulateOverlaysMenu()
+        {
+            _overlaysMenuItem.Items.Clear();
+            var island = _settings.DynamicIsland;
+
+            _overlaysMenuItem.Items.Add(CreateOverlayToggleItem("Tray_ToggleDynamicIsland", island.Enabled, v => island.Enabled = v));
+            _overlaysMenuItem.Items.Add(CreateOverlayToggleItem("Tray_ToggleSideEdge", island.SideEdgeNotchEnabled, v => island.SideEdgeNotchEnabled = v));
+            _overlaysMenuItem.Items.Add(CreateOverlayToggleItem("Tray_ToggleStreamerHud", island.StreamerGlassHudEnabled, v => island.StreamerGlassHudEnabled = v));
+            _overlaysMenuItem.Items.Add(CreateOverlayToggleItem("Tray_ToggleTaskbarSpectrum", island.TaskbarSpectrumDockEnabled, v => island.TaskbarSpectrumDockEnabled = v));
+            _overlaysMenuItem.Items.Add(CreateOverlayToggleItem("Tray_ToggleRoundedCorners", island.RoundedScreenCornersEnabled, v => island.RoundedScreenCornersEnabled = v));
+
+            if (island.StreamerHudClickThrough)
+            {
+                _overlaysMenuItem.Items.Add(new Separator());
+                var unlockItem = new MenuItem { Header = Loc.Get("Tray_UnlockStreamerHud") };
+                unlockItem.Click += (_, _) => UnlockStreamerHudRequested?.Invoke(this, EventArgs.Empty);
+                _overlaysMenuItem.Items.Add(unlockItem);
+            }
+
+            _overlaysMenuItem.Items.Add(new Separator());
+            var replayItem = new MenuItem { Header = Loc.Get("Tray_ReplayOnboarding") };
+            replayItem.Click += (_, _) => ReplayOnboardingRequested?.Invoke(this, EventArgs.Empty);
+            _overlaysMenuItem.Items.Add(replayItem);
+        }
+
+        private MenuItem CreateOverlayToggleItem(string locKey, bool isChecked, Action<bool> setter)
+        {
+            var item = new MenuItem
+            {
+                Header = Loc.Get(locKey),
+                IsCheckable = true,
+                IsChecked = isChecked
+            };
+            item.Click += (_, _) =>
+            {
+                setter(item.IsChecked);
+                OverlaysSettingsChanged?.Invoke(this, EventArgs.Empty);
+            };
+            return item;
         }
 
         public void PopulateProfilesMenu()

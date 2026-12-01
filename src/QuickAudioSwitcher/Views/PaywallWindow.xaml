@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:loc="clr-namespace:QuickAudioSwitcher.Localization"
         Title="Quick Audio Switcher Pro"
-        Width="480" SizeToContent="Height"
+        Width="500" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -13,92 +13,155 @@
         ShowInTaskbar="False">
 
     <Window.Resources>
-        <!-- One benefit row: check icon, title, one-line explanation -->
-        <Style x:Key="BenefitTitle" TargetType="TextBlock" BasedOn="{StaticResource QasBody}">
+        <Style x:Key="BenefitTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F8FAFC"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="BenefitDesc" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,1,0,0"/>
+        </Style>
+        <Style x:Key="BenefitIconBadge" TargetType="Border">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Background" Value="#1C38BDF8"/>
+            <Setter Property="BorderBrush" Value="#2A38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,1,12,0"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
         </Style>
     </Window.Resources>
 
-    <Border Margin="16" CornerRadius="{StaticResource Radius.Surface}"
-            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-            BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1">
+    <Border Margin="16" CornerRadius="22" BorderThickness="1">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#F6161B26" Offset="0"/>
+                <GradientStop Color="#FA0C0F17" Offset="0.55"/>
+                <GradientStop Color="#FC080A10" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Border.BorderBrush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#38FFFFFF" Offset="0"/>
+                <GradientStop Color="#1AFFFFFF" Offset="0.4"/>
+                <GradientStop Color="#14FFFFFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.BorderBrush>
         <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Color="#000000" Opacity="0.3"/>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="#000000" Opacity="0.55"/>
         </Border.Effect>
 
         <Grid>
-            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
+            <!-- Top specular rim -->
+            <Border Height="1" VerticalAlignment="Top" Margin="28,0,28,0" IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                        <GradientStop Color="#44FFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- Close button -->
+            <ui:Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
                        Appearance="Transparent" BorderThickness="0" Padding="8"
+                       Foreground="#94A3B8"
                        Click="OnCloseClicked" ToolTip="{loc:Tr Paywall_001}" AutomationProperties.Name="{loc:Tr Paywall_001}">
-                <ui:Button.Icon><ui:SymbolIcon Symbol="Dismiss24" FontSize="16"/></ui:Button.Icon>
+                <ui:Button.Icon><ui:SymbolIcon Symbol="Dismiss24" FontSize="15" Foreground="#CBD5E1"/></ui:Button.Icon>
             </ui:Button>
 
-            <StackPanel Margin="32,28,32,24">
+            <StackPanel Margin="28,24,28,22">
                 <!-- Hero -->
-                <Border Width="56" Height="56" CornerRadius="14" HorizontalAlignment="Center"
-                        Background="{DynamicResource AccentFillColorDefaultBrush}">
-                    <ui:SymbolIcon Symbol="Premium24" Filled="True" FontSize="30"
-                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                <Border Width="52" Height="52" CornerRadius="15" HorizontalAlignment="Center" BorderThickness="1" BorderBrush="#44FFFFFF">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#38BDF8" Offset="0"/>
+                            <GradientStop Color="#2563EB" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="0" Color="#38BDF8" Opacity="0.4"/>
+                    </Border.Effect>
+                    <ui:SymbolIcon Symbol="Premium24" Filled="True" FontSize="27" Foreground="#FFFFFF"/>
                 </Border>
-                <TextBlock Text="{loc:Tr Paywall_002}" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"
-                           TextWrapping="Wrap" Margin="0,14,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                <TextBlock Text="{loc:Tr Paywall_003}" Style="{StaticResource QasCaption}" FontSize="13" TextAlignment="Center"/>
+                <TextBlock Text="{loc:Tr Paywall_002}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,12,0,4" Foreground="#F8FAFC"/>
+                <TextBlock Text="{loc:Tr Paywall_003}" FontSize="12.5" TextAlignment="Center"
+                           TextWrapping="Wrap" Foreground="#94A3B8"/>
 
-                <!-- Benefits -->
-                <Border Style="{StaticResource QasCard}" Padding="16,12" Margin="0,20,0,0">
-                    <ItemsControl Focusable="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-
-                        <Grid Margin="0,4">
+                <!-- Benefits (5 v3.4 Pro pillars) -->
+                <Border CornerRadius="16" Padding="14,12" Margin="0,16,0,0"
+                        Background="#0BFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1">
+                    <StackPanel>
+                        <Grid Margin="0,2,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="ArrowSplit24" FontSize="20" Margin="0,1,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                            <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource BenefitIconBadge}">
+                                <ui:SymbolIcon Symbol="ArrowSplit24" FontSize="16" Foreground="#38BDF8"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Tr Paywall_B1Title}" Style="{StaticResource BenefitTitle}"/>
-                                <TextBlock Text="{loc:Tr Paywall_B1Text}" Style="{StaticResource QasCaption}"/>
+                                <TextBlock Text="{loc:Tr Paywall_B1Text}" Style="{StaticResource BenefitDesc}"/>
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,8,0,4">
+
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="Flash24" FontSize="20" Margin="0,1,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                            <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource BenefitIconBadge}">
+                                <ui:SymbolIcon Symbol="Flash24" FontSize="16" Foreground="#38BDF8"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Tr Paywall_B2Title}" Style="{StaticResource BenefitTitle}"/>
-                                <TextBlock Text="{loc:Tr Paywall_B2Text}" Style="{StaticResource QasCaption}"/>
+                                <TextBlock Text="{loc:Tr Paywall_B2Text}" Style="{StaticResource BenefitDesc}"/>
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,8,0,4">
+
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="Speaker124" FontSize="20" Margin="0,1,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                            <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource BenefitIconBadge}">
+                                <ui:SymbolIcon Symbol="Desktop24" FontSize="16" Foreground="#38BDF8"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Tr Paywall_B3Title}" Style="{StaticResource BenefitTitle}"/>
-                                <TextBlock Text="{loc:Tr Paywall_B3Text}" Style="{StaticResource QasCaption}"/>
+                                <TextBlock Text="{loc:Tr Paywall_B3Text}" Style="{StaticResource BenefitDesc}"/>
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,8,0,4">
+
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="20" Margin="0,1,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                            <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource BenefitIconBadge}">
+                                <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="16" Foreground="#38BDF8"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Tr Paywall_B4Title}" Style="{StaticResource BenefitTitle}"/>
-                                <TextBlock Text="{loc:Tr Paywall_B4Text}" Style="{StaticResource QasCaption}"/>
+                                <TextBlock Text="{loc:Tr Paywall_B4Text}" Style="{StaticResource BenefitDesc}"/>
                             </StackPanel>
                         </Grid>
-                        <Grid Margin="0,8,0,4">
+
+                        <Grid Margin="0,0,0,2">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="Mic24" FontSize="20" Margin="0,1,12,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                            <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource BenefitIconBadge}">
+                                <ui:SymbolIcon Symbol="PlugConnected24" FontSize="16" Foreground="#38BDF8"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Tr Paywall_B5Title}" Style="{StaticResource BenefitTitle}"/>
-                                <TextBlock Text="{loc:Tr Paywall_B5Text}" Style="{StaticResource QasCaption}"/>
+                                <TextBlock Text="{loc:Tr Paywall_B5Text}" Style="{StaticResource BenefitDesc}"/>
                             </StackPanel>
                         </Grid>
-                    </ItemsControl>
+                    </StackPanel>
                 </Border>
 
-                <TextBlock Text="{loc:Tr Paywall_FreeNote}" Style="{StaticResource QasCaption}" TextAlignment="Center" Margin="8,10,8,0"/>
+                <TextBlock Text="{loc:Tr Paywall_FreeNote}" FontSize="11.5" Foreground="#7C8BA1"
+                           TextAlignment="Center" TextWrapping="Wrap" Margin="6,10,6,0"/>
 
-                <!-- Price -->
-                <Border Style="{StaticResource QasCard}" Padding="16,12" Margin="0,16,0,0"
-                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
+                <!-- Price Card -->
+                <Border CornerRadius="14" Padding="15,11" Margin="0,12,0,0"
+                        Background="#1438BDF8" BorderBrush="#5238BDF8" BorderThickness="1">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -106,36 +169,39 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
                             <WrapPanel Orientation="Horizontal">
-                                <TextBlock Text="{loc:Tr Paywall_011}" Style="{StaticResource BenefitTitle}"/>
-                                <Border Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{loc:Tr Paywall_012}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                                <TextBlock Text="{loc:Tr Paywall_011}" Style="{StaticResource BenefitTitle}" FontSize="14"/>
+                                <Border CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                        Background="#2563EB">
+                                    <TextBlock Text="{loc:Tr Paywall_012}" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                                 </Border>
                             </WrapPanel>
-                            <TextBlock Text="{loc:Tr Paywall_013}" Style="{StaticResource QasCaption}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{loc:Tr Paywall_013}" FontSize="11.5" Foreground="#CBD5E1" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock x:Name="TxtPrice" Text="$3.99" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                            <TextBlock Text="{loc:Tr Paywall_014}" Style="{StaticResource QasCaption}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="TxtPrice" Text="$3.99" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"
+                                       Foreground="#F8FAFC"/>
+                            <TextBlock Text="{loc:Tr Paywall_014}" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- Actions -->
-                <ui:Button Appearance="Primary" HorizontalAlignment="Stretch" Height="40" Margin="0,16,0,0" Click="OnPurchaseClicked">
+                <ui:Button Appearance="Primary" HorizontalAlignment="Stretch" Height="42" Margin="0,14,0,0"
+                           CornerRadius="12" Click="OnPurchaseClicked">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="Premium24" FontSize="16"/></ui:Button.Icon>
                     <TextBlock x:Name="TxtBuyButton" Text="{loc:Tr Paywall_016}" FontSize="14" FontWeight="SemiBold"/>
                 </ui:Button>
                 <ui:Button x:Name="BtnStartTrial" Appearance="Secondary" HorizontalAlignment="Stretch" Height="36" Margin="0,8,0,0"
+                           CornerRadius="12" Background="#12FFFFFF" BorderBrush="#24FFFFFF" Foreground="#E2E8F0"
                            Click="OnStartTrialClicked">
-                    <TextBlock x:Name="TxtTrialButton" Text="{loc:Tr Paywall_015}" FontSize="14"/>
+                    <TextBlock x:Name="TxtTrialButton" Text="{loc:Tr Paywall_015}" FontSize="13.5"/>
                 </ui:Button>
 
-                <Grid Margin="0,12,0,0">
-                    <ui:HyperlinkButton Content="{loc:Tr Paywall_017}" Padding="4" Click="OnRestorePurchasesClicked"/>
+                <Grid Margin="0,10,0,0">
+                    <ui:HyperlinkButton Content="{loc:Tr Paywall_017}" Padding="4" Foreground="#38BDF8" Click="OnRestorePurchasesClicked"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="12" Margin="0,0,4,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                        <TextBlock Text="{loc:Tr Paywall_018}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="12" Margin="0,0,5,0" Foreground="#64748B"/>
+                        <TextBlock Text="{loc:Tr Paywall_018}" FontSize="11.5" Foreground="#64748B"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>

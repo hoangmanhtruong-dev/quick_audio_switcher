@@ -31,7 +31,9 @@ namespace QuickAudioSwitcher.Services
         private readonly object _stateLock = new();
         private GlobalSystemMediaTransportControlsSessionManager? _manager;
         private GlobalSystemMediaTransportControlsSession? _selected;
+        private string? _preferredSessionId;
         private NowPlayingInfo? _current;
+        private IReadOnlyList<MediaSessionSummary> _sessions = Array.Empty<MediaSessionSummary>();
         private volatile bool _dirty;
         private bool _started;
         private bool _disposed;
@@ -41,6 +43,36 @@ namespace QuickAudioSwitcher.Services
         public NowPlayingInfo? Current
         {
             get { lock (_stateLock) return _current; }
+        }
+
+        public IReadOnlyList<MediaSessionSummary> Sessions
+        {
+            get { lock (_stateLock) return _sessions; }
+        }
+
+        public void SelectSession(string sessionId)
+        {
+            if (string.IsNullOrWhiteSpace(sessionId)) return;
+            lock (_stateLock) _preferredSessionId = sessionId;
+            _ = RefreshAsync();
+        }
+
+        public void CycleSession()
+        {
+            string? nextId = null;
+            lock (_stateLock)
+            {
+                if (_sessions.Count < 2) return;
+                int idx = -1;
+                for (int i = 0; i < _sessions.Count; i++)
+                {
+                    if (_sessions[i].IsSelected) { idx = i; break; }
+                }
+                int nextIdx = (idx + 1) % _sessions.Count;
+                nextId = _sessions[nextIdx].Id;
+                _preferredSessionId = nextId;
+            }
+            if (nextId != null) _ = RefreshAsync();
         }
 
         public async Task StartAsync()
@@ -123,15 +155,58 @@ namespace QuickAudioSwitcher.Services
         private async Task ComputeAsync()
         {
             NowPlayingInfo? info = null;
+            var summaries = new List<MediaSessionSummary>();
             try
             {
                 var sessions = _manager!.GetSessions();
                 SyncSubscriptions(sessions);
 
-                var playing = sessions.FirstOrDefault(s =>
-                    s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
-                var chosen = playing ?? _manager.GetCurrentSession();
+                string? preferredId;
+                lock (_stateLock) preferredId = _preferredSessionId;
+
+                GlobalSystemMediaTransportControlsSession? chosen = null;
+                if (!string.IsNullOrWhiteSpace(preferredId))
+                {
+                    chosen = sessions.FirstOrDefault(s => string.Equals(s.SourceAppUserModelId, preferredId, StringComparison.OrdinalIgnoreCase));
+                    if (chosen == null)
+                    {
+                        lock (_stateLock) _preferredSessionId = null;
+                    }
+                }
+
+                if (chosen == null)
+                {
+                    var playing = sessions.FirstOrDefault(s =>
+                        s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+                    chosen = playing ?? _manager.GetCurrentSession();
+                }
+
                 lock (_stateLock) _selected = chosen;
+
+                // Collect summaries for multi-source switching (deduped by AUMID).
+                var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var s in sessions)
+                {
+                    string id = s.SourceAppUserModelId ?? "";
+                    if (string.IsNullOrWhiteSpace(id) || !seenIds.Add(id)) continue;
+                    try
+                    {
+                        var spb = s.GetPlaybackInfo();
+                        bool isPlaying = spb?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                        string sTitle = "";
+                        try
+                        {
+                            var sp = await s.TryGetMediaPropertiesAsync();
+                            sTitle = (sp?.Title ?? "").Trim();
+                        }
+                        catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+
+                        if (string.IsNullOrWhiteSpace(sTitle) && !isPlaying && !ReferenceEquals(s, chosen)) continue;
+                        bool isSel = chosen != null && string.Equals(id, chosen.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase);
+                        summaries.Add(new MediaSessionSummary(id, FriendlySource(id), sTitle, isPlaying, isSel));
+                    }
+                    catch (Exception ex) { DiagnosticLogger.Instance.LogSwallowed(ex); }
+                }
 
                 if (chosen != null)
                 {
@@ -185,8 +260,10 @@ namespace QuickAudioSwitcher.Services
             bool changed;
             lock (_stateLock)
             {
-                changed = !Equals(_current, info);
+                bool sessionsChanged = _sessions.Count != summaries.Count || !_sessions.SequenceEqual(summaries);
+                changed = !Equals(_current, info) || sessionsChanged;
                 _current = info;
+                _sessions = summaries;
             }
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -211,15 +288,52 @@ namespace QuickAudioSwitcher.Services
             }
         }
 
-        private static string FriendlySource(string? appUserModelId)
+        internal static string FriendlySource(string? appUserModelId)
         {
             if (string.IsNullOrWhiteSpace(appUserModelId)) return "";
-            string s = appUserModelId;
+            string raw = appUserModelId.Trim();
+            string lower = raw.ToLowerInvariant();
+
+            // Known browser & media app AUMIDs (avoids Chrome's "Chrome.Profile1" -> "Profile1" bug).
+            if (lower.Contains("youtubemusic") || lower.Contains("youtube music")) return "YT Music";
+            if (lower.Contains("spotify")) return "Spotify";
+            if (lower.Contains("applemusic") || lower.Contains("appleinc.applemusic")) return "Apple Music";
+            if (lower.Contains("coccoc")) return "CocCoc";
+            if (lower.Contains("chrome")) return "Chrome";
+            if (lower.Contains("msedge") || lower.Contains("microsoftedge")) return "Edge";
+            if (lower.Contains("brave")) return "Brave";
+            if (lower.Contains("firefox")) return "Firefox";
+            if (lower.Contains("opera")) return "Opera";
+            if (lower.Contains("vivaldi")) return "Vivaldi";
+            if (lower.Contains("arc.exe") || lower.Contains("thebrowsercompany")) return "Arc";
+            if (lower.Contains("zunemusic") || lower.Contains("windowsmediaplayer")) return "Media Player";
+            if (lower.Contains("vlc")) return "VLC";
+            if (lower.Contains("foobar2000")) return "foobar2000";
+            if (lower.Contains("potplayer")) return "PotPlayer";
+            if (lower.Contains("tidal")) return "TIDAL";
+            if (lower.Contains("discord")) return "Discord";
+            if (lower.Contains("telegram")) return "Telegram";
+            if (lower.Contains("zalo")) return "Zalo";
+
+            string s = raw;
             int bang = s.IndexOf('!');
             if (bang > 0) s = s[..bang];
-            int dot = s.LastIndexOf('.');
             if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) s = s[..^4];
-            else if (dot > 0 && dot < s.Length - 1) s = s[(dot + 1)..];
+
+            // Split dotted identifiers and skip meaningless trailing profile/default segments.
+            var parts = s.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 1)
+            {
+                for (int i = parts.Length - 1; i >= 0; i--)
+                {
+                    string seg = parts[i];
+                    if (seg.StartsWith("Profile", StringComparison.OrdinalIgnoreCase) ||
+                        seg.Equals("Default", StringComparison.OrdinalIgnoreCase) ||
+                        seg.All(char.IsDigit))
+                        continue;
+                    return seg;
+                }
+            }
             return s;
         }
 

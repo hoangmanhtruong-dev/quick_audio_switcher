@@ -20,6 +20,9 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
     private bool _isMuted;
     private bool _isRecording;
     private bool _isClickThrough;
+    private bool _isCollapsed;
+    private double _scale = 1.0;
+    private bool _hasCustomPosition;
     private string _activeProcessName = string.Empty;
     private string _statusText = "🔴 MIC MUTED";
     private string _backgroundColorBrush = "#D92A1515";
@@ -29,8 +32,13 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
     private int _positionY;
     private bool _disposed;
 
+    public const double MinScale = 0.75;
+    public const double MaxScale = 1.40;
+    public const double ScaleStep = 0.10;
+
     public event EventHandler<(int X, int Y)>? PositionChanged;
     public event EventHandler<bool>? ClickThroughChanged;
+    public event EventHandler? ResetPositionRequested;
 
     public bool IsVisible
     {
@@ -79,6 +87,52 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
     public string ClickThroughMenuText => IsClickThrough
         ? Loc.Get("MicPill_DisableClickThrough")
         : Loc.Get("MicPill_EnableClickThrough");
+
+    public bool IsCollapsed
+    {
+        get => _isCollapsed;
+        set
+        {
+            if (SetProperty(ref _isCollapsed, value))
+            {
+                OnPropertyChanged(nameof(CollapseMenuText));
+                var settings = _settingsManager.CurrentSettings;
+                if (settings.Osd.MicPillCollapsed != value)
+                {
+                    settings.Osd.MicPillCollapsed = value;
+                    _settingsManager.SaveSettings(settings);
+                }
+            }
+        }
+    }
+
+    public string CollapseMenuText => IsCollapsed
+        ? Loc.Get("MicPill_Expand")
+        : Loc.Get("MicPill_Collapse");
+
+    public double Scale
+    {
+        get => _scale;
+        set
+        {
+            double clamped = double.IsNaN(value) ? 1.0 : Math.Round(Math.Clamp(value, MinScale, MaxScale), 2);
+            if (SetProperty(ref _scale, clamped))
+            {
+                var settings = _settingsManager.CurrentSettings;
+                if (Math.Abs(settings.Osd.MicPillScale - clamped) > 0.001)
+                {
+                    settings.Osd.MicPillScale = clamped;
+                    _settingsManager.SaveSettings(settings);
+                }
+            }
+        }
+    }
+
+    public bool HasCustomPosition => _hasCustomPosition;
+    public bool IsSpectrumDockEnabled => _settingsManager.CurrentSettings.DynamicIsland.TaskbarSpectrumDockEnabled;
+    public bool IsStreamerHudEnabled => _settingsManager.CurrentSettings.DynamicIsland.StreamerGlassHudEnabled;
+    public bool IsStreamerHudCollapsed => _settingsManager.CurrentSettings.DynamicIsland.StreamerHudCollapsed;
+    public double StreamerHudScale => _settingsManager.CurrentSettings.DynamicIsland.StreamerHudScale;
 
     public string ActiveProcessName
     {
@@ -168,8 +222,14 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
         var settings = _settingsManager.CurrentSettings;
         _isVisible = settings.Osd.ShowMicStatusPill;
         _isClickThrough = settings.Osd.MicPillClickThrough;
-        _positionX = settings.Osd.MicPillPosition?.X ?? 1820;
-        _positionY = settings.Osd.MicPillPosition?.Y ?? 40;
+        _isCollapsed = settings.Osd.MicPillCollapsed;
+        _scale = Math.Clamp(settings.Osd.MicPillScale, MinScale, MaxScale);
+
+        // Treat null or the legacy top-right hardcoded default (1820, 40) as using the dynamic bottom-right default.
+        var savedPos = settings.Osd.MicPillPosition;
+        _hasCustomPosition = savedPos != null && !(savedPos.X == 1820 && savedPos.Y == 40);
+        _positionX = savedPos?.X ?? 0;
+        _positionY = savedPos?.Y ?? 0;
 
         // Event Subscriptions
         _deviceService.DeviceVolumeChanged += OnDeviceVolumeChanged;
@@ -193,6 +253,7 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
 
     public void UpdatePosition(int x, int y)
     {
+        _hasCustomPosition = true;
         PositionX = x;
         PositionY = y;
 
@@ -201,6 +262,31 @@ public class MicStatusPillViewModel : ViewModelBase, IDisposable
         _settingsManager.SaveSettings(settings);
 
         PositionChanged?.Invoke(this, (x, y));
+    }
+
+    public void ResetPosition()
+    {
+        _hasCustomPosition = false;
+        var settings = _settingsManager.CurrentSettings;
+        settings.Osd.MicPillPosition = null;
+        _settingsManager.SaveSettings(settings);
+
+        ResetPositionRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ToggleCollapsed()
+    {
+        IsCollapsed = !IsCollapsed;
+    }
+
+    public void AdjustScale(double delta)
+    {
+        Scale = Scale + delta;
+    }
+
+    public void ResetScale()
+    {
+        Scale = 1.0;
     }
 
     public void ToggleClickThrough()

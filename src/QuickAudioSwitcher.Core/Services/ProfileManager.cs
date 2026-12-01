@@ -202,8 +202,8 @@ namespace QuickAudioSwitcher.Core.Services
                     activationId = ++_activationSequence;
 
                     bool hasExternalOps =
-                        (!string.IsNullOrWhiteSpace(target.RenderDeviceId) && _deviceService != null) ||
-                        (!string.IsNullOrWhiteSpace(target.CaptureDeviceId) && _deviceService != null) ||
+                        ((!string.IsNullOrWhiteSpace(target.RenderDeviceId) || !string.IsNullOrWhiteSpace(target.FallbackRenderDeviceId)) && _deviceService != null) ||
+                        ((!string.IsNullOrWhiteSpace(target.CaptureDeviceId) || !string.IsNullOrWhiteSpace(target.FallbackCaptureDeviceId)) && _deviceService != null) ||
                         (_sessionService != null && ((target.AppVolumeOverrides != null && target.AppVolumeOverrides.Count > 0) || (target.AppMuteOverrides != null && target.AppMuteOverrides.Count > 0))) ||
                         (_routingService != null && target.AppRoutingOverrides != null && target.AppRoutingOverrides.Count > 0);
 
@@ -229,16 +229,21 @@ namespace QuickAudioSwitcher.Core.Services
                     return true;
                 }
 
+                string renderId = _deviceService == null ? target.RenderDeviceId :
+                    DefaultDeviceOverride.Resolve(_deviceService, EDataFlow.eRender, target.RenderDeviceId, target.FallbackRenderDeviceId);
+                string captureId = _deviceService == null ? target.CaptureDeviceId :
+                    DefaultDeviceOverride.Resolve(_deviceService, EDataFlow.eCapture, target.CaptureDeviceId, target.FallbackCaptureDeviceId);
+
                 // 1. Playback device switch
-                if (!string.IsNullOrWhiteSpace(target.RenderDeviceId) && _deviceService != null)
+                if (!string.IsNullOrWhiteSpace(renderId) && _deviceService != null)
                 {
                     try
                     {
                         var activeRender = _deviceService.GetActiveDevices(EDataFlow.eRender);
-                        if (activeRender.Any(d => string.Equals(d.Id, target.RenderDeviceId, StringComparison.OrdinalIgnoreCase)))
+                        if (activeRender.Any(d => string.Equals(d.Id, renderId, StringComparison.OrdinalIgnoreCase)))
                         {
-                            _deviceService.SetDefaultDevice(target.RenderDeviceId, ERole.eMultimedia);
-                            _deviceService.SetDefaultDevice(target.RenderDeviceId, ERole.eConsole);
+                            _deviceService.SetDefaultDevice(renderId, ERole.eMultimedia);
+                            _deviceService.SetDefaultDevice(renderId, ERole.eConsole);
                         }
                     }
                     catch (Exception ex)
@@ -248,15 +253,15 @@ namespace QuickAudioSwitcher.Core.Services
                 }
 
                 // 2. Capture device switch
-                if (!string.IsNullOrWhiteSpace(target.CaptureDeviceId) && _deviceService != null)
+                if (!string.IsNullOrWhiteSpace(captureId) && _deviceService != null)
                 {
                     try
                     {
                         var activeCapture = _deviceService.GetActiveDevices(EDataFlow.eCapture);
-                        if (activeCapture.Any(d => string.Equals(d.Id, target.CaptureDeviceId, StringComparison.OrdinalIgnoreCase)))
+                        if (activeCapture.Any(d => string.Equals(d.Id, captureId, StringComparison.OrdinalIgnoreCase)))
                         {
-                            _deviceService.SetDefaultDevice(target.CaptureDeviceId, ERole.eCommunications);
-                            _deviceService.SetDefaultDevice(target.CaptureDeviceId, ERole.eConsole);
+                            _deviceService.SetDefaultDevice(captureId, ERole.eCommunications);
+                            _deviceService.SetDefaultDevice(captureId, ERole.eConsole);
                         }
                     }
                     catch (Exception ex)
@@ -266,13 +271,13 @@ namespace QuickAudioSwitcher.Core.Services
                 }
 
                 // 3. Playback volume & mute
-                if (!string.IsNullOrWhiteSpace(target.RenderDeviceId) && _deviceService != null)
+                if (!string.IsNullOrWhiteSpace(renderId) && _deviceService != null)
                 {
                     try
                     {
                         float volScalar = AudioMath.PercentToAmplitude(target.DefaultOutputVolume);
-                        _deviceService.SetMasterVolume(target.RenderDeviceId, volScalar);
-                        _deviceService.SetMasterMute(target.RenderDeviceId, target.IsPlaybackMuted);
+                        _deviceService.SetMasterVolume(renderId, volScalar);
+                        _deviceService.SetMasterMute(renderId, target.IsPlaybackMuted);
                     }
                     catch (Exception ex)
                     {
@@ -281,7 +286,7 @@ namespace QuickAudioSwitcher.Core.Services
                 }
 
                 // 4. Capture volume & unmute/mute
-                if (!string.IsNullOrWhiteSpace(target.CaptureDeviceId) && _deviceService != null)
+                if ((!string.IsNullOrWhiteSpace(target.CaptureDeviceId) || !string.IsNullOrWhiteSpace(target.FallbackCaptureDeviceId)) && _deviceService != null)
                 {
                     try
                     {
@@ -371,8 +376,8 @@ namespace QuickAudioSwitcher.Core.Services
                     {
                         _lastCommittedSequence = activationId;
                         ActiveProfile = currentInList;
-                        AppliedRenderDevice = target.RenderDeviceId;
-                        AppliedCaptureDevice = target.CaptureDeviceId;
+                        AppliedRenderDevice = renderId;
+                        AppliedCaptureDevice = captureId;
                         AppliedOutputVolume = target.DefaultOutputVolume;
                         AppliedMicVolume = target.DefaultMicVolume;
                         AppliedMicUnmute = target.ForceMicUnmute;

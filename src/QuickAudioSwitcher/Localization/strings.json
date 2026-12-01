@@ -156,8 +156,48 @@
   "vi": "Bật chế độ Click-Through (Game Mode)"
  },
  "MicPill_ResetPosition": {
-  "en": "Reset position (top right)",
-  "vi": "Đặt lại vị trí (Góc trên phải)"
+  "en": "Reset position (bottom right)",
+  "vi": "Đặt lại vị trí (Góc dưới phải)"
+ },
+ "MicPill_Collapse": {
+  "en": "Collapse (compact)",
+  "vi": "Thu gọn"
+ },
+ "MicPill_Expand": {
+  "en": "Expand",
+  "vi": "Phóng ra"
+ },
+ "MicPill_ZoomIn": {
+  "en": "Zoom in (+)",
+  "vi": "Phóng to (+)"
+ },
+ "MicPill_ZoomOut": {
+  "en": "Zoom out (-)",
+  "vi": "Thu nhỏ (-)"
+ },
+ "MicPill_ZoomReset": {
+  "en": "Reset size (100%)",
+  "vi": "Kích thước mặc định (100%)"
+ },
+ "StreamerHud_Collapse": {
+  "en": "Collapse HUD",
+  "vi": "Thu gọn"
+ },
+ "StreamerHud_Expand": {
+  "en": "Expand HUD",
+  "vi": "Phóng ra"
+ },
+ "StreamerHud_ResetPosition": {
+  "en": "Reset position (bottom right)",
+  "vi": "Đặt lại vị trí (Góc dưới phải)"
+ },
+ "StreamerHud_LockClickThrough": {
+  "en": "Lock click-through mode",
+  "vi": "Khóa chế độ click-through"
+ },
+ "StreamerHud_UnlockClickThrough": {
+  "en": "Unlock click-through (Hold Ctrl to click)",
+  "vi": "Mở khóa click-through (Giữ Ctrl để bấm)"
  },
  "MicPill_Hide": {
   "en": "Hide this widget",
@@ -1020,8 +1060,8 @@
   "vi": "Nâng cấp lên Quick Audio Switcher Pro"
  },
  "Paywall_003": {
-  "en": "Unlock all automation and audio routing features",
-  "vi": "Mở khóa toàn bộ tính năng tự động hóa và định tuyến âm thanh"
+  "en": "Pro audio control, automation & desktop surfaces — one-time unlock",
+  "vi": "Điều khiển âm thanh Pro, tự động hóa & thanh màn hình — mở khóa một lần"
  },
  "Paywall_011": {
   "en": "Lifetime license",
@@ -1120,48 +1160,48 @@
   "vi": "Mic đang bật"
  },
  "Paywall_B1Title": {
-  "en": "Per-app audio routing",
-  "vi": "Định tuyến âm thanh theo ứng dụng"
+  "en": "Per-app mixer, routing & Chat-Mix",
+  "vi": "Mixer từng app, định tuyến & Chat-Mix"
  },
  "Paywall_B1Text": {
-  "en": "Send each app to its own speakers or headphones.",
-  "vi": "Cho mỗi ứng dụng phát ra loa hoặc tai nghe riêng."
+  "en": "Route apps to separate outputs and balance game vs. voice chat in one dial.",
+  "vi": "Gửi từng app ra loa/tai nghe riêng và cân bằng âm thanh game vs. voice chat."
  },
  "Paywall_B2Title": {
-  "en": "Unlimited profiles & auto-switch rules",
-  "vi": "Hồ sơ & quy tắc tự động không giới hạn"
+  "en": "Audio Studio & smart automation",
+  "vi": "Audio Studio & tự động hóa thông minh"
  },
  "Paywall_B2Text": {
-  "en": "Switch devices automatically when a game or meeting starts.",
-  "vi": "Tự đổi thiết bị khi mở game hoặc vào cuộc họp."
+  "en": "Auto-Duck on calls, Call Autopilot, Safe Hearing guard & unlimited app rules.",
+  "vi": "Tự giảm nhạc khi gọi, Call Autopilot, bảo vệ thính giác & quy tắc app không giới hạn."
  },
  "Paywall_B3Title": {
-  "en": "Smart ducking",
-  "vi": "Tự giảm nhạc nền (Smart Ducking)"
+  "en": "Pro desktop surfaces & glass themes",
+  "vi": "Thanh Pro trên màn hình & chủ đề kính"
  },
  "Paywall_B3Text": {
-  "en": "Lowers music automatically while you're on a call.",
-  "vi": "Tự giảm nhạc khi bạn đang gọi thoại."
+  "en": "3-in-1 Spectrum Dock, Side Edge Notch, Adaptive Album Glow & custom Liquid Glass.",
+  "vi": "Unified Dock 3-trong-1, thanh mép trái, ánh sáng bìa nhạc & chủ đề Liquid Glass."
  },
  "Paywall_B4Title": {
-  "en": "Device hijack guard",
-  "vi": "Chống cướp thiết bị"
+  "en": "Mic lock, hijack & Bluetooth guards",
+  "vi": "Khóa Mic, chống cướp loa & cảnh báo pin"
  },
  "Paywall_B4Text": {
-  "en": "Stops controllers and USB devices from taking over your audio.",
-  "vi": "Ngăn tay cầm và thiết bị USB tự chiếm loa mặc định."
+  "en": "Lock mic gain, block USB device hijacks, remember volumes & get low-battery alerts.",
+  "vi": "Khóa âm lượng mic, chặn USB chiếm loa, nhớ mức âm & báo pin tai nghe Bluetooth."
  },
  "Paywall_B5Title": {
-  "en": "Push-to-talk & mic status pill",
-  "vi": "Push-to-talk & thanh trạng thái mic"
+  "en": "Elgato Stream Deck & local REST API",
+  "vi": "Elgato Stream Deck & Local REST API"
  },
  "Paywall_B5Text": {
-  "en": "Always know whether your microphone is live.",
-  "vi": "Luôn biết micro của bạn đang bật hay tắt."
+  "en": "1-click Stream Deck plugin, local HTTP/CLI automation, Radial Wheel & Command Palette.",
+  "vi": "Plugin Stream Deck 1 chạm, tự động hóa HTTP/CLI, vòng xoay nhanh & Command Palette."
  },
  "Paywall_FreeNote": {
-  "en": "Device switching, per-app volume, Alt + scroll and mic mute stay free forever.",
-  "vi": "Đổi thiết bị, âm lượng từng app, Alt + lăn chuột và tắt mic luôn miễn phí."
+  "en": "Device switching, Dynamic Island, Alt + scroll, mic mute & settings backup stay free forever.",
+  "vi": "Đổi thiết bị, Dynamic Island, Alt + cuộn chuột, tắt mic & sao lưu cài đặt luôn miễn phí."
  },
  "Settings_ProfileSpeakers": {
   "en": "Speakers",
@@ -1863,6 +1903,14 @@
   "en": "Resting pill",
   "vi": "Viên nghỉ"
  },
+ "Settings_IslandEdgeNotchTitle": {
+  "en": "Bloom Edge Notch style",
+  "vi": "Kiểu tai thỏ bám sát mép trên (Bloom Notch)"
+ },
+ "Settings_IslandEdgeNotchText": {
+  "en": "Dock the island flush against the top screen edge with flared corners instead of a floating pill.",
+  "vi": "Gắn Island sát mép trên màn hình với góc bo loe thay vì viên nổi."
+ },
  "Settings_IslandRestText": {
   "en": "Keep a small pill with the current device and volume at the top of the screen when nothing else is shown.",
   "vi": "Giữ một viên nhỏ ở đầu màn hình hiện thiết bị đang dùng và mức âm lượng khi không có gì khác để hiện."
@@ -2006,5 +2054,909 @@
  "Settings_IslandMeterText": {
   "en": "A thin bar under the resting pill that moves with the sound that is playing. Uses a little CPU while visible.",
   "vi": "Một vạch mảnh dưới viên nghỉ chạy theo âm thanh đang phát. Tốn một chút CPU khi đang hiện."
+ },
+ "Settings_NavIntegrations": {
+  "en": "Integrations & API",
+  "vi": "Tích hợp & API"
+ },
+ "Settings_LocalApiTitle": {
+  "en": "Local Control Server",
+  "vi": "Máy chủ điều khiển cục bộ"
+ },
+ "Settings_LocalApiDescription": {
+  "en": "Allows third-party apps, Elgato Stream Deck, and local scripts to control audio devices and volume via REST and WebSocket API.",
+  "vi": "Cho phép ứng dụng bên thứ ba, Elgato Stream Deck và kịch bản cục bộ điều khiển thiết bị âm thanh và âm lượng qua REST và WebSocket API."
+ },
+ "Settings_LocalApiEnabled": {
+  "en": "Enable Local Control Server",
+  "vi": "Bật máy chủ điều khiển cục bộ"
+ },
+ "Settings_LocalApiPort": {
+  "en": "Server Port",
+  "vi": "Cổng máy chủ"
+ },
+ "Settings_LocalApiPortDesc": {
+  "en": "Port used for HTTP and WebSocket API (default 49152, range 1024-65535).",
+  "vi": "Cổng dùng cho HTTP và WebSocket API (mặc định 49152, phạm vi 1024-65535)."
+ },
+ "Settings_LocalApiToken": {
+  "en": "Authentication Token",
+  "vi": "Mã xác thực (Token)"
+ },
+ "Settings_LocalApiTokenDesc": {
+  "en": "Bearer token required in HTTP Authorization header to authenticate requests.",
+  "vi": "Mã Bearer token bắt buộc trong tiêu đề Authorization của HTTP để xác thực."
+ },
+ "Settings_CopyToken": {
+  "en": "Copy",
+  "vi": "Sao chép"
+ },
+ "Settings_GenerateToken": {
+  "en": "Regenerate",
+  "vi": "Tạo mới"
+ },
+ "Settings_TokenReveal": {
+  "en": "Show token",
+  "vi": "Hiện token"
+ },
+ "Settings_TokenHide": {
+  "en": "Hide token",
+  "vi": "Ẩn token"
+ },
+ "Settings_LocalApiStatus": {
+  "en": "Server Status",
+  "vi": "Trạng thái máy chủ"
+ },
+ "Settings_LocalApiStatusRunning": {
+  "en": "Running on http://127.0.0.1:{0}/",
+  "vi": "Đang chạy tại http://127.0.0.1:{0}/"
+ },
+ "Settings_LocalApiStatusRunningLive": {
+  "en": "Running on http://127.0.0.1:{0} · {1} WebSocket client(s)",
+  "vi": "Đang chạy tại http://127.0.0.1:{0} · {1} thiết bị WebSocket"
+ },
+ "Settings_LocalApiStatusError": {
+  "en": "Failed to start: {0}",
+  "vi": "Không thể khởi chạy: {0}"
+ },
+ "Settings_IntegrationsSubtitle": {
+  "en": "Connect Elgato Stream Deck, Loupedeck, OBS, or local scripts to control audio in real time.",
+  "vi": "Kết nối Elgato Stream Deck, Loupedeck, OBS hoặc script nội bộ để điều khiển âm thanh theo thời gian thực."
+ },
+ "Settings_IntegrationsProDesc": {
+  "en": "Unlock the Local REST & WebSocket API and 1-click Elgato Stream Deck plugin.",
+  "vi": "Mở khóa Local REST & WebSocket API cùng plugin Elgato Stream Deck cài 1 chạm."
+ },
+ "Settings_LocalApiToggleDesc": {
+  "en": "Listen locally on 127.0.0.1 (never exposed to the internet). Applies immediately.",
+  "vi": "Chỉ lắng nghe nội bộ trên 127.0.0.1 (không mở ra internet). Có hiệu lực ngay lập tức."
+ },
+ "Settings_LocalApiTestBtn": {
+  "en": "Test connection",
+  "vi": "Kiểm tra kết nối"
+ },
+ "Settings_LocalApiTestStopped": {
+  "en": "Turn on Local Control Server first to test the connection.",
+  "vi": "Hãy bật Local Control Server trước khi kiểm tra kết nối."
+ },
+ "Settings_LocalApiTestOk": {
+  "en": "API connected successfully ({0} ms).",
+  "vi": "Kết nối API thành công ({0} ms)."
+ },
+ "Settings_LocalApiTestFail": {
+  "en": "API test failed: {0}",
+  "vi": "Kiểm tra API thất bại: {0}"
+ },
+ "Settings_LocalApiRefTitle": {
+  "en": "Quick API Reference",
+  "vi": "Tham chiếu nhanh API"
+ },
+ "Settings_LocalApiCopyUrl": {
+  "en": "Copy URL",
+  "vi": "Sao chép URL"
+ },
+ "Settings_LocalApiCopyCurl": {
+  "en": "Copy curl",
+  "vi": "Sao chép curl"
+ },
+ "Settings_LocalApiUrlCopied": {
+  "en": "API Base URL copied to clipboard.",
+  "vi": "Đã sao chép địa chỉ API vào clipboard."
+ },
+ "Settings_LocalApiCurlCopied": {
+  "en": "curl test command copied to clipboard.",
+  "vi": "Đã sao chép lệnh curl mẫu vào clipboard."
+ },
+ "Settings_LocalApiStatusStopped": {
+  "en": "Stopped (Disabled)",
+  "vi": "Đã dừng (Đang tắt)"
+ },
+ "Settings_StreamDeckTitle": {
+  "en": "Elgato Stream Deck & Controllers",
+  "vi": "Elgato Stream Deck & Thiết bị điều khiển"
+ },
+ "Settings_StreamDeckDescription": {
+  "en": "Control volume dials, mute states, chat-mix balance, and switch audio devices directly from your Elgato Stream Deck, Loupedeck, or macro pads.",
+  "vi": "Điều khiển núm xoay âm lượng, tắt micro, cân bằng chat-mix và chuyển đổi thiết bị trực tiếp từ Elgato Stream Deck, Loupedeck hoặc bàn phím macro."
+ },
+ "Settings_StreamDeckInstall": {
+  "en": "Install Stream Deck Plugin",
+  "vi": "Cài đặt Plugin Stream Deck"
+ },
+ "Settings_StreamDeckHint": {
+  "en": "Click to install the official Quick Audio Switcher Stream Deck plugin into the Elgato Stream Deck application.",
+  "vi": "Nhấp để cài đặt plugin Quick Audio Switcher chính thức vào ứng dụng Elgato Stream Deck."
+ },
+ "Settings_StreamDeckInstallLaunched": {
+  "en": "Opened Stream Deck plugin installer.",
+  "vi": "Đã mở trình cài đặt plugin Stream Deck."
+ },
+ "Settings_StreamDeckPluginNotFound": {
+  "en": "Stream Deck plugin package not found in application folder.",
+  "vi": "Không tìm thấy tệp cài đặt plugin Stream Deck trong thư mục ứng dụng."
+ },
+ "Settings_TokenCopied": {
+  "en": "Token copied to clipboard.",
+  "vi": "Đã sao chép token vào bộ nhớ tạm."
+ },
+ "Settings_TokenGenerated": {
+  "en": "New token generated.",
+  "vi": "Đã tạo mã token mới."
+ },
+ "Editor_BrowseGame": {
+  "en": "Browse executable...",
+  "vi": "Duyệt tệp thực thi..."
+ },
+ "Editor_GameHint": {
+  "en": "Executable process name (e.g. cs2.exe)",
+  "vi": "Tên tệp thực thi trò chơi (ví dụ cs2.exe)"
+ },
+ "Editor_GameNeedsDevices": {
+  "en": "Select at least one audio device",
+  "vi": "Vui lòng chọn ít nhất một thiết bị âm thanh"
+ },
+ "Obs_ConnectionError": {
+  "en": "Cannot connect to OBS WebSocket",
+  "vi": "Không thể kết nối tới OBS WebSocket"
+ },
+ "Obs_Create": {
+  "en": "Create Scene",
+  "vi": "Tạo cảnh"
+ },
+ "Obs_Created": {
+  "en": "Created OBS scene \"{0}\"",
+  "vi": "Đã tạo cảnh OBS \"{0}\""
+ },
+ "Obs_Error": {
+  "en": "OBS error: {0}",
+  "vi": "Lỗi OBS: {0}"
+ },
+ "Obs_Game": {
+  "en": "Game process",
+  "vi": "Tiến trình trò chơi"
+ },
+ "Obs_NoGame": {
+  "en": "No running game detected",
+  "vi": "Không tìm thấy trò chơi nào đang chạy"
+ },
+ "Obs_Password": {
+  "en": "OBS WebSocket Password",
+  "vi": "Mật khẩu OBS WebSocket"
+ },
+ "Obs_Port": {
+  "en": "OBS WebSocket Port",
+  "vi": "Cổng OBS WebSocket"
+ },
+ "Obs_Refresh": {
+  "en": "Refresh",
+  "vi": "Làm mới"
+ },
+ "Obs_Required": {
+  "en": "Required fields are missing",
+  "vi": "Thiếu các trường bắt buộc"
+ },
+ "Obs_Timeout": {
+  "en": "Connection timed out",
+  "vi": "Hết thời gian kết nối"
+ },
+ "Obs_Working": {
+  "en": "Setting up OBS audio scene...",
+  "vi": "Đang thiết lập cảnh âm thanh OBS..."
+ },
+ "Osd_UndoDevice": {
+  "en": "Undo",
+  "vi": "Hoàn tác"
+ },
+ "Pro_AppOutput": {
+  "en": "Target Output Device",
+  "vi": "Thiết bị phát đích"
+ },
+ "Pro_FallbackMic": {
+  "en": "Fallback Microphone",
+  "vi": "Micro dự phòng"
+ },
+ "Pro_FallbackOutput": {
+  "en": "Fallback Playback Device",
+  "vi": "Thiết bị phát dự phòng"
+ },
+ "Pro_NoRuleMatch": {
+  "en": "No matching rule found",
+  "vi": "Không tìm thấy quy tắc phù hợp"
+ },
+ "Pro_NoRuleRun": {
+  "en": "Rule has not run yet",
+  "vi": "Quy tắc chưa từng chạy"
+ },
+ "Pro_ObsAudio": {
+  "en": "Setup OBS Audio",
+  "vi": "Thiết lập âm thanh OBS"
+ },
+ "Pro_ObsInstructions": {
+  "en": "Configure OBS Studio audio sources automatically for game and mic separation.",
+  "vi": "Tự động cấu hình nguồn âm thanh OBS Studio tách riêng trò chơi và micro."
+ },
+ "Pro_ProfilesExported": {
+  "en": "Profiles exported successfully",
+  "vi": "Đã xuất hồ sơ thành công"
+ },
+ "Pro_ProfilesImported": {
+  "en": "Imported {0} profiles and {1} rules",
+  "vi": "Đã nhập {0} hồ sơ và {1} quy tắc"
+ },
+ "Pro_RuleLastRun": {
+  "en": "Rule \"{0}\" triggered by \"{1}\" activated \"{2}\" at {3}",
+  "vi": "Quy tắc \"{0}\" kích hoạt bởi \"{1}\" đã bật \"{2}\" lúc {3}"
+ },
+ "Pro_RulePreview": {
+  "en": "Preview: Rule \"{0}\" ({1}) -> \"{2}\"",
+  "vi": "Xem trước: Quy tắc \"{0}\" ({1}) -> \"{2}\""
+ },
+ "Pro_RulePreviewPaused": {
+  "en": "Preview (Paused): Rule \"{0}\" ({1}) -> \"{2}\"",
+  "vi": "Xem trước (Đang tạm dừng): Quy tắc \"{0}\" ({1}) -> \"{2}\""
+ },
+ "Pro_RulesPaused": {
+  "en": "Rules paused",
+  "vi": "Đã tạm dừng quy tắc"
+ },
+ "Pro_RulesPausedFor": {
+  "en": "Rules paused for {0} minutes",
+  "vi": "Đã tạm dừng quy tắc trong {0} phút"
+ },
+ "Pro_RulesResumed": {
+  "en": "Rules resumed",
+  "vi": "Đã tiếp tục quy tắc"
+ },
+ "Pro_TransferError": {
+  "en": "Transfer error: {0}",
+  "vi": "Lỗi truyền tải: {0}"
+ },
+ "SettingsVm_GameAction": {
+  "en": "Switch profile to \"{0}\"",
+  "vi": "Chuyển hồ sơ sang \"{0}\""
+ },
+ "SettingsVm_TriggerGame": {
+  "en": "When game \"{0}\" runs",
+  "vi": "Khi trò chơi \"{0}\" chạy"
+ },
+ "Trigger_Game": {
+  "en": "Game mode",
+  "vi": "Chế độ trò chơi"
+ },
+ "Settings_ProSurfacesSection": {
+  "en": "Pro Desktop Surfaces",
+  "vi": "Bề mặt Desktop Pro"
+ },
+ "Settings_SideEdgeNotchTitle": {
+  "en": "Side Edge Notch",
+  "vi": "Notch cạnh màn hình (Side Edge)"
+ },
+ "Settings_SideEdgeNotchText": {
+  "en": "Dock a vertical Bloom Edge Notch along the left or right edge of your screen for quick audio and media control.",
+  "vi": "Ghim thanh Bloom Edge Notch dọc theo cạnh trái hoặc phải màn hình để điều khiển âm thanh và nhạc nhanh."
+ },
+ "Settings_SideEdgeLeft": {
+  "en": "Left edge",
+  "vi": "Cạnh trái"
+ },
+ "Settings_SideEdgeRight": {
+  "en": "Right edge",
+  "vi": "Cạnh phải"
+ },
+ "Settings_StreamerGlassHudTitle": {
+  "en": "Streamer Glass Audio HUD",
+  "vi": "Streamer Glass Audio HUD"
+ },
+ "Settings_StreamerGlassHudText": {
+  "en": "Floating translucent audio HUD with live volume, mic status, and click-through option for games and streams.",
+  "vi": "Bảng HUD kính mờ nổi hiển thị âm lượng, trạng thái micro trực tiếp cùng tùy chọn click-through cho game và stream."
+ },
+ "Settings_TaskbarSpectrumDockTitle": {
+  "en": "Unified 3-in-1 Dock (Mic Live · Spectrum · Volume)",
+  "vi": "Thanh Dock 3-trong-1 (Mic Live · Sóng âm · Âm lượng)"
+ },
+ "Settings_TaskbarSpectrumDockText": {
+  "en": "All-in-one Smoked Liquid Glass bar above the taskbar: 1-click Mic toggle, live 16-bar visualizer (click for Flyout), and scroll ±2% volume.",
+  "vi": "Thanh kính mờ 3-trong-1 trên Taskbar: bật/tắt Mic 1 chạm, sóng âm 16 cột (bấm mở Flyout) và cuộn chuột chỉnh ±2% âm lượng."
+ },
+ "Settings_OsdReplacedByIsland": {
+  "en": "Dynamic Island is active and replaces the classic OSD pop-up. Turn off Dynamic Island below if you prefer the classic OSD.",
+  "vi": "Đang dùng Dynamic Island thay cho thanh OSD cổ điển. Tắt Dynamic Island bên dưới nếu bạn muốn dùng lại OSD cũ."
+ },
+ "Settings_SupportStudioBtn": {
+  "en": "Support MTD Studio",
+  "vi": "Ủng hộ MTD Studio"
+ },
+ "Splash_Tagline": {
+  "en": "Smart Audio Control for Windows",
+  "vi": "Điều khiển âm thanh thông minh cho Windows"
+ },
+ "Support_Title": {
+  "en": "Support MTD Studio",
+  "vi": "Ủng hộ MTD Studio"
+ },
+ "Support_Subtitle": {
+  "en": "Quick Audio Switcher is crafted by an indie developer. Your support keeps new features and updates coming!",
+  "vi": "Quick Audio Switcher được phát triển độc lập bởi MTD Studio. Sự ủng hộ của bạn là động lực để app ngày càng hoàn thiện hơn!"
+ },
+ "Support_PayPalBtn": {
+  "en": "Buy me a coffee via PayPal",
+  "vi": "Ủng hộ một ly cà phê qua PayPal"
+ },
+ "Support_RateBtn": {
+  "en": "Rate 5★ on Microsoft Store",
+  "vi": "Đánh giá 5★ trên Microsoft Store"
+ },
+ "Support_Disclaimer": {
+  "en": "Optional voluntary tip to support indie development. Donations do not unlock Pro features — Pro licenses are purchased securely through Microsoft Store.",
+  "vi": "Khoản ủng hộ hoàn toàn tự nguyện nhằm khích lệ nhà phát triển độc lập, không mở khóa tính năng Pro. Bản quyền Pro được mua an toàn qua Microsoft Store."
+ },
+ "Onboarding_IslandTipAltTitle": {
+  "en": "Hold Alt to click through browser tabs",
+  "vi": "Giữ phím Alt để bấm xuyên qua tab trình duyệt"
+ },
+ "Onboarding_IslandTipAltDesc": {
+  "en": "Whenever the Island overlaps a Chrome or Edge tab, hold Alt — it fades out and lets your click pass straight through.",
+  "vi": "Khi thanh Đảo che nút đóng tab Chrome/Edge, chỉ cần giữ phím Alt — Đảo tự mờ xuống và cho phép bấm xuyên thẳng qua."
+ },
+ "Onboarding_IslandTipDragTitle": {
+  "en": "Drag left/right or right-click to hide",
+  "vi": "Kéo ngang đổi vị trí hoặc chuột phải để ẩn tạm"
+ },
+ "Onboarding_IslandTipDragDesc": {
+  "en": "Drag the resting pill horizontally along the top edge to park it anywhere. Right-click to hide for 5 seconds, sync devices, or recenter.",
+  "vi": "Kéo thanh Đảo sang trái/phải dọc mép trên màn hình để đặt chỗ ưng ý. Chuột phải để ẩn tạm 5 giây, đồng bộ thiết bị hoặc đặt lại chính giữa."
+ },
+ "Onboarding_AudioStudioTitle": {
+  "en": "Pro Audio Studio & Stream Deck ready",
+  "vi": "Sẵn sàng Audio Studio Pro & Stream Deck"
+ },
+ "Onboarding_AudioStudioDesc": {
+  "en": "Explore Auto-Duck on calls, Call Autopilot, Safe Hearing guard, Chat-Mix, and 1-click Elgato Stream Deck integration anytime in Settings.",
+  "vi": "Khám phá thêm Tự giảm nhạc khi gọi, Call Autopilot, Bảo vệ thính giác, Chat-Mix và kết nối Elgato Stream Deck trong Cài đặt bất cứ lúc nào."
+ },
+ "Settings_RoundedScreenCornersTitle": {
+  "en": "Rounded Screen Corners",
+  "vi": "Bo góc màn hình (Rounded Corners)"
+ },
+ "Settings_RoundedScreenCornersText": {
+  "en": "Soften all four corners of your display with subtle click-through anti-aliased corner masks.",
+  "vi": "Làm mềm bốn góc màn hình bằng lớp bo góc khử răng cưa xuyên chuột tinh tế."
+ },
+ "Settings_ProSurfacesPreviewTitle": {
+  "en": "Live Preview",
+  "vi": "Xem thử trực tiếp"
+ },
+ "Settings_ProSurfacesPreviewText": {
+  "en": "Preview all Pro Desktop Surfaces live on your screen for 10 seconds.",
+  "vi": "Hiển thị thử tất cả bề mặt Desktop Pro trực tiếp trên màn hình trong 10 giây."
+ },
+ "Settings_ProSurfacesPreviewBtn": {
+  "en": "10s Live Preview",
+  "vi": "Xem thử 10s (Live Preview)"
+ },
+ "ProSurfaces_PreviewToastFormat": {
+  "en": "✨ Previewing Pro Floating Surfaces · {0}s left",
+  "vi": "✨ Xem thử Giao diện Nổi Pro · còn {0}s"
+ },
+ "Island_ProUpgradeBannerFormat": {
+  "en": "💎 {0} · Unlock Pro / Free Trial",
+  "vi": "💎 {0} · Mở khóa Pro / Dùng thử miễn phí"
+ },
+ "Island_ProUpgradeBannerDefault": {
+  "en": "💎 Pro Feature · Unlock Pro / Free Trial",
+  "vi": "💎 Tính năng Pro · Mở khóa Pro / Dùng thử miễn phí"
+ },
+ "Island_PreviewProSurfacesButton": {
+  "en": "✨ Live Preview 4 Pro Floating Surfaces (10s)",
+  "vi": "✨ Xem thử 4 Giao diện Nổi Pro (10s)"
+ },
+ "Settings_IslandOpenOnHoverTitle": {
+  "en": "Open panel on hover",
+  "vi": "Tự mở bảng điều khiển khi rê chuột"
+ },
+ "Settings_IslandOpenOnHoverText": {
+  "en": "Automatically expand the Dynamic Island when your pointer rests on the pill for 160ms.",
+  "vi": "Tự động mở rộng Dynamic Island khi bạn rê chuột giữ trên viên thuốc 160ms."
+ },
+ "Settings_IslandAccentThemeTitle": {
+  "en": "Accent color theme",
+  "vi": "Chủ đề màu nhấn (Accent Theme)"
+ },
+ "Settings_IslandAccentThemeText": {
+  "en": "Choose a signature glow palette for the Dynamic Island and Pro Floating Surfaces, or adapt dynamically to album art.",
+  "vi": "Chọn bảng màu nổi bật cho Dynamic Island và 4 Giao diện Nổi Pro, hoặc tự đổi màu theo ảnh bìa nhạc."
+ },
+ "Theme_ObsidianBlue": {
+  "en": "Obsidian Blue",
+  "vi": "Xanh Obsidian"
+ },
+ "Theme_AdaptiveAlbum": {
+  "en": "Adaptive Album Art",
+  "vi": "Thích ứng ảnh bìa nhạc"
+ },
+ "Theme_CyberpunkNeon": {
+  "en": "Cyberpunk Neon",
+  "vi": "Cyberpunk Neon"
+ },
+ "Theme_EmeraldMatrix": {
+  "en": "Emerald Matrix",
+  "vi": "Ngọc lục bảo Matrix"
+ },
+ "Theme_SunsetGold": {
+  "en": "Sunset Gold",
+  "vi": "Hoàng hôn Vàng"
+ },
+ "Settings_CallAutopilotTitle": {
+  "en": "Call Autopilot (Auto-pause music)",
+  "vi": "Tự động tạm dừng nhạc khi gọi (Call Autopilot)"
+ },
+ "Settings_CallAutopilotText": {
+  "en": "Automatically pause music or video when an app starts using your microphone for a call or meeting.",
+  "vi": "Tự động tạm dừng nhạc hoặc video khi có ứng dụng dùng micro để gọi thoại hoặc họp trực tuyến."
+ },
+ "Settings_CallAutopilotResumeTitle": {
+  "en": "Resume music automatically after call",
+  "vi": "Tự động phát lại nhạc sau khi kết thúc cuộc gọi"
+ },
+ "Settings_BtLowBatteryTitle": {
+  "en": "Bluetooth low-battery guard",
+  "vi": "Cảnh báo pin yếu tai nghe Bluetooth"
+ },
+ "Settings_BtLowBatteryText": {
+  "en": "Alert on the Dynamic Island when your Bluetooth headset drops to low battery, with a 1-click switch to speakers.",
+  "vi": "Hiển thị cảnh báo trên Dynamic Island khi tai nghe Bluetooth sắp hết pin, kèm nút chuyển nhanh sang loa ngoài."
+ },
+ "Settings_ReplayOnboarding": {
+  "en": "Replay Onboarding Tour",
+  "vi": "Xem lại hướng dẫn làm quen"
+ },
+ "Settings_ReplayOnboardingText": {
+  "en": "Walk through the 5-step interactive tour of Dynamic Island, Pro Surfaces, and shortcuts again.",
+  "vi": "Xem lại hướng dẫn tương tác 5 bước về Dynamic Island, Giao diện Nổi Pro và các phím tắt."
+ },
+ "Trial_ActiveBadgeFormat": {
+  "en": "✨ Pro Trial · {0}d left",
+  "vi": "✨ Pro Trial · còn {0} ngày"
+ },
+ "Trial_GiftBannerTitle": {
+  "en": "🎁 Welcome Gift: 3-Day Pro Trial Activated!",
+  "vi": "🎁 Quà tặng người mới: Đã kích hoạt 3 ngày Pro miễn phí!"
+ },
+ "Trial_GiftBannerText": {
+  "en": "Enjoy every Pro feature including Dynamic Island Pro, 4 Floating Surfaces, Call Autopilot & Per-App Routing — no card required.",
+  "vi": "Trải nghiệm trọn bộ tính năng Pro gồm Dynamic Island Pro, 4 Giao diện Nổi, Call Autopilot & Định tuyến từng app — hoàn toàn miễn phí."
+ },
+ "Onboarding_IslandTitle": {
+  "en": "Meet Bloom Dynamic Island",
+  "vi": "Khám phá Bloom Dynamic Island"
+ },
+ "Onboarding_IslandText": {
+  "en": "Rest your cursor on the top pill (160ms) to reveal live media controls, audio visualizer, Command Center, Calendar & Pomodoro.",
+  "vi": "Rê chuột vào viên thuốc phía trên (160ms) để mở điều khiển nhạc, sóng âm, Command Center, Lịch & Pomodoro."
+ },
+ "Onboarding_IslandTestBtn": {
+  "en": "✨ Try Dynamic Island Now",
+  "vi": "✨ Mở thử Dynamic Island ngay"
+ },
+ "Onboarding_SurfacesTitle": {
+  "en": "4 Floating Pro Surfaces",
+  "vi": "4 Giao diện Nổi Pro"
+ },
+ "Onboarding_SurfacesText": {
+  "en": "Toggle any desktop surface live right now — dock a vertical side-edge volume notch, streamer HUD, taskbar spectrum, or rounded corners.",
+  "vi": "Bật thử trực tiếp các bề mặt nổi ngay bây giờ — thanh âm lượng cạnh màn hình, Streamer HUD, phổ âm thanh Taskbar hoặc bo góc màn hình."
+ },
+ "Onboarding_StreamerTitle": {
+  "en": "Autopilot & Power Shortcuts",
+  "vi": "Tự động hóa & Phím tắt siêu tốc"
+ },
+ "Onboarding_StreamerText": {
+  "en": "Call Autopilot pauses music on calls, Solo Focus mutes distractions in one click, and global shortcuts work even inside fullscreen games.",
+  "vi": "Call Autopilot tự dừng nhạc khi gọi, Solo Focus tắt mọi app gây nhiễu chỉ 1 chạm, và phím tắt hoạt động cả trong game toàn màn hình."
+ },
+ "Tray_OverlaysMenu": {
+  "en": "Overlays & Dynamic Island",
+  "vi": "Giao diện nổi & Dynamic Island"
+ },
+ "Tray_ToggleDynamicIsland": {
+  "en": "Dynamic Island",
+  "vi": "Dynamic Island"
+ },
+ "Tray_ToggleSideEdge": {
+  "en": "Side-Edge Notch",
+  "vi": "Notch cạnh màn hình (Side-Edge)"
+ },
+ "Tray_ToggleStreamerHud": {
+  "en": "Streamer Glass HUD",
+  "vi": "Streamer Glass HUD"
+ },
+ "Tray_ToggleTaskbarSpectrum": {
+  "en": "Taskbar Spectrum Dock",
+  "vi": "Phổ âm thanh Taskbar"
+ },
+ "Tray_ToggleRoundedCorners": {
+  "en": "Rounded Screen Corners",
+  "vi": "Bo góc màn hình"
+ },
+ "Tray_UnlockStreamerHud": {
+  "en": "Unlock Streamer HUD Click-Through",
+  "vi": "Mở khóa tương tác Streamer HUD"
+ },
+ "Tray_ReplayOnboarding": {
+  "en": "Replay Onboarding Tour",
+  "vi": "Xem lại hướng dẫn làm quen"
+ },
+ "Island_SoloFocus": {
+  "en": "Solo Focus",
+  "vi": "Tập trung Solo"
+ },
+ "Island_CallAutopilot": {
+  "en": "Call Auto",
+  "vi": "Tự dừng khi gọi"
+ },
+ "Island_StereoBalance": {
+  "en": "L/R Balance",
+  "vi": "Cân bằng L/R"
+ },
+ "Island_BtLowBatteryTitle": {
+  "en": "Low battery",
+  "vi": "Pin yếu"
+ },
+ "Island_BtLowBatterySwitch": {
+  "en": "Switch to Speaker",
+  "vi": "Chuyển sang Loa"
+ },
+ "Island_CallAutopilotPaused": {
+  "en": "Call Autopilot · Music paused for call",
+  "vi": "Call Autopilot · Đã tạm dừng nhạc cho cuộc gọi"
+ },
+ "Island_AudioDndTooltip": {
+  "en": "Audio Do Not Disturb (Click: Toggle · Right-click: Windows Notification Settings)",
+  "vi": "Không làm phiền âm thanh (Nhấn trái: Bật/Tắt · Nhấn phải: Cài đặt Thông báo Windows)"
+ },
+ "Island_AudioDndOn": {
+  "en": "Audio Do Not Disturb On · System sounds muted",
+  "vi": "Đã bật Không làm phiền · Tắt tiếng thông báo Windows"
+ },
+ "Island_AudioDndOff": {
+  "en": "Audio Do Not Disturb Off",
+  "vi": "Đã tắt chế độ Không làm phiền âm thanh"
+ },
+ "Island_PowerTooltip": {
+  "en": "Power & Battery (Click: Open panel · Right-click: Windows Power Settings)",
+  "vi": "Pin & Hiệu năng (Nhấn trái: Mở bảng Pin · Nhấn phải: Cài đặt Pin Windows)"
+ },
+ "Island_PowerTitle": {
+  "en": "Power & Battery",
+  "vi": "Pin & Hiệu năng"
+ },
+ "Island_PowerCharging": {
+  "en": "Charging",
+  "vi": "Đang sạc"
+ },
+ "Island_PowerOnBattery": {
+  "en": "On battery",
+  "vi": "Đang dùng pin"
+ },
+ "Island_PowerRemainingFormat": {
+  "en": "Est. {0} remaining",
+  "vi": "Còn khoảng {0}"
+ },
+ "Island_PowerEco": {
+  "en": "Eco",
+  "vi": "Tiết kiệm"
+ },
+ "Island_PowerBalanced": {
+  "en": "Balanced",
+  "vi": "Cân bằng"
+ },
+ "Island_PowerPerformance": {
+  "en": "Performance",
+  "vi": "Hiệu suất"
+ },
+ "Island_PowerBtHeader": {
+  "en": "BLUETOOTH DEVICES",
+  "vi": "PIN THIẾT BỊ BLUETOOTH"
+ },
+ "Island_PowerOpenSettings": {
+  "en": "Open Windows Power Settings",
+  "vi": "Mở cài đặt Pin Windows"
+ },
+ "Island_FlyoutTooltip": {
+  "en": "Open Quick Audio Switcher Flyout",
+  "vi": "Mở bảng điều khiển nhanh (Flyout)"
+ },
+ "Island_NotifCenterTooltip": {
+  "en": "Open Windows Notification Center (Win + N)",
+  "vi": "Mở Trung tâm Thông báo Windows (Win + N)"
+ },
+ "Island_SettingsTooltip": {
+  "en": "Open Quick Audio Switcher Settings",
+  "vi": "Mở Cài đặt Quick Audio Switcher"
+ },
+ "Island_ReloadTooltip": {
+  "en": "Refresh Devices, Telemetry & Dynamic Island",
+  "vi": "Làm mới thiết bị, thông số & Dynamic Island"
+ },
+ "Island_ReloadedFeedback": {
+  "en": "Dynamic Island & audio devices refreshed",
+  "vi": "Đã làm mới Dynamic Island & thiết bị âm thanh"
+ },
+ "Island_NotchModeFeedbackFormat": {
+  "en": "Notch Mode: {0}",
+  "vi": "Chế độ Tai thỏ: {0}"
+ },
+ "Island_ToggleOnFormat": {
+  "en": "✓ {0}: On",
+  "vi": "✓ {0}: Đã bật"
+ },
+ "Island_ToggleOffFormat": {
+  "en": "○ {0}: Off",
+  "vi": "○ {0}: Đã tắt"
+ },
+ "Island_PowerModeFeedbackFormat": {
+  "en": "Power Mode: {0}",
+  "vi": "Chế độ nguồn: {0}"
+ },
+ "Island_OutputSwitchedFormat": {
+  "en": "Output: {0}",
+  "vi": "Thiết bị phát: {0}"
+ },
+ "Island_PowerEnergySaverActive": {
+  "en": "Windows Energy Saver is active",
+  "vi": "Tiết kiệm pin Windows đang bật"
+ },
+ "Island_PowerModeApplyFailed": {
+  "en": "Cannot switch power mode on current power plan",
+  "vi": "Không đổi được chế độ nguồn trên gói hiện tại"
+ },
+ "Island_AudioStudioActiveCountFormat": {
+  "en": "{0} active",
+  "vi": "Bật {0}"
+ },
+ "Island_StudioDuckTitle": {
+  "en": "Auto-Duck",
+  "vi": "Tự giảm nhạc nền"
+ },
+ "Island_StudioDuckDesc": {
+  "en": "Lower background audio during voice calls",
+  "vi": "Giảm nhạc/game nền khi có tiếng nói cuộc gọi"
+ },
+ "Island_Studio3dTitle": {
+  "en": "Spatial 3D Audio",
+  "vi": "Âm thanh vòm 3D"
+ },
+ "Island_Studio3dDesc": {
+  "en": "Toggle Windows Sonic surround sound",
+  "vi": "Bật/tắt âm thanh vòm 3D Windows Sonic"
+ },
+ "Island_StudioSafeTitle": {
+  "en": "Safe Vol & Mic Lock",
+  "vi": "Bảo vệ Âm lượng & Mic"
+ },
+ "Island_StudioSafeDesc": {
+  "en": "Prevent 100% reconnect spikes & lock mic level",
+  "vi": "Chống vọt 100% khi cắm lại & khóa mức Mic"
+ },
+ "Island_StudioSoloTitle": {
+  "en": "Solo Focus",
+  "vi": "Tập trung 1 ứng dụng"
+ },
+ "Island_StudioSoloDesc": {
+  "en": "Mute all other apps except the active one",
+  "vi": "Chỉ giữ tiếng app đang mở, tắt tiếng app khác"
+ },
+ "Island_StudioCallTitle": {
+  "en": "Call Autopilot",
+  "vi": "Tự dừng nhạc khi gọi"
+ },
+ "Island_StudioCallDesc": {
+  "en": "Auto-pause music when a mic call starts",
+  "vi": "Tự dừng nhạc khi vào cuộc gọi, tự phát lại khi xong"
+ },
+ "Island_CalendarToday": {
+  "en": "Today",
+  "vi": "Hôm nay"
+ },
+ "Island_CalendarNotePlaceholder": {
+  "en": "Add a quick note...",
+  "vi": "Thêm ghi chú nhanh..."
+ },
+ "Island_TimerFocusMute": {
+  "en": "Focus Mute",
+  "vi": "Tắt báo"
+ },
+ "Island_TimerSleepFade": {
+  "en": "Sleep Fade",
+  "vi": "Ngủ dần"
+ },
+ "Island_TimerBreak5m": {
+  "en": "Break 5m",
+  "vi": "Nghỉ 5p"
+ },
+ "Island_TimerDone": {
+  "en": "Time's up!",
+  "vi": "Hết giờ!"
+ },
+ "Island_TimerRunning": {
+  "en": "Focus",
+  "vi": "Tập trung"
+ },
+ "Island_TimerPaused": {
+  "en": "Paused",
+  "vi": "Tạm dừng"
+ },
+ "Island_TimerReady": {
+  "en": "Ready",
+  "vi": "Sẵn sàng"
+ },
+ "Island_MusicNothingPlaying": {
+  "en": "Nothing Playing",
+  "vi": "Chưa có nhạc phát"
+ },
+ "Island_MusicEmptyHint": {
+  "en": "Quick launch a music app to start listening",
+  "vi": "Mở nhanh ứng dụng nhạc để bắt đầu nghe"
+ },
+ "Island_MusicRewind10": {
+  "en": "Rewind 10s",
+  "vi": "Tua lùi 10 giây"
+ },
+ "Island_MusicForward10": {
+  "en": "Forward 10s",
+  "vi": "Tua tới 10 giây"
+ },
+ "Island_MusicSwitchSource": {
+  "en": "Switch media source",
+  "vi": "Chuyển nguồn phát nhạc"
+ },
+ "Island_MusicSwitchOutput": {
+  "en": "Switch audio output",
+  "vi": "Đổi thiết bị phát âm thanh"
+ },
+ "Island_MusicToggleLayout": {
+  "en": "Click art to switch Classic / Compact layout",
+  "vi": "Bấm ảnh bìa để đổi giao diện Đầy đủ / Gọn"
+ },
+ "Island_MusicPlaying": {
+  "en": "Playing",
+  "vi": "Đang phát"
+ },
+ "Island_MusicPaused": {
+  "en": "Paused",
+  "vi": "Tạm dừng"
+ },
+ "Island_PowerOpenTaskMgr": {
+  "en": "Click to open Task Manager",
+  "vi": "Bấm để mở Task Manager"
+ },
+ "Island_WifiTitle": {
+  "en": "Wi-Fi Networks",
+  "vi": "Mạng Wi-Fi"
+ },
+ "Island_WifiOff": {
+  "en": "Wi-Fi is turned off",
+  "vi": "Wi-Fi đang tắt"
+ },
+ "Island_WifiNone": {
+  "en": "No Wi-Fi networks found",
+  "vi": "Không tìm thấy mạng Wi-Fi"
+ },
+ "Island_WifiConnected": {
+  "en": "Connected",
+  "vi": "Đã kết nối"
+ },
+ "Island_WifiOpenSettings": {
+  "en": "Open Windows Wi-Fi Settings",
+  "vi": "Mở cài đặt Wi-Fi Windows"
+ },
+ "Island_WifiScanTooltip": {
+  "en": "Scan nearby networks",
+  "vi": "Quét mạng xung quanh"
+ },
+ "Island_BtTitle": {
+  "en": "Bluetooth Audio",
+  "vi": "Âm thanh Bluetooth"
+ },
+ "Island_BtOff": {
+  "en": "Bluetooth is turned off",
+  "vi": "Bluetooth đang tắt"
+ },
+ "Island_BtNone": {
+  "en": "No Bluetooth audio devices connected",
+  "vi": "Chưa kết nối thiết bị Bluetooth nào"
+ },
+ "Island_BtOpenSettings": {
+  "en": "Open Windows Bluetooth Settings",
+  "vi": "Mở cài đặt Bluetooth Windows"
+ },
+ "Island_NotchModeFixedTip": {
+  "en": "Fixed: Always visible at the top of the screen",
+  "vi": "Fixed: Luôn hiển thị ở mép trên màn hình"
+ },
+ "Island_NotchModeSmartTip": {
+  "en": "Smart: Auto-hides when idle or fullscreen",
+  "vi": "Smart: Tự ẩn khi rảnh hoặc toàn màn hình"
+ },
+ "Island_NotchModePeekTip": {
+  "en": "Peek: Appears only when hovering the top edge",
+  "vi": "Peek: Chỉ hiện khi rê chuột lên mép trên"
+ },
+ "Island_NotifTitle": {
+  "en": "Activity & Alerts",
+  "vi": "Hoạt động & Thông báo"
+ },
+ "Island_NotifEmpty": {
+  "en": "No recent activity yet",
+  "vi": "Chưa có thông báo nào gần đây"
+ },
+ "Island_NotifClear": {
+  "en": "Clear",
+  "vi": "Xóa hết"
+ },
+ "Island_NotifWinCenter": {
+  "en": "Open Windows Notifications (Win + N)",
+  "vi": "Mở thông báo Windows (Win + N)"
+ },
+ "Island_NotifBtnTooltip": {
+  "en": "Activity & Notifications (Right-click: Win + N)",
+  "vi": "Hoạt động & Thông báo (Chuột phải: Win + N)"
+ },
+ "Island_MenuHide5s": {
+  "en": "Hide for 5 seconds",
+  "vi": "Ẩn tạm 5 giây"
+ },
+ "Island_MenuResetCenter": {
+  "en": "Reset to center",
+  "vi": "Đặt lại chính giữa"
+ },
+ "Island_TileDnd": {
+  "en": "DND",
+  "vi": "Yên lặng"
+ },
+ "Island_TilePower": {
+  "en": "Power",
+  "vi": "Pin"
+ },
+ "Island_TileMic": {
+  "en": "Mic",
+  "vi": "Micro"
+ },
+ "Island_TileAlerts": {
+  "en": "Alerts",
+  "vi": "Thông báo"
+ },
+ "Island_TileSettings": {
+  "en": "Settings",
+  "vi": "Cài đặt"
+ },
+ "Island_AppMixer": {
+  "en": "App Mixer",
+  "vi": "Trộn âm App"
+ },
+ "Island_MenuFullSync": {
+  "en": "Sync Audio & Devices",
+  "vi": "Đồng bộ âm thanh & thiết bị"
  }
 }

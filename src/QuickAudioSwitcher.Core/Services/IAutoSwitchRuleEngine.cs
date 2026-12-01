@@ -19,6 +19,12 @@ public interface IAutoSwitchRuleEngine : IDisposable
     void Start();
     void Stop();
     void EvaluateRules();
+    bool RulesPaused => false;
+    void PauseRules(TimeSpan? duration) { }
+    void ResumeRules() { }
+    RuleDecision? PreviewRule() => null;
+    RuleDecision? LastRun(string ruleId) => null;
+    void ToggleGameChatPriority() { }
     void CancelPendingCooldown(string processName);
     void AddRule(AutoSwitchRule rule);
     void RemoveRule(string ruleId);

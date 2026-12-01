@@ -70,6 +70,20 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_P63_DeviceChangeDetector_PlugUnplugDefault", Test_DeviceChanges);
             registry.Add("Test_P64_IslandSettings_DefaultsLimitsAndPersistence", Test_IslandSettings);
             registry.Add("Test_P65_DeviceNames_DuplicatesGetNumbers", Test_DeviceNames);
+            registry.Add("Test_P66_BloomEdgeContour_GeometryAndRimBrush", Test_BloomEdgeContour);
+            registry.Add("Test_P66_IslandEdgeNotch_SettingsPersistenceAndFreeLicense", Test_IslandEdgeNotchAndFreeLicense);
+            registry.Add("Test_P67_BloomSystemService_TelemetryBrightnessTimerAndFullscreen", Test_BloomSystemServiceAndFullscreen);
+            registry.Add("Test_P68_BloomSystemService_WifiNetworksBluetoothAndCoalescedBrightness", Test_BloomWifiBluetoothAndBrightness);
+            registry.Add("Test_P69_BloomEdgeContour_VerticalGeometryAndHorizontalRimBrush", Test_BloomVerticalEdgeContour);
+            registry.Add("Test_P69_ProSurfaces_SettingsPersistenceAndProGating", Test_ProSurfacesSettingsAndGating);
+            registry.Add("Test_V3401_CallAutopilot_AutoPauseAndAutoResume", Test_CallAutopilot_AutoPauseAndResume);
+            registry.Add("Test_V3401_SoloFocus_MuteOthersAndRestore", Test_SoloFocus_MuteAndRestore);
+            registry.Add("Test_V3401_BluetoothBatteryGuard_ThresholdAndCooldown", Test_BluetoothBatteryGuard_ThresholdAndCooldown);
+            registry.Add("Test_V3401_StereoBalance_GetSetAndClamp", Test_StereoBalance_GetSetAndClamp);
+            registry.Add("Test_V3401_IslandThemeEngine_FiveThemesAndAdaptiveAlbum", Test_IslandThemeEngine_FiveThemes);
+            registry.Add("Test_V3401_DynamicIsland_OpenOnHoverAndAccentThemePersistence", Test_DynamicIsland_OpenOnHoverPersistence);
+            registry.Add("Test_V3404_BloomEdgeContour_LiquidGlassBrushes", Test_BloomEdgeContour_LiquidGlassBrushes);
+            registry.Add("Test_V3404_IslandThemeEngine_VisualizerGradientBrush", Test_IslandThemeEngine_VisualizerGradientBrush);
         }
 
         private static AudioDeviceInfo Render(string id, string name, bool isDefault = false) =>
@@ -86,7 +100,12 @@ namespace QuickAudioSwitcher.Tests.Suites
         private static void Test_Defaults()
         {
             var s = new AppSettings();
-            Assert.IsFalse(s.DynamicIsland.Enabled, "The island changes how the OSD looks, so it is opt-in");
+            Assert.IsTrue(s.DynamicIsland.Enabled, "The Bloom Dynamic Island is enabled by default");
+            Assert.IsTrue(s.DynamicIsland.UseEdgeNotchStyle, "UseEdgeNotchStyle defaults to true");
+            Assert.AreEqual("fixed", s.DynamicIsland.NotchMode, "Default notch mode is fixed");
+            Assert.AreEqual("classic", s.DynamicIsland.MediaLayout, "Default media layout is classic");
+            Assert.IsTrue(s.DynamicIsland.AmbienceGlowEnabled, "Ambience glow is enabled by default");
+            Assert.IsTrue(s.DynamicIsland.CalendarMondayFirst, "Calendar Monday first is enabled by default");
             Assert.IsTrue(s.DynamicIsland.ShowNowPlaying, "Now playing is on once the island is on");
             Assert.IsTrue(s.Devices.PauseMediaOnOutputDisconnect, "Pausing when headphones are pulled is the expected behaviour");
             Assert.IsFalse(s.Devices.MicLockEnabled, "Mic lock changes system state, so it is opt-in");
@@ -96,6 +115,7 @@ namespace QuickAudioSwitcher.Tests.Suites
         private static void Test_ViewModel()
         {
             var s = new AppSettings();
+            s.DynamicIsland.Enabled = false;
             int changes = 0;
             var vm = new ProExtrasViewModel(s, () => changes++);
 
@@ -1366,6 +1386,607 @@ namespace QuickAudioSwitcher.Tests.Suites
             mlock.Enforce();
             Assert.AreEqual(0.80f, MicVolume(dev), "After the back-off the lock works again");
             mlock.Dispose();
+        }
+
+        private static void Test_BloomEdgeContour()
+        {
+            var flared = QuickAudioSwitcher.Views.BloomEdgeContour.BuildGeometry(220, 34, 17, flares: true);
+            Assert.IsTrue(flared != null, "Flared contour geometry must not be null");
+            Assert.IsTrue(flared!.IsFrozen, "Flared contour geometry must be frozen");
+            Assert.IsFalse(flared.IsEmpty(), "Flared contour geometry must be non-empty");
+            var flaredBounds = flared.Bounds;
+            Assert.IsTrue(flaredBounds.Width >= 220 + 25.9 && flaredBounds.Width <= 220 + 26.1,
+                $"Expected flared width ~246, got {flaredBounds.Width}");
+            Assert.IsTrue(flaredBounds.Height >= 33.9 && flaredBounds.Height <= 34.1,
+                $"Expected flared height ~34, got {flaredBounds.Height}");
+
+            var pill = QuickAudioSwitcher.Views.BloomEdgeContour.BuildGeometry(220, 34, 17, flares: false);
+            Assert.IsTrue(pill != null, "Rounded pill geometry must not be null");
+            Assert.IsTrue(pill!.IsFrozen, "Rounded pill geometry must be frozen");
+            Assert.IsFalse(pill.IsEmpty(), "Rounded pill geometry must be non-empty");
+            var pillBounds = pill.Bounds;
+            Assert.IsTrue(pillBounds.Width >= 219.9 && pillBounds.Width <= 220.1,
+                $"Expected pill width ~220, got {pillBounds.Width}");
+            Assert.IsTrue(pillBounds.Height >= 33.9 && pillBounds.Height <= 34.1,
+                $"Expected pill height ~34, got {pillBounds.Height}");
+
+            var rim = QuickAudioSwitcher.Views.BloomEdgeContour.CreateRimBrush();
+            Assert.IsTrue(rim != null, "Rim brush must not be null");
+            Assert.IsTrue(rim!.IsFrozen, "Rim brush must be frozen");
+            Assert.AreEqual(3, rim.GradientStops.Count, "Rim brush should have top/mid/bottom stops");
+        }
+
+        private static void Test_IslandEdgeNotchAndFreeLicense()
+        {
+            var defaults = new DynamicIslandSettings();
+            Assert.IsTrue(defaults.Enabled, "Enabled defaults to true");
+            Assert.IsTrue(defaults.UseEdgeNotchStyle, "UseEdgeNotchStyle defaults to true");
+            Assert.AreEqual(6, defaults.TopOffsetDip, "TopOffsetDip defaults to 6");
+            Assert.AreEqual("Media", defaults.DefaultExpandedTab, "DefaultExpandedTab defaults to Media");
+            Assert.AreEqual("fixed", defaults.NotchMode, "NotchMode defaults to fixed");
+            Assert.AreEqual("classic", defaults.MediaLayout, "MediaLayout defaults to classic");
+            Assert.IsTrue(defaults.AmbienceGlowEnabled, "AmbienceGlowEnabled defaults to true");
+            Assert.IsTrue(defaults.CalendarMondayFirst, "CalendarMondayFirst defaults to true");
+
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_bloom_notch_" + Guid.NewGuid().ToString("N"));
+            var mgr = new SettingsManager(dir);
+            int changes = 0;
+            var vm = new ProExtrasViewModel(mgr.CurrentSettings, () => changes++);
+            Assert.IsTrue(vm.IslandUseEdgeNotchStyle);
+            vm.IslandUseEdgeNotchStyle = false;
+            Assert.IsFalse(mgr.CurrentSettings.DynamicIsland.UseEdgeNotchStyle);
+            Assert.AreEqual(1, changes);
+
+            mgr.CurrentSettings.DynamicIsland.DefaultExpandedTab = "Audio";
+            mgr.CurrentSettings.DynamicIsland.NotchMode = "smart";
+            mgr.CurrentSettings.DynamicIsland.MediaLayout = "compact";
+            mgr.SaveSettingsAsync(mgr.CurrentSettings).GetAwaiter().GetResult();
+
+            var reloaded = new SettingsManager(dir).CurrentSettings;
+            Assert.IsFalse(reloaded.DynamicIsland.UseEdgeNotchStyle, "UseEdgeNotchStyle must persist across save/load");
+            Assert.AreEqual("Audio", reloaded.DynamicIsland.DefaultExpandedTab, "DefaultExpandedTab must persist across save/load");
+            Assert.AreEqual("smart", reloaded.DynamicIsland.NotchMode, "NotchMode must persist across save/load");
+            Assert.AreEqual("compact", reloaded.DynamicIsland.MediaLayout, "MediaLayout must persist across save/load");
+
+            // Verify DynamicIslandWindow.IsActive is true for both Free and Pro licenses when Enabled == true
+            Exception? staError = null;
+            bool isActiveFreeWhenEnabled = false;
+            bool isActiveProWhenEnabled = false;
+            bool isActiveWhenDisabled = true;
+
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    var freeLicense = new MockLicenseService(LicenseStatus.Free);
+                    var proLicense = new MockLicenseService(LicenseStatus.ProLifetime);
+                    var enabledSettings = new AppSettings();
+                    enabledSettings.DynamicIsland.Enabled = true;
+
+                    var winFree = new QuickAudioSwitcher.Views.DynamicIslandWindow(enabledSettings, freeLicense);
+                    isActiveFreeWhenEnabled = winFree.IsActive;
+                    winFree.Close();
+
+                    var winPro = new QuickAudioSwitcher.Views.DynamicIslandWindow(enabledSettings, proLicense);
+                    isActiveProWhenEnabled = winPro.IsActive;
+                    winPro.Close();
+
+                    var disabledSettings = new AppSettings();
+                    disabledSettings.DynamicIsland.Enabled = false;
+                    var winDisabled = new QuickAudioSwitcher.Views.DynamicIslandWindow(disabledSettings, freeLicense);
+                    isActiveWhenDisabled = winDisabled.IsActive;
+                    winDisabled.Close();
+                }
+                catch (Exception ex)
+                {
+                    staError = ex;
+                }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+            t.Join();
+
+            if (staError != null) throw new Exception("STA DynamicIslandWindow test failed: " + staError.Message, staError);
+            Assert.IsTrue(isActiveFreeWhenEnabled, "DynamicIslandWindow.IsActive must be true for Free license when Enabled == true");
+            Assert.IsTrue(isActiveProWhenEnabled, "DynamicIslandWindow.IsActive must be true for Pro license when Enabled == true");
+            Assert.IsFalse(isActiveWhenDisabled, "DynamicIslandWindow.IsActive must be false when Enabled == false");
+        }
+
+        private static void Test_BloomSystemServiceAndFullscreen()
+        {
+            var snap = QuickAudioSwitcher.Services.BloomSystemService.GetTelemetrySnapshot();
+            Assert.IsTrue(snap != null, "Telemetry snapshot must not be null");
+            Assert.IsTrue(snap!.BatteryPercent >= 0 && snap.BatteryPercent <= 100, $"BatteryPercent in 0..100, got {snap.BatteryPercent}");
+            Assert.IsTrue(snap.CpuPercent >= 0 && snap.CpuPercent <= 100, $"CpuPercent in 0..100, got {snap.CpuPercent}");
+            Assert.IsTrue(snap.RamPercent >= 0 && snap.RamPercent <= 100, $"RamPercent in 0..100, got {snap.RamPercent}");
+            Assert.IsTrue(snap.DiskFreeGb >= 0, $"DiskFreeGb >= 0, got {snap.DiskFreeGb}");
+            Assert.IsTrue(!string.IsNullOrEmpty(snap.WifiName), "WifiName must not be empty");
+
+            int initialBrightness = QuickAudioSwitcher.Services.BloomSystemService.GetBrightness();
+            Assert.IsTrue(initialBrightness >= 0 && initialBrightness <= 100, $"Initial brightness in 0..100, got {initialBrightness}");
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(65);
+            Assert.AreEqual(65, QuickAudioSwitcher.Services.BloomSystemService.GetBrightness(), "SetBrightness(65) updates cached brightness");
+
+            string formatted150 = QuickAudioSwitcher.Services.BloomSystemService.FormatTimerClock(150);
+            Assert.IsTrue(formatted150 == "02:30" || formatted150 == "2:30", $"Expected 02:30 or 2:30 for 150s, got {formatted150}");
+            Assert.AreEqual("00:00", QuickAudioSwitcher.Services.BloomSystemService.FormatTimerClock(0));
+
+            bool isExclFs = QuickAudioSwitcher.Services.FullscreenDetector.IsExclusiveFullscreen();
+            bool isFsRunning = QuickAudioSwitcher.Services.FullscreenDetector.IsFullscreenAppRunning();
+            Assert.AreEqual(isExclFs, isFsRunning, "IsFullscreenAppRunning delegates to IsExclusiveFullscreen");
+        }
+
+        private static void Test_BloomWifiBluetoothAndBrightness()
+        {
+            var networks = QuickAudioSwitcher.Services.BloomSystemService.GetAvailableWifiNetworks();
+            Assert.IsTrue(networks != null, "GetAvailableWifiNetworks must return a non-null list");
+            Assert.IsTrue(networks!.Count >= 0, "Wifi network list count must be non-negative");
+            foreach (var net in networks)
+            {
+                Assert.IsTrue(!string.IsNullOrWhiteSpace(net.Ssid), "Each scanned Wi-Fi network must have a non-empty SSID");
+                Assert.IsTrue(net.SignalPercent >= 0 && net.SignalPercent <= 100, $"SignalPercent must be 0..100, got {net.SignalPercent}");
+            }
+
+            bool btEnabled = QuickAudioSwitcher.Services.BloomSystemService.IsBluetoothRadioEnabled();
+            Assert.IsTrue(btEnabled || !btEnabled, "IsBluetoothRadioEnabled returns a valid boolean state without throwing");
+
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(40);
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(72);
+            Assert.AreEqual(72, QuickAudioSwitcher.Services.BloomSystemService.GetBrightness(), "SetBrightness(72) coalesced non-blocking API immediately updates GetBrightness() to 72");
+
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(150);
+            Assert.AreEqual(100, QuickAudioSwitcher.Services.BloomSystemService.GetBrightness(), "SetBrightness clamps values above 100 to 100");
+
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(-10);
+            Assert.AreEqual(0, QuickAudioSwitcher.Services.BloomSystemService.GetBrightness(), "SetBrightness clamps values below 0 to 0");
+
+            QuickAudioSwitcher.Services.BloomSystemService.SetBrightness(72);
+            Assert.AreEqual(72, QuickAudioSwitcher.Services.BloomSystemService.GetBrightness(), "SetBrightness(72) restores cached brightness to 72");
+        }
+
+        private static void Test_BloomVerticalEdgeContour()
+        {
+            var leftFlared = QuickAudioSwitcher.Views.BloomEdgeContour.BuildVerticalEdgeGeometry(58, 220, 18, leftEdge: true, flares: true);
+            Assert.IsTrue(leftFlared != null, "Left flared vertical geometry must not be null");
+            Assert.IsTrue(leftFlared!.IsFrozen, "Left flared vertical geometry must be frozen");
+            Assert.IsFalse(leftFlared.IsEmpty(), "Left flared vertical geometry must be non-empty");
+            var leftFlaredBounds = leftFlared.Bounds;
+            Assert.IsTrue(leftFlaredBounds.Width >= 57.9 && leftFlaredBounds.Width <= 58.1,
+                $"Expected left flared width ~58, got {leftFlaredBounds.Width}");
+            Assert.IsTrue(leftFlaredBounds.Height >= 245.9 && leftFlaredBounds.Height <= 246.1,
+                $"Expected left flared height ~246, got {leftFlaredBounds.Height}");
+
+            var rightFlared = QuickAudioSwitcher.Views.BloomEdgeContour.BuildVerticalEdgeGeometry(58, 220, 18, leftEdge: false, flares: true);
+            Assert.IsTrue(rightFlared != null, "Right flared vertical geometry must not be null");
+            Assert.IsTrue(rightFlared!.IsFrozen, "Right flared vertical geometry must be frozen");
+            Assert.IsFalse(rightFlared.IsEmpty(), "Right flared vertical geometry must be non-empty");
+            var rightFlaredBounds = rightFlared.Bounds;
+            Assert.IsTrue(rightFlaredBounds.Width >= 57.9 && rightFlaredBounds.Width <= 58.1,
+                $"Expected right flared width ~58, got {rightFlaredBounds.Width}");
+            Assert.IsTrue(rightFlaredBounds.Height >= 245.9 && rightFlaredBounds.Height <= 246.1,
+                $"Expected right flared height ~246, got {rightFlaredBounds.Height}");
+
+            var leftNoFlares = QuickAudioSwitcher.Views.BloomEdgeContour.BuildVerticalEdgeGeometry(58, 220, 18, leftEdge: true, flares: false);
+            Assert.IsTrue(leftNoFlares != null, "Left non-flared vertical geometry must not be null");
+            Assert.IsTrue(leftNoFlares!.IsFrozen, "Left non-flared vertical geometry must be frozen");
+            Assert.IsFalse(leftNoFlares.IsEmpty(), "Left non-flared vertical geometry must be non-empty");
+            var leftNoFlaresBounds = leftNoFlares.Bounds;
+            Assert.IsTrue(leftNoFlaresBounds.Width >= 57.9 && leftNoFlaresBounds.Width <= 58.1,
+                $"Expected left pill width ~58, got {leftNoFlaresBounds.Width}");
+            Assert.IsTrue(leftNoFlaresBounds.Height >= 219.9 && leftNoFlaresBounds.Height <= 220.1,
+                $"Expected left pill height ~220, got {leftNoFlaresBounds.Height}");
+
+            var rightNoFlares = QuickAudioSwitcher.Views.BloomEdgeContour.BuildVerticalEdgeGeometry(58, 220, 18, leftEdge: false, flares: false);
+            Assert.IsTrue(rightNoFlares != null, "Right non-flared vertical geometry must not be null");
+            Assert.IsTrue(rightNoFlares!.IsFrozen, "Right non-flared vertical geometry must be frozen");
+            Assert.IsFalse(rightNoFlares.IsEmpty(), "Right non-flared vertical geometry must be non-empty");
+            var rightNoFlaresBounds = rightNoFlares.Bounds;
+            Assert.IsTrue(rightNoFlaresBounds.Width >= 57.9 && rightNoFlaresBounds.Width <= 58.1,
+                $"Expected right pill width ~58, got {rightNoFlaresBounds.Width}");
+            Assert.IsTrue(rightNoFlaresBounds.Height >= 219.9 && rightNoFlaresBounds.Height <= 220.1,
+                $"Expected right pill height ~220, got {rightNoFlaresBounds.Height}");
+
+            var leftRim = QuickAudioSwitcher.Views.BloomEdgeContour.CreateHorizontalRimBrush(leftEdge: true);
+            Assert.IsTrue(leftRim != null, "Left horizontal rim brush must not be null");
+            Assert.IsTrue(leftRim!.IsFrozen, "Left horizontal rim brush must be frozen");
+            Assert.AreEqual(3, leftRim.GradientStops.Count, "Left horizontal rim brush should have 3 stops");
+            Assert.AreEqual(0.0, leftRim.StartPoint.X, "Left rim starts at screen edge x=0");
+            Assert.AreEqual(1.0, leftRim.EndPoint.X, "Left rim ends at outer edge x=1");
+
+            var rightRim = QuickAudioSwitcher.Views.BloomEdgeContour.CreateHorizontalRimBrush(leftEdge: false);
+            Assert.IsTrue(rightRim != null, "Right horizontal rim brush must not be null");
+            Assert.IsTrue(rightRim!.IsFrozen, "Right horizontal rim brush must be frozen");
+            Assert.AreEqual(3, rightRim.GradientStops.Count, "Right horizontal rim brush should have 3 stops");
+            Assert.AreEqual(1.0, rightRim.StartPoint.X, "Right rim starts at screen edge x=1");
+            Assert.AreEqual(0.0, rightRim.EndPoint.X, "Right rim ends at outer edge x=0");
+        }
+
+        private static void Test_ProSurfacesSettingsAndGating()
+        {
+            var defaults = new DynamicIslandSettings();
+            Assert.IsFalse(defaults.SideEdgeNotchEnabled, "SideEdgeNotchEnabled defaults to false");
+            Assert.AreEqual("Left", defaults.SideEdgePosition, "SideEdgePosition defaults to Left");
+            Assert.IsFalse(defaults.StreamerGlassHudEnabled, "StreamerGlassHudEnabled defaults to false");
+            Assert.IsFalse(defaults.TaskbarSpectrumDockEnabled, "TaskbarSpectrumDockEnabled defaults to false");
+            Assert.IsFalse(defaults.RoundedScreenCornersEnabled, "RoundedScreenCornersEnabled defaults to false");
+
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_pro_surfaces_" + Guid.NewGuid().ToString("N"));
+            var mgr = new SettingsManager(dir);
+            int changes = 0;
+            var vm = new ProExtrasViewModel(mgr.CurrentSettings, () => changes++);
+            vm.SideEdgeNotchEnabled = true;
+            vm.SideEdgePosition = "Right";
+            vm.StreamerGlassHudEnabled = true;
+            vm.TaskbarSpectrumDockEnabled = true;
+            vm.RoundedScreenCornersEnabled = true;
+            Assert.AreEqual(5, changes, "All 5 Pro surface settings notify dirty callback");
+
+            mgr.SaveSettingsAsync(mgr.CurrentSettings).GetAwaiter().GetResult();
+            var reloaded = new SettingsManager(dir).CurrentSettings.DynamicIsland;
+            Assert.IsTrue(reloaded.SideEdgeNotchEnabled, "SideEdgeNotchEnabled must persist");
+            Assert.AreEqual("Right", reloaded.SideEdgePosition, "SideEdgePosition must persist");
+            Assert.IsTrue(reloaded.StreamerGlassHudEnabled, "StreamerGlassHudEnabled must persist");
+            Assert.IsTrue(reloaded.TaskbarSpectrumDockEnabled, "TaskbarSpectrumDockEnabled must persist");
+            Assert.IsTrue(reloaded.RoundedScreenCornersEnabled, "RoundedScreenCornersEnabled must persist");
+
+            var dev = new MockAudioDeviceService();
+            var sessions = new MockAudioSessionService();
+
+            using var proMgr = new QuickAudioSwitcher.Services.ProSurfacesManager(
+                mgr.CurrentSettings,
+                new MockLicenseService(LicenseStatus.ProLifetime),
+                dev,
+                sessions,
+                chatMix: null,
+                micWatcher: null);
+            Assert.IsTrue(proMgr.CanShowProSurfaces, "CanShowProSurfaces must be true for Pro license");
+
+            using var freeMgr = new QuickAudioSwitcher.Services.ProSurfacesManager(
+                mgr.CurrentSettings,
+                new MockLicenseService(LicenseStatus.Free),
+                dev,
+                sessions,
+                chatMix: null,
+                micWatcher: null);
+            Assert.IsFalse(freeMgr.CanShowProSurfaces, "CanShowProSurfaces must be false for Free license when not previewing");
+            Assert.IsFalse(freeMgr.IsPreviewActive, "IsPreviewActive starts false");
+
+            freeMgr.StartLivePreview(TimeSpan.FromSeconds(10));
+            Assert.IsTrue(freeMgr.IsPreviewActive, "StartLivePreview sets IsPreviewActive to true");
+            Assert.IsTrue(freeMgr.CanShowProSurfaces, "CanShowProSurfaces becomes true during active live preview");
+
+            freeMgr.StopLivePreview();
+            Assert.IsFalse(freeMgr.IsPreviewActive, "StopLivePreview resets IsPreviewActive to false");
+            Assert.IsFalse(freeMgr.CanShowProSurfaces, "CanShowProSurfaces returns to false for Free license after preview stops");
+        }
+
+        // ------------------------------------------------------------------ v3.4.0.1 Pro audio automation, themes & hover
+
+        private sealed class StubMicrophoneWatcher : IMicrophoneWatcher
+        {
+            public bool IsRunning { get; private set; }
+            public bool IsMicActive { get; private set; }
+            public IReadOnlyList<string> ActiveMicProcesses => Array.Empty<string>();
+            public event EventHandler<bool>? MicActiveStateChanged;
+            public void Start() => IsRunning = true;
+            public void Stop() => IsRunning = false;
+
+            public void SimulateMic(bool active)
+            {
+                IsMicActive = active;
+                MicActiveStateChanged?.Invoke(this, active);
+            }
+
+            public void Dispose() { }
+        }
+
+        private static void Test_CallAutopilot_AutoPauseAndResume()
+        {
+            var mic = new StubMicrophoneWatcher();
+            var mgr = NewSettings();
+            bool mediaPlaying = true;
+            int pauseCount = 0;
+            int resumeCount = 0;
+            int pausedEvents = 0;
+            int resumedEvents = 0;
+
+            using var autopilot = new CallAutopilotService(
+                mic,
+                mgr,
+                isMediaPlaying: () => mediaPlaying,
+                pauseMediaAsync: () => { pauseCount++; mediaPlaying = false; return System.Threading.Tasks.Task.CompletedTask; },
+                resumeMediaAsync: () => { resumeCount++; mediaPlaying = true; return System.Threading.Tasks.Task.CompletedTask; },
+                licenseService: new MockLicenseService(LicenseStatus.ProLifetime),
+                resumeCooldown: TimeSpan.Zero);
+
+            autopilot.PausedForCall += (_, _) => pausedEvents++;
+            autopilot.ResumedAfterCall += (_, _) => resumedEvents++;
+
+            // Active mic while media plays -> auto-pause
+            mic.SimulateMic(true);
+            Assert.AreEqual(1, pauseCount, "CallAutopilot must pause playing media when mic becomes active");
+            Assert.AreEqual(1, pausedEvents, "PausedForCall must fire once");
+            Assert.IsTrue(autopilot.IsPausedByAutopilot, "IsPausedByAutopilot must be true after auto-pause");
+
+            // Mic becomes inactive -> auto-resume
+            mic.SimulateMic(false);
+            Assert.AreEqual(1, resumeCount, "CallAutopilot must resume media after call ends");
+            Assert.AreEqual(1, resumedEvents, "ResumedAfterCall must fire once");
+            Assert.IsFalse(autopilot.IsPausedByAutopilot, "IsPausedByAutopilot must reset after auto-resume");
+
+            // Media not playing -> mic active must not pause or arm resume
+            mediaPlaying = false;
+            mic.SimulateMic(true);
+            Assert.AreEqual(1, pauseCount, "Must not pause when media is not playing");
+            Assert.IsFalse(autopilot.IsPausedByAutopilot, "Must not arm resume when media was not playing");
+            mic.SimulateMic(false);
+            Assert.AreEqual(1, resumeCount, "Must not resume when CallAutopilot did not pause");
+
+            // AutoResumeMusicAfterCall disabled -> pauses on call, does not resume
+            mediaPlaying = true;
+            mgr.CurrentSettings.Devices.AutoResumeMusicAfterCall = false;
+            mic.SimulateMic(true);
+            Assert.AreEqual(2, pauseCount, "Must still pause when AutoPauseMusicOnCall is true");
+            mic.SimulateMic(false);
+            Assert.AreEqual(1, resumeCount, "Must not resume when AutoResumeMusicAfterCall is false");
+            Assert.IsFalse(autopilot.IsPausedByAutopilot, "State must clear when auto-resume is disabled");
+
+            // Free user -> gated
+            var freeMic = new StubMicrophoneWatcher();
+            int freePauses = 0;
+            using var freeAutopilot = new CallAutopilotService(
+                freeMic,
+                NewSettings(),
+                isMediaPlaying: () => true,
+                pauseMediaAsync: () => { freePauses++; return System.Threading.Tasks.Task.CompletedTask; },
+                resumeMediaAsync: () => System.Threading.Tasks.Task.CompletedTask,
+                licenseService: new MockLicenseService(LicenseStatus.Free),
+                resumeCooldown: TimeSpan.Zero);
+
+            freeMic.SimulateMic(true);
+            Assert.AreEqual(0, freePauses, "Free users must not trigger Pro CallAutopilot");
+        }
+
+        private static void Test_SoloFocus_MuteAndRestore()
+        {
+            var sessions = new MockAudioSessionService();
+            sessions.AddSession("game", 101, "game.exe", volume: 0.9f, isMuted: false);
+            sessions.AddSession("chrome", 102, "chrome.exe", volume: 0.8f, isMuted: false);
+            sessions.AddSession("discord", 103, "discord.exe", volume: 0.7f, isMuted: true);
+
+            var solo = new SoloFocusService(sessions, new MockLicenseService(LicenseStatus.ProLifetime));
+            int stateChanges = 0;
+            solo.StateChanged += (_, _) => stateChanges++;
+
+            bool engaged = solo.ToggleSoloForProcess("game.exe");
+            Assert.IsTrue(engaged, "ToggleSoloForProcess must engage Solo Focus for Pro user");
+            Assert.IsTrue(solo.IsSoloActive, "IsSoloActive must be true");
+            Assert.AreEqual("game.exe", solo.SoloProcessName, "SoloProcessName must match focused process");
+            Assert.AreEqual(1, stateChanges, "StateChanged must fire on engage");
+
+            Assert.IsFalse(sessions.GetSessionByProcessId(101)!.IsMuted, "Focused app must remain unmuted");
+            Assert.IsTrue(sessions.GetSessionByProcessId(102)!.IsMuted, "Other unmuted app must be muted");
+            Assert.IsTrue(sessions.GetSessionByProcessId(103)!.IsMuted, "Previously muted app stays muted");
+
+            bool toggledOff = solo.ToggleSoloForProcess("game.exe");
+            Assert.IsFalse(toggledOff, "Second toggle must disengage Solo Focus");
+            Assert.IsFalse(solo.IsSoloActive, "IsSoloActive must be false after restore");
+            Assert.IsTrue(solo.SoloProcessName == null, "SoloProcessName must be cleared after restore");
+            Assert.AreEqual(2, stateChanges, "StateChanged must fire on restore");
+
+            Assert.IsFalse(sessions.GetSessionByProcessId(101)!.IsMuted, "Focused app remains unmuted");
+            Assert.IsFalse(sessions.GetSessionByProcessId(102)!.IsMuted, "Previously unmuted app must be restored to unmuted");
+            Assert.IsTrue(sessions.GetSessionByProcessId(103)!.IsMuted, "Previously muted app must remain muted after restore");
+
+            // Free user gating
+            var freeSolo = new SoloFocusService(sessions, new MockLicenseService(LicenseStatus.Free));
+            Assert.IsFalse(freeSolo.ToggleSoloForProcess("game.exe"), "Free users cannot engage Pro Solo Focus");
+            Assert.IsFalse(sessions.GetSessionByProcessId(102)!.IsMuted, "Free attempt must not mute other sessions");
+        }
+
+        private static void Test_BluetoothBatteryGuard_ThresholdAndCooldown()
+        {
+            static AudioDeviceInfo BtHeadset(int battery) =>
+                new("{bt}", "Sony WH-1000XM5", "Sony WH-1000XM5", EDataFlow.eRender, DeviceState.Active,
+                    IsDefaultConsole: true, IsDefaultCommunications: true, MasterVolume: 0.5f,
+                    IsMuted: false, IsHidden: false, CustomAlias: null, CustomIcon: "Headphones",
+                    IsBluetooth: true, InstanceId: "BTHENUM\\XM5", BatteryLevelPercent: battery);
+
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(BtHeadset(25));
+            dev.AddDevice(new AudioDeviceInfo("{spk}", "Realtek Speakers", "Realtek Speakers", EDataFlow.eRender,
+                DeviceState.Active, false, false, 0.5f, false, false, null, "Speaker", IsBluetooth: false));
+
+            var mgr = NewSettings();
+            int alerts = 0;
+            AudioDeviceInfo? alertedDev = null;
+            AudioDeviceInfo? fallbackDev = null;
+
+            using var guard = new BluetoothBatteryGuard(dev, mgr, new MockLicenseService(LicenseStatus.ProLifetime));
+            guard.LowBatteryDetected += (_, e) =>
+            {
+                alerts++;
+                alertedDev = e.Device;
+                fallbackDev = e.FallbackSpeaker;
+            };
+
+            guard.CheckNow();
+            Assert.AreEqual(0, alerts, "25% battery must not trigger <=15% alert");
+
+            // Drop to 15% -> triggers alert once with speaker fallback
+            dev.AddDevice(BtHeadset(15));
+            Assert.AreEqual(1, alerts, "Dropping to 15% must trigger LowBatteryDetected");
+            Assert.IsTrue(alertedDev != null && alertedDev!.Id == "{bt}", "Alerted device must be the Bluetooth headset");
+            Assert.IsTrue(fallbackDev != null && fallbackDev!.Id == "{spk}", "Fallback speaker must be the wired speakers");
+
+            // Cooldown / deduplication: subsequent checks at 15% or 14% must NOT re-trigger
+            guard.CheckNow();
+            dev.AddDevice(BtHeadset(14));
+            Assert.AreEqual(1, alerts, "Repeated low-battery updates in same discharge cycle must be suppressed");
+
+            // Recharge above threshold + hysteresis (> 20%) resets cooldown; dropping again triggers a new alert
+            dev.AddDevice(BtHeadset(25));
+            Assert.AreEqual(1, alerts, "Recharging above hysteresis margin must not alert");
+            dev.AddDevice(BtHeadset(12));
+            Assert.AreEqual(2, alerts, "Dropping to <=15% after recharge must trigger a new alert");
+
+            // Free user gating
+            var freeDev = new MockAudioDeviceService();
+            freeDev.AddDevice(BtHeadset(10));
+            int freeAlerts = 0;
+            using var freeGuard = new BluetoothBatteryGuard(freeDev, NewSettings(), new MockLicenseService(LicenseStatus.Free));
+            freeGuard.LowBatteryDetected += (_, _) => freeAlerts++;
+            freeGuard.CheckNow();
+            Assert.AreEqual(0, freeAlerts, "Free users must not receive Pro BluetoothBatteryGuard alerts");
+        }
+
+        private static void Test_StereoBalance_GetSetAndClamp()
+        {
+            var dev = new MockAudioDeviceService();
+            dev.AddDevice(RenderVol("{spk}", "Speakers", 0.6f, isDefault: true));
+
+            Assert.AreEqual(0f, dev.GetStereoBalance("{spk}"), "Default stereo balance must be 0.0 (centered)");
+
+            dev.SetStereoBalance("{spk}", -0.75f);
+            Assert.AreEqual(-0.75f, dev.GetStereoBalance("{spk}"), "Left stereo balance must round-trip");
+
+            dev.SetStereoBalance("{spk}", 0.5f);
+            Assert.AreEqual(0.5f, dev.GetStereoBalance("{spk}"), "Right stereo balance must round-trip");
+
+            dev.SetStereoBalance("{spk}", -2.5f);
+            Assert.AreEqual(-1f, dev.GetStereoBalance("{spk}"), "Values below -1 must clamp to -1");
+
+            dev.SetStereoBalance("{spk}", 3.0f);
+            Assert.AreEqual(1f, dev.GetStereoBalance("{spk}"), "Values above +1 must clamp to +1");
+
+            dev.SetStereoBalance("{spk}", float.NaN);
+            Assert.AreEqual(0f, dev.GetStereoBalance("{spk}"), "NaN must sanitize to 0");
+        }
+
+        private static void Test_IslandThemeEngine_FiveThemes()
+        {
+            var keys = QuickAudioSwitcher.Services.IslandThemeEngine.ThemeKeys;
+            Assert.AreEqual(5, keys.Length, "IslandThemeEngine must expose 5 theme keys");
+            Assert.AreEqual("ObsidianBlue", keys[0]);
+            Assert.AreEqual("AdaptiveAlbum", keys[1]);
+            Assert.AreEqual("CyberpunkNeon", keys[2]);
+            Assert.AreEqual("EmeraldMatrix", keys[3]);
+            Assert.AreEqual("SunsetGold", keys[4]);
+
+            var obsidian = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("ObsidianBlue", null);
+            var cyberpunk = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("CyberpunkNeon", null);
+            var emerald = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("EmeraldMatrix", null);
+            var sunset = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("SunsetGold", null);
+            var adaptiveFallback = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("AdaptiveAlbum", null);
+
+            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x4C, 0xC2, 0xFF), obsidian, "ObsidianBlue color must match");
+            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xFF, 0x2E, 0x97), cyberpunk, "CyberpunkNeon color must match");
+            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x10, 0xB9, 0x81), emerald, "EmeraldMatrix color must match");
+            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xF5, 0x9E, 0x0B), sunset, "SunsetGold color must match");
+            Assert.AreEqual(obsidian, adaptiveFallback, "AdaptiveAlbum without album art falls back to ObsidianBlue");
+
+            var brush = QuickAudioSwitcher.Services.IslandThemeEngine.CreateFrozenBrush(cyberpunk);
+            Assert.IsTrue(brush.IsFrozen, "CreateFrozenBrush must return a frozen SolidColorBrush");
+            Assert.AreEqual(cyberpunk, brush.Color, "Brush color must match input color");
+
+            // AdaptiveAlbum extraction from a vibrant red 8x8 BGRA bitmap on an STA thread
+            Exception? staError = null;
+            System.Windows.Media.Color extracted = default;
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    int w = 8, h = 8, stride = w * 4;
+                    byte[] pixels = new byte[stride * h];
+                    for (int i = 0; i < pixels.Length; i += 4)
+                    {
+                        pixels[i] = 20;      // B
+                        pixels[i + 1] = 25;  // G
+                        pixels[i + 2] = 240; // R
+                        pixels[i + 3] = 255; // A
+                    }
+                    var bmp = System.Windows.Media.Imaging.BitmapSource.Create(
+                        w, h, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, stride);
+                    bmp.Freeze();
+                    extracted = QuickAudioSwitcher.Services.IslandThemeEngine.ResolveAccentColor("AdaptiveAlbum", bmp);
+                }
+                catch (Exception ex)
+                {
+                    staError = ex;
+                }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+            t.Join();
+
+            if (staError != null) throw new Exception("AdaptiveAlbum STA test failed: " + staError.Message, staError);
+            Assert.IsTrue(extracted.R > extracted.G && extracted.R > extracted.B,
+                $"AdaptiveAlbum on red artwork should extract reddish accent, got R={extracted.R}, G={extracted.G}, B={extracted.B}");
+        }
+
+        private static void Test_DynamicIsland_OpenOnHoverPersistence()
+        {
+            var defaults = new DynamicIslandSettings();
+            Assert.IsTrue(defaults.OpenOnHover, "DynamicIslandSettings.OpenOnHover defaults to true");
+            Assert.AreEqual("ObsidianBlue", defaults.AccentTheme, "DynamicIslandSettings.AccentTheme defaults to ObsidianBlue");
+
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qas_v3401_hover_" + Guid.NewGuid().ToString("N"));
+            var mgr = new SettingsManager(dir);
+            int changes = 0;
+            var vm = new ProExtrasViewModel(mgr.CurrentSettings, () => changes++);
+
+            Assert.IsTrue(vm.IslandOpenOnHover, "ProExtrasViewModel.IslandOpenOnHover starts true");
+            vm.IslandOpenOnHover = false;
+            vm.IslandAccentTheme = "CyberpunkNeon";
+            Assert.IsFalse(mgr.CurrentSettings.DynamicIsland.OpenOnHover, "ViewModel writes OpenOnHover through to settings");
+            Assert.AreEqual("CyberpunkNeon", mgr.CurrentSettings.DynamicIsland.AccentTheme, "ViewModel writes AccentTheme through to settings");
+            Assert.AreEqual(2, changes, "Both changes notify dirty callback");
+
+            mgr.SaveSettingsAsync(mgr.CurrentSettings).GetAwaiter().GetResult();
+
+            var reloaded = new SettingsManager(dir).CurrentSettings.DynamicIsland;
+            Assert.IsFalse(reloaded.OpenOnHover, "OpenOnHover must persist across save/load");
+            Assert.AreEqual("CyberpunkNeon", reloaded.AccentTheme, "AccentTheme must persist across save/load");
+        }
+
+        private static void Test_BloomEdgeContour_LiquidGlassBrushes()
+        {
+            var accent = System.Windows.Media.Color.FromRgb(0x4C, 0xC2, 0xFF);
+
+            var smoked = QuickAudioSwitcher.Views.BloomEdgeContour.CreateSmokedGlassFillBrush(accent);
+            Assert.IsTrue(smoked != null, "CreateSmokedGlassFillBrush must return a non-null LinearGradientBrush");
+            Assert.IsTrue(smoked!.IsFrozen, "CreateSmokedGlassFillBrush must return a frozen brush");
+            Assert.AreEqual(3, smoked.GradientStops.Count, "Smoked glass fill brush must have 3 vertical stops");
+            Assert.AreEqual(0xE6, smoked.GradientStops[0].Color.A, "Smoked glass top stop alpha must be 0xE6");
+            Assert.AreEqual(0xEB, smoked.GradientStops[1].Color.A, "Smoked glass mid stop alpha must be 0xEB");
+            Assert.AreEqual(0xF0, smoked.GradientStops[2].Color.A, "Smoked glass bottom stop alpha must be 0xF0");
+
+            var lens = QuickAudioSwitcher.Views.BloomEdgeContour.CreateLiquidLensBrush(accent);
+            Assert.IsTrue(lens != null, "CreateLiquidLensBrush must return a non-null LinearGradientBrush");
+            Assert.IsTrue(lens!.IsFrozen, "CreateLiquidLensBrush must return a frozen brush");
+            Assert.AreEqual(2, lens.GradientStops.Count, "Liquid lens brush must have 2 vertical stops");
+            Assert.AreEqual(0x44, lens.GradientStops[0].Color.A, "Liquid lens top stop alpha must be 0x44");
+            Assert.AreEqual(0x1E, lens.GradientStops[1].Color.A, "Liquid lens bottom stop alpha must be 0x1E");
+
+            var lensBorder = QuickAudioSwitcher.Views.BloomEdgeContour.CreateLiquidLensBorderBrush(accent);
+            Assert.IsTrue(lensBorder != null, "CreateLiquidLensBorderBrush must return a non-null LinearGradientBrush");
+            Assert.IsTrue(lensBorder!.IsFrozen, "CreateLiquidLensBorderBrush must return a frozen brush");
+            Assert.AreEqual(2, lensBorder.GradientStops.Count, "Liquid lens border brush must have 2 vertical stops");
+            Assert.AreEqual(System.Windows.Media.Color.FromArgb(0x78, 0xFF, 0xFF, 0xFF), lensBorder.GradientStops[0].Color,
+                "Liquid lens border top stop must be #78FFFFFF");
+            Assert.AreEqual(0x2A, lensBorder.GradientStops[1].Color.A, "Liquid lens border bottom stop alpha must be 0x2A");
+        }
+
+        private static void Test_IslandThemeEngine_VisualizerGradientBrush()
+        {
+            var accent = System.Windows.Media.Color.FromRgb(0xFF, 0x2E, 0x97);
+            var brush = QuickAudioSwitcher.Services.IslandThemeEngine.CreateVisualizerGradientBrush(accent);
+            Assert.IsTrue(brush != null, "CreateVisualizerGradientBrush must return a non-null LinearGradientBrush");
+            Assert.IsTrue(brush!.IsFrozen, "CreateVisualizerGradientBrush must return a frozen brush");
+            Assert.AreEqual(3, brush.GradientStops.Count, "Visualizer gradient brush must have exactly 3 stops");
+            Assert.AreEqual(0.0, brush.GradientStops[0].Offset, "Top stop offset must be 0.0");
+            Assert.AreEqual(accent, brush.GradientStops[1].Color, "Mid stop must use the input accent color");
+            Assert.AreEqual(1.0, brush.GradientStops[2].Offset, "Bottom stop offset must be 1.0");
         }
     }
 }

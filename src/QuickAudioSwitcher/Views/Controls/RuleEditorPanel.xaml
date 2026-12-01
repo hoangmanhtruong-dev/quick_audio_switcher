@@ -19,6 +19,9 @@
                     <Style TargetType="TextBlock">
                         <Setter Property="Text" Value="{loc:Tr Trigger_Focus}"/>
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="{x:Static models:AutoSwitchTriggerType.GameMode}">
+                                <Setter Property="Text" Value="{loc:Tr Trigger_Game}"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding}" Value="{x:Static models:AutoSwitchTriggerType.ProcessLaunch}">
                                 <Setter Property="Text" Value="{loc:Tr Trigger_Launch}"/>
                             </DataTrigger>
@@ -67,6 +70,8 @@
                         <TextBlock Text="{loc:Tr Editor_Processes}" Style="{StaticResource FieldLabel}"/>
                         <ui:TextBox Text="{Binding ProcessNamesCsv, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="cs2.exe, valorant.exe"
                                     AutomationProperties.Name="{loc:Tr Editor_Processes}"/>
+                        <ui:Button Content="{loc:Tr Editor_BrowseGame}" Click="BrowseGame" Margin="0,6,0,0"
+                                   Visibility="{Binding IsGameTrigger, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <TextBlock Text="{loc:Tr Editor_ProcessesHint}" Style="{StaticResource QasCaption}" Margin="0,4,0,0"/>
                     </StackPanel>
 
@@ -87,6 +92,9 @@
                     <ComboBox ItemsSource="{Binding AvailableProfiles}" DisplayMemberPath="Name" SelectedValuePath="Id"
                               SelectedValue="{Binding TargetProfileId}" AutomationProperties.Name="{loc:Tr Editor_TargetProfile}"/>
 
+                    <TextBlock Text="{loc:Tr Editor_GameHint}" TextWrapping="Wrap" Style="{StaticResource QasCaption}" Margin="0,4,0,0"
+                               Visibility="{Binding IsGameTrigger, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
                     <Grid Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -98,23 +106,25 @@
                             <ui:NumberBox Value="{Binding Priority}" Minimum="1" Maximum="99" SmallChange="1" MaxDecimalPlaces="0"
                                           AutomationProperties.Name="{loc:Tr Editor_Priority}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
+                        <StackPanel Grid.Column="2" Visibility="{Binding ShowStandardRuleActions, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock Text="{loc:Tr Editor_Cooldown}" Style="{StaticResource FieldLabel}"/>
                             <ui:NumberBox Value="{Binding CooldownSeconds}" Minimum="0" Maximum="30" SmallChange="1" MaxDecimalPlaces="0"
                                           AutomationProperties.Name="{loc:Tr Editor_Cooldown}"/>
                         </StackPanel>
                     </Grid>
 
-                    <CheckBox Content="{loc:Tr Editor_Duck}" IsChecked="{Binding DuckBackgroundApps}" Margin="0,18,0,0"/>
-                    <CheckBox Content="{loc:Tr Editor_MuteSystemSounds}" IsChecked="{Binding MuteSystemSounds}" Margin="0,10,0,0"/>
-                    <Grid Margin="28,8,0,0" IsEnabled="{Binding DuckBackgroundApps}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Slider Minimum="0" Maximum="100" Value="{Binding DuckingVolumePercent}" IsMoveToPointEnabled="True"
-                                AutomationProperties.Name="{loc:Tr Editor_DuckLevel}"/>
-                        <TextBlock Grid.Column="1" Text="{Binding DuckingVolumePercent, StringFormat={}{0}%}" MinWidth="44" TextAlignment="Right"
-                                   VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                    </Grid>
-                    <TextBlock Text="{loc:Tr Editor_DuckLevel}" Style="{StaticResource QasCaption}" Margin="28,2,0,0"/>
+                    <StackPanel Visibility="{Binding ShowStandardRuleActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <CheckBox Content="{loc:Tr Editor_Duck}" IsChecked="{Binding DuckBackgroundApps}" Margin="0,18,0,0"/>
+                        <CheckBox Content="{loc:Tr Editor_MuteSystemSounds}" IsChecked="{Binding MuteSystemSounds}" Margin="0,10,0,0"/>
+                        <Grid Margin="28,8,0,0" IsEnabled="{Binding DuckBackgroundApps}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Slider Minimum="0" Maximum="100" Value="{Binding DuckingVolumePercent}" IsMoveToPointEnabled="True"
+                                    AutomationProperties.Name="{loc:Tr Editor_DuckLevel}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding DuckingVolumePercent, StringFormat={}{0}%}" MinWidth="44" TextAlignment="Right"
+                                       VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                        </Grid>
+                        <TextBlock Text="{loc:Tr Editor_DuckLevel}" Style="{StaticResource QasCaption}" Margin="28,2,0,0"/>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
 

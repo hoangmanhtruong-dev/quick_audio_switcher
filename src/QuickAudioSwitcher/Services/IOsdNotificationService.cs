@@ -7,7 +7,8 @@ namespace QuickAudioSwitcher.Services
         Volume,
         DeviceSwitch,
         MicMute,
-        ProfileSwitch
+        ProfileSwitch,
+        ChatMix
     }
 
     public interface IOsdNotificationService
@@ -16,6 +17,7 @@ namespace QuickAudioSwitcher.Services
         void ShowDeviceSwitch(string deviceName, bool isPlayback, int? batteryPercent = null);
         void ShowMicMute(bool isMuted);
         void ShowProfileSwitch(AudioProfile profile);
+        void ShowChatMix(float balance, int gamePercent, int chatPercent);
 
         /// <summary>General notification (no level bar): app ready, focus mode, updates, errors...</summary>
         void ShowInfo(string message, Wpf.Ui.Controls.SymbolRegular icon = Wpf.Ui.Controls.SymbolRegular.Info24);

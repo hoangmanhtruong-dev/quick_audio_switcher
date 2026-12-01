@@ -181,6 +181,12 @@
                             <TextBlock Text="{Binding LicenseStatusText}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="200"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
                         </StackPanel>
+                        <Border x:Name="SidebarTrialBadge" CornerRadius="10" Padding="9,3" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                Background="#264CC2FF" BorderBrush="#884CC2FF" BorderThickness="1"
+                                Visibility="{Binding IsTrialActive, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="{Binding TrialBadgeText}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                        </Border>
                         <StackPanel Visibility="{Binding ShowProTeaserBanner, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,8,0,0">
                             <TextBlock Text="{loc:Tr Paywall_B1Title}" Style="{StaticResource QasCaption}"/>
                             <TextBlock Text="{loc:Tr Paywall_B4Title}" Style="{StaticResource QasCaption}"/>
@@ -222,6 +228,13 @@
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Flash24" FontSize="18" Margin="0,0,14,0"/>
                         <TextBlock Text="{loc:Tr Settings_008}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavIntegrations" Style="{StaticResource NavItem}" GroupName="NavTabs" Click="OnNavTabChanged"
+                             AutomationProperties.Name="{loc:Tr Settings_NavIntegrations}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="PlugConnected24" FontSize="18" Margin="0,0,14,0"/>
+                        <TextBlock Text="{loc:Tr Settings_NavIntegrations}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
@@ -307,14 +320,23 @@
                         </ui:CardControl>
 
                         <TextBlock Text="{loc:Tr Settings_027}" Style="{StaticResource QasSectionTitle}"/>
-                        <ui:CardControl>
+                        <Border CornerRadius="8" Padding="12,8" Margin="0,0,0,6"
+                                Background="#1438BDF8" BorderBrush="#3338BDF8" BorderThickness="1"
+                                Visibility="{Binding ProExtras.IslandEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Info24" FontSize="15" Foreground="#38BDF8" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Tr Settings_OsdReplacedByIsland}" Style="{StaticResource QasCaption}"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ui:CardControl IsEnabled="{Binding ProExtras.IsClassicOsdActive}">
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Window24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_028}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_029}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkEnableOsd" IsChecked="{Binding GeneralTab.OsdEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_028}"/>
                         </ui:CardControl>
-                        <ui:CardControl>
+                        <ui:CardControl IsEnabled="{Binding ProExtras.IsClassicOsdActive}">
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="PanelLeft24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_030}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_031}" Style="{StaticResource RowText}"/></StackPanel>
@@ -327,31 +349,55 @@
                                 <ComboBoxItem Content="{loc:Tr Settings_036}" Tag="BottomRight"/>
                             </ComboBox>
                         </ui:CardControl>
-                        <ui:CardControl>
+                        <ui:CardControl IsEnabled="{Binding ProExtras.IsClassicOsdActive}">
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Timer24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_037}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_038}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <StackPanel Orientation="Horizontal">
-                                <Slider x:Name="SliderOsdDuration" Width="220" Minimum="500" Maximum="5000" SmallChange="250" LargeChange="500"
-                                        IsSnapToTickEnabled="True" TickFrequency="500" VerticalAlignment="Center"
+                                <Slider x:Name="SliderOsdDuration" Width="220" Minimum="500" Maximum="5000" SmallChange="100" LargeChange="500"
+                                        IsSnapToTickEnabled="False" VerticalAlignment="Center"
                                         Value="{Binding GeneralTab.OsdDurationMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr Settings_037}"/>
                                 <TextBlock x:Name="TxtOsdDuration" Text="{Binding GeneralTab.OsdDurationText}" Style="{StaticResource ValueBadge}"/>
                             </StackPanel>
                         </ui:CardControl>
 
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{loc:Tr Settings_IslandSection}" Style="{StaticResource QasSectionTitle}"/>
-                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
-                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
-                            </Border>
-                        </StackPanel>
+                        <TextBlock Text="{loc:Tr Settings_IslandSection}" Style="{StaticResource QasSectionTitle}"/>
                         <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Window24"/></ui:CardControl.Icon>
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandText}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkIsland" IsChecked="{Binding ProExtras.IslandEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="ShapeUnion24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandEdgeNotchTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandEdgeNotchText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandEdgeNotch" IsChecked="{Binding ProExtras.IslandUseEdgeNotchStyle, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandEdgeNotchTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="CursorHover24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandOpenOnHoverTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandOpenOnHoverText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkIslandOpenOnHover" IsChecked="{Binding ProExtras.IslandOpenOnHover, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandOpenOnHoverTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Sparkle24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_IslandAccentThemeTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandAccentThemeText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ComboBox x:Name="CmbIslandAccentTheme" Width="200" SelectedValuePath="Tag"
+                                      SelectedValue="{Binding ProExtras.IslandAccentTheme, Mode=TwoWay}"
+                                      AutomationProperties.Name="{loc:Tr Settings_IslandAccentThemeTitle}">
+                                <ComboBoxItem Content="{loc:Tr Theme_ObsidianBlue}" Tag="ObsidianBlue"/>
+                                <ComboBoxItem Content="{loc:Tr Theme_AdaptiveAlbum}" Tag="AdaptiveAlbum"/>
+                                <ComboBoxItem Content="{loc:Tr Theme_CyberpunkNeon}" Tag="CyberpunkNeon"/>
+                                <ComboBoxItem Content="{loc:Tr Theme_EmeraldMatrix}" Tag="EmeraldMatrix"/>
+                                <ComboBoxItem Content="{loc:Tr Theme_SunsetGold}" Tag="SunsetGold"/>
+                            </ComboBox>
                         </ui:CardControl>
                         <ui:CardControl>
                             <ui:CardControl.Icon><ui:SymbolIcon Symbol="Speaker224"/></ui:CardControl.Icon>
@@ -366,7 +412,7 @@
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_IslandSecondsTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_IslandSecondsText}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <StackPanel Orientation="Horizontal">
-                                <Slider x:Name="SliderIslandSeconds" Width="220" Minimum="1.5" Maximum="5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" TickFrequency="0.5" VerticalAlignment="Center"
+                                <Slider x:Name="SliderIslandSeconds" Width="220" Minimum="1.5" Maximum="5" SmallChange="0.1" LargeChange="0.5" IsSnapToTickEnabled="False" VerticalAlignment="Center"
                                         Value="{Binding ProExtras.IslandNoticeSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr Settings_IslandSecondsTitle}"/>
                                 <TextBlock Text="{Binding ProExtras.IslandNoticeSecondsText}" Style="{StaticResource ValueBadge}"/>
                             </StackPanel>
@@ -413,6 +459,76 @@
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkIslandMicInUse" IsChecked="{Binding ProExtras.IslandShowMicInUse, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_IslandMicTitle}"/>
                         </ui:CardControl>
+
+                        <!-- Highlighted Pro Desktop Surfaces Showcase -->
+                        <Border CornerRadius="14" Padding="14,12,14,14" Margin="0,18,0,6" BorderThickness="1.2">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#1438BDF8" Offset="0"/>
+                                    <GradientStop Color="#128B5CF6" Offset="0.6"/>
+                                    <GradientStop Color="#0A2563EB" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#6638BDF8" Offset="0"/>
+                                    <GradientStop Color="#66A855F7" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                            <StackPanel>
+                                <Grid Margin="2,0,2,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Premium24" Filled="True" FontSize="17" Foreground="#38BDF8" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{loc:Tr Settings_ProSurfacesSection}" FontSize="15" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource ProBadge}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{loc:Tr Settings_ProSurfacesPreviewText}" Style="{StaticResource QasCaption}" Margin="0,3,12,0"/>
+                                    </StackPanel>
+                                    <ui:Button Grid.Column="1" x:Name="BtnPreviewProSurfaces" Content="{loc:Tr Settings_ProSurfacesPreviewBtn}"
+                                               Appearance="Primary" VerticalAlignment="Center" Click="OnPreviewProSurfacesClick">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Eye24" FontSize="14"/></ui:Button.Icon>
+                                    </ui:Button>
+                                </Grid>
+
+                                <ui:CardControl>
+                                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="DataBarVertical24"/></ui:CardControl.Icon>
+                                    <ui:CardControl.Header>
+                                        <StackPanel><TextBlock Text="{loc:Tr Settings_TaskbarSpectrumDockTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_TaskbarSpectrumDockText}" Style="{StaticResource RowText}"/></StackPanel>
+                                    </ui:CardControl.Header>
+                                    <ui:ToggleSwitch x:Name="ChkTaskbarSpectrumDock" IsChecked="{Binding ProExtras.TaskbarSpectrumDockEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_TaskbarSpectrumDockTitle}"/>
+                                </ui:CardControl>
+                                <ui:CardControl>
+                                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="PanelLeft24"/></ui:CardControl.Icon>
+                                    <ui:CardControl.Header>
+                                        <StackPanel><TextBlock Text="{loc:Tr Settings_SideEdgeNotchTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_SideEdgeNotchText}" Style="{StaticResource RowText}"/></StackPanel>
+                                    </ui:CardControl.Header>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ComboBox x:Name="CmbSideEdgePosition" Width="120" Margin="0,0,12,0" SelectedValuePath="Tag"
+                                                  SelectedValue="{Binding ProExtras.SideEdgePosition, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{loc:Tr Settings_SideEdgeNotchTitle}">
+                                            <ComboBoxItem Content="{loc:Tr Settings_SideEdgeLeft}" Tag="Left"/>
+                                            <ComboBoxItem Content="{loc:Tr Settings_SideEdgeRight}" Tag="Right"/>
+                                        </ComboBox>
+                                        <ui:ToggleSwitch x:Name="ChkSideEdgeNotch" IsChecked="{Binding ProExtras.SideEdgeNotchEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_SideEdgeNotchTitle}"/>
+                                    </StackPanel>
+                                </ui:CardControl>
+                                <ui:CardControl>
+                                    <ui:CardControl.Icon><ui:SymbolIcon Symbol="Sparkle24"/></ui:CardControl.Icon>
+                                    <ui:CardControl.Header>
+                                        <StackPanel><TextBlock Text="{loc:Tr Settings_RoundedScreenCornersTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_RoundedScreenCornersText}" Style="{StaticResource RowText}"/></StackPanel>
+                                    </ui:CardControl.Header>
+                                    <ui:ToggleSwitch x:Name="ChkRoundedScreenCorners" IsChecked="{Binding ProExtras.RoundedScreenCornersEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_RoundedScreenCornersTitle}"/>
+                                </ui:CardControl>
+                            </StackPanel>
+                        </Border>
 
                         <TextBlock Text="{loc:Tr Settings_039}" Style="{StaticResource QasSectionTitle}"/>
                         <ui:CardControl>
@@ -551,7 +667,23 @@
                             <ui:CardControl.Header>
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_069}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_070}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
-                            <ui:Button Content="{loc:Tr Settings_071}" Appearance="Secondary" Command="{Binding RateOnStoreCommand}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Content="{loc:Tr Settings_071}" Appearance="Secondary" Margin="0,0,8,0" Command="{Binding RateOnStoreCommand}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Star24" FontSize="14"/></ui:Button.Icon>
+                                </ui:Button>
+                                <ui:Button Content="{loc:Tr Settings_SupportStudioBtn}" Appearance="Primary" Command="{Binding SupportStudioCommand}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Heart24" Filled="True" FontSize="14"/></ui:Button.Icon>
+                                </ui:Button>
+                            </StackPanel>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Sparkle24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_ReplayOnboarding}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_ReplayOnboardingText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:Button x:Name="BtnReplayOnboarding" Content="{loc:Tr Settings_ReplayOnboarding}" Appearance="Secondary" Click="OnReplayOnboardingClick">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="Sparkle24" FontSize="14"/></ui:Button.Icon>
+                            </ui:Button>
                         </ui:CardControl>
                     </StackPanel>
                 </ScrollViewer>
@@ -708,6 +840,27 @@
                                 <StackPanel><TextBlock Text="{loc:Tr Settings_PauseOnDisconnectTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_PauseOnDisconnectText}" Style="{StaticResource RowText}"/></StackPanel>
                             </ui:CardControl.Header>
                             <ui:ToggleSwitch x:Name="ChkPauseOnDisconnect" IsChecked="{Binding ProExtras.PauseMediaOnOutputDisconnect, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_PauseOnDisconnectTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Call24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_CallAutopilotTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_CallAutopilotText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkCallAutopilot" IsChecked="{Binding ProExtras.AutoPauseMusicOnCall, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_CallAutopilotTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Play24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <TextBlock Text="{loc:Tr Settings_CallAutopilotResumeTitle}" Style="{StaticResource RowTitle}"/>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkCallAutopilotResume" IsEnabled="{Binding ProExtras.AutoPauseMusicOnCall}" IsChecked="{Binding ProExtras.AutoResumeMusicAfterCall, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_CallAutopilotResumeTitle}"/>
+                        </ui:CardControl>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Battery524"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel><TextBlock Text="{loc:Tr Settings_BtLowBatteryTitle}" Style="{StaticResource RowTitle}"/><TextBlock Text="{loc:Tr Settings_BtLowBatteryText}" Style="{StaticResource RowText}"/></StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkBtLowBatteryGuard" IsChecked="{Binding ProExtras.BluetoothLowBatteryAlertEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Settings_BtLowBatteryTitle}"/>
                         </ui:CardControl>
 
                         <StackPanel Orientation="Horizontal">
@@ -950,6 +1103,187 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ======================= INTEGRATIONS ======================= -->
+                <ScrollViewer x:Name="PanelIntegrations" Grid.Row="0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel Margin="{StaticResource Space.Page}" MaxWidth="1000">
+                        <TextBlock Text="{loc:Tr Settings_NavIntegrations}" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="{loc:Tr Settings_IntegrationsSubtitle}" Style="{StaticResource PageSubtitle}"/>
+
+                        <!-- Pro teaser banner -->
+                        <Border Style="{StaticResource QasCard}" Padding="16,14" Margin="0,12,0,0"
+                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                Visibility="{Binding ShowProTeaserBanner, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="Premium24" Filled="True" FontSize="24" Margin="0,0,14,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiTitle}" Style="{StaticResource RowTitle}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Tr Settings_IntegrationsProDesc}" Style="{StaticResource RowText}"/>
+                                </StackPanel>
+                                <ui:Button Grid.Column="2" Content="{loc:Tr Settings_004}" Appearance="Primary" Margin="16,0,0,0" VerticalAlignment="Center"
+                                           Command="{Binding OpenPaywallCommand}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Section 1: Local Control Server -->
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <TextBlock Text="{loc:Tr Settings_LocalApiTitle}" Style="{StaticResource QasSectionTitle}"/>
+                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
+                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Toggle Switch -->
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Server24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiEnabled}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiToggleDesc}" Style="{StaticResource RowText}"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch x:Name="ChkLocalApiEnabled" IsChecked="{Binding IsLocalApiEnabled, Mode=TwoWay}"
+                                             AutomationProperties.Name="{loc:Tr Settings_LocalApiEnabled}"/>
+                        </ui:CardControl>
+
+                        <!-- Live Status + Test Connection (always readable) -->
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Pulse24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiStatus}" Style="{StaticResource RowTitle}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0" VerticalAlignment="Center">
+                                        <Ellipse Width="8" Height="8" Fill="{Binding LocalApiStatusBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding LocalApiStatusText}" Style="{StaticResource RowText}" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:Button Command="{Binding TestLocalApiCommand}" Appearance="Secondary"
+                                       Content="{loc:Tr Settings_LocalApiTestBtn}" VerticalAlignment="Center">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="PlugConnected24" FontSize="14"/></ui:Button.Icon>
+                            </ui:Button>
+                        </ui:CardControl>
+
+                        <!-- Port -->
+                        <ui:CardControl IsEnabled="{Binding IsLocalApiEnabled}">
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="Globe24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiPort}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiPortDesc}" Style="{StaticResource RowText}"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:TextBox Width="110" Text="{Binding LocalApiPort, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                        AutomationProperties.Name="{loc:Tr Settings_LocalApiPort}"/>
+                        </ui:CardControl>
+
+                        <!-- Token Box (2-row stacked layout so title never wraps mid-word) -->
+                        <Border Style="{StaticResource QasCard}" Padding="16,14" Margin="0,4,0,0"
+                                IsEnabled="{Binding IsLocalApiEnabled}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="Key24" FontSize="20" Margin="0,2,14,0" VerticalAlignment="Top"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{loc:Tr Settings_LocalApiToken}" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="{loc:Tr Settings_LocalApiTokenDesc}" Style="{StaticResource RowText}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="34,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox Grid.Column="0" IsReadOnly="True" Text="{Binding TokenDisplayText, Mode=OneWay}"
+                                                FontFamily="Consolas, Cascadia Code, Courier New" VerticalAlignment="Center"
+                                                AutomationProperties.Name="{loc:Tr Settings_LocalApiToken}"/>
+                                    <ui:Button Grid.Column="1" Command="{Binding ToggleTokenRevealCommand}" ToolTip="{Binding TokenRevealToolTip}"
+                                               Style="{StaticResource RowIconButton}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                               AutomationProperties.Name="{Binding TokenRevealToolTip}">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="{Binding TokenRevealIcon}" FontSize="16"/></ui:Button.Icon>
+                                    </ui:Button>
+                                    <ui:Button Grid.Column="2" Command="{Binding CopyTokenCommand}" ToolTip="{loc:Tr Settings_CopyToken}"
+                                               Content="{loc:Tr Settings_CopyToken}" Appearance="Secondary" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Copy24" FontSize="14"/></ui:Button.Icon>
+                                    </ui:Button>
+                                    <ui:Button Grid.Column="3" Command="{Binding GenerateNewTokenCommand}" ToolTip="{loc:Tr Settings_GenerateToken}"
+                                               Content="{loc:Tr Settings_GenerateToken}" Appearance="Secondary" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" FontSize="14"/></ui:Button.Icon>
+                                    </ui:Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Quick API Reference -->
+                        <Border Style="{StaticResource QasCard}" Padding="16,14" Margin="0,4,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="Code24" FontSize="20" Margin="0,2,14,0" VerticalAlignment="Top"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                    <TextBlock Text="{loc:Tr Settings_LocalApiRefTitle}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Margin="0,4,0,0" FontFamily="Consolas, Cascadia Code, Courier New" FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                        <Run Text="REST: "/><Run Text="{Binding LocalApiBaseUrl, Mode=OneWay}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/><Run Text="  ·  WS: "/><Run Text="{Binding LocalApiWsUrl, Mode=OneWay}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                    </TextBlock>
+                                    <TextBlock Text="/api/v1/status · /devices · /devices/switch · /devices/toggle-mute · /sessions · /chatmix · /profiles/apply"
+                                               FontFamily="Consolas, Cascadia Code, Courier New" FontSize="11" Margin="0,4,0,0"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Command="{Binding CopyApiBaseUrlCommand}" Appearance="Secondary"
+                                               Content="{loc:Tr Settings_LocalApiCopyUrl}" Margin="0,0,6,0">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Link24" FontSize="14"/></ui:Button.Icon>
+                                    </ui:Button>
+                                    <ui:Button Command="{Binding CopyCurlExampleCommand}" Appearance="Secondary"
+                                               Content="{loc:Tr Settings_LocalApiCopyCurl}">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Copy24" FontSize="14"/></ui:Button.Icon>
+                                    </ui:Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Section 2: Elgato Stream Deck & Third-Party Controllers -->
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <TextBlock Text="{loc:Tr Settings_StreamDeckTitle}" Style="{StaticResource QasSectionTitle}"/>
+                            <Border Style="{StaticResource ProBadge}" Margin="8,12,0,0">
+                                <TextBlock Text="{loc:Tr Settings_ProBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <ui:CardControl>
+                            <ui:CardControl.Icon><ui:SymbolIcon Symbol="AppGeneric24"/></ui:CardControl.Icon>
+                            <ui:CardControl.Header>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Tr Settings_StreamDeckTitle}" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{loc:Tr Settings_StreamDeckDescription}" Style="{StaticResource RowText}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Tr Settings_StreamDeckHint}" Style="{StaticResource QasCaption}" Margin="0,6,0,0"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:Button Command="{Binding InstallStreamDeckPluginCommand}" Appearance="Primary"
+                                       Content="{loc:Tr Settings_StreamDeckInstall}" VerticalAlignment="Center">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14"/></ui:Button.Icon>
+                            </ui:Button>
+                        </ui:CardControl>
                     </StackPanel>
                 </ScrollViewer>
 

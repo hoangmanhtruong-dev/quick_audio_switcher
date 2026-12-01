@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using QuickAudioSwitcher.Core.Models;
 using QuickAudioSwitcher.Core.Services;
+using QuickAudioSwitcher.Services;
 using QuickAudioSwitcher.Tests.Harness;
 
 namespace QuickAudioSwitcher.Tests.Suites
@@ -22,6 +24,8 @@ namespace QuickAudioSwitcher.Tests.Suites
             registry.Add("Test_MockLicenseService_TrialState_Initial", Test_MockLicenseService_TrialState_Initial);
             registry.Add("Test_MockLicenseService_StartTrial", Test_MockLicenseService_StartTrial);
             registry.Add("Test_MockLicenseService_TrialExpiry", Test_MockLicenseService_TrialExpiry);
+            registry.Add("Test_StoreLicenseService_TrialLengthIs3Days", Test_StoreLicenseService_TrialLengthIs3Days);
+            registry.Add("Test_StoreLicenseService_AutoTrialOnFirstLaunch", Test_StoreLicenseService_AutoTrialOnFirstLaunch);
         }
 
         private void Test_MockLicenseService_InitialStateFree()
@@ -158,6 +162,45 @@ namespace QuickAudioSwitcher.Tests.Suites
             Assert.IsFalse(licenseService.IsTrialExpired, "Trial should not be expired 3 days in");
             Assert.AreEqual(4, licenseService.DaysRemainingInTrial, "4 days remaining");
             Assert.IsTrue(licenseService.IsPro, "IsPro must be true 3 days in");
+        }
+
+        private void Test_StoreLicenseService_TrialLengthIs3Days()
+        {
+            Assert.AreEqual(3, StoreLicenseService.TrialLengthDays, "StoreLicenseService.TrialLengthDays must be 3");
+            Assert.AreEqual(3, new LicenseSettings().TrialDurationDays, "Default LicenseSettings.TrialDurationDays must be 3");
+            Assert.AreEqual(3, FreeProProgram.WelcomeTrialDays, "FreeProProgram.WelcomeTrialDays must be 3");
+        }
+
+        private void Test_StoreLicenseService_AutoTrialOnFirstLaunch()
+        {
+            string freshDir = Path.Combine(Path.GetTempPath(), "qas_lic_auto_" + Guid.NewGuid().ToString("N"));
+            var freshMgr = new SettingsManager(freshDir);
+            var svc = new StoreLicenseService(settingsManager: freshMgr);
+
+            Assert.IsTrue(svc.IsTrialStarted, "Auto-trial must be started automatically on first launch");
+            Assert.IsTrue(svc.IsTrialActive, "Auto-trial must be active on first launch");
+            Assert.IsFalse(svc.IsTrialExpired, "Auto-trial must not be expired on first launch");
+            Assert.IsTrue(svc.IsPro, "IsPro must be true during auto-activated 3-day trial");
+            Assert.AreEqual(LicenseStatus.TrialActive, svc.CurrentStatus, "Status must be TrialActive after auto-trial");
+            Assert.AreEqual(3, svc.DaysRemainingInTrial, "Auto-trial must have 3 days remaining");
+            Assert.IsFalse(svc.StartTrial(), "Cannot start trial again after auto-activation");
+            Assert.IsTrue(freshMgr.CurrentSettings.License.IsTrialStarted, "Auto-trial state must persist in settings");
+            Assert.AreEqual(3, freshMgr.CurrentSettings.License.TrialDurationDays, "Auto-trial duration must be 3 days");
+
+            // Expired 3-day trial (started 4 days ago) must end cleanly and not re-activate
+            string expiredDir = Path.Combine(Path.GetTempPath(), "qas_lic_exp_" + Guid.NewGuid().ToString("N"));
+            var expiredMgr = new SettingsManager(expiredDir);
+            expiredMgr.CurrentSettings.License.IsTrialStarted = true;
+            expiredMgr.CurrentSettings.License.TrialStartDateUtc = DateTime.UtcNow.AddDays(-4);
+            expiredMgr.CurrentSettings.License.TrialDurationDays = 3;
+            expiredMgr.CurrentSettings.License.FreeProEndsUtc = DateTime.UtcNow.AddDays(3);
+
+            var expiredSvc = new StoreLicenseService(settingsManager: expiredMgr);
+            Assert.IsTrue(expiredSvc.IsTrialStarted, "Expired trial must stay marked as started");
+            Assert.IsFalse(expiredSvc.IsTrialActive, "Trial started 4 days ago must no longer be active");
+            Assert.IsTrue(expiredSvc.IsTrialExpired, "Trial started 4 days ago must be expired after 3 days");
+            Assert.IsFalse(expiredSvc.IsPro, "Expired 3-day trial must not grant Pro");
+            Assert.AreEqual(0, expiredSvc.DaysRemainingInTrial, "Expired trial must have 0 days remaining");
         }
     }
 }

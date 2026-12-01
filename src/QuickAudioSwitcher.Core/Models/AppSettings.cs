@@ -18,6 +18,29 @@ namespace QuickAudioSwitcher.Core.Models
         public Dictionary<string, AppMemoryEntry> PerAppMemory { get; set; } = [];
         public SmartDuckingSettings SmartDucking { get; set; } = new();
         public LicenseSettings License { get; set; } = new();
+        public bool IsLocalApiEnabled { get; set; } = false;
+        public int LocalApiPort { get; set; } = 49152;
+
+        private string? _localApiToken;
+        public string? LocalApiToken
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(_localApiToken))
+                {
+                    _localApiToken = GenerateApiToken();
+                }
+                return _localApiToken;
+            }
+            set => _localApiToken = value;
+        }
+
+        public static string GenerateApiToken()
+        {
+            byte[] bytes = new byte[16];
+            System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
+            return Convert.ToHexString(bytes).ToLowerInvariant();
+        }
 
         private AutomationSettings _automation = new();
         [JsonIgnore]
@@ -49,7 +72,7 @@ namespace QuickAudioSwitcher.Core.Models
     {
         public bool IsTrialStarted { get; set; } = false;
         public DateTime? TrialStartDateUtc { get; set; } = null;
-        public int TrialDurationDays { get; set; } = 30;
+        public int TrialDurationDays { get; set; } = 3;
         /// <summary>When the "free Pro month is over, 3 days left of the offer" apology was shown (null = not yet).</summary>
         public DateTime? PromoEndNoticeShownUtc { get; set; } = null;
         /// <summary>The day the free Pro programme ends for everyone (fixed on the first run of the version that ended it).</summary>
@@ -176,8 +199,15 @@ namespace QuickAudioSwitcher.Core.Models
         public bool SuppressInFullscreenExclusive { get; set; } = true;
         public bool PlayAudioCueOnSwitch { get; set; } = true;
         public bool ShowMicStatusPill { get; set; } = true;
-        public Point2D MicPillPosition { get; set; } = new(1820, 40);
+        public Point2D? MicPillPosition { get; set; } = null;
         public bool MicPillClickThrough { get; set; } = false;
+        public bool MicPillCollapsed { get; set; } = false;
+        private double _micPillScale = 1.0;
+        public double MicPillScale
+        {
+            get => _micPillScale;
+            set => _micPillScale = double.IsNaN(value) ? 1.0 : Math.Clamp(value, 0.75, 1.40);
+        }
         public int SafeHearingLimitPercent { get; set; } = 80;
     }
 
@@ -187,7 +217,7 @@ namespace QuickAudioSwitcher.Core.Models
     /// </summary>
     public class DynamicIslandSettings
     {
-        public bool Enabled { get; set; } = false;
+        public bool Enabled { get; set; } = true;
         /// <summary>Keep a small pill with the current track while something is playing.</summary>
         public bool ShowNowPlaying { get; set; } = true;
         /// <summary>Show an orange dot / "Zoom is using the microphone" while an app is recording.</summary>
@@ -211,6 +241,49 @@ namespace QuickAudioSwitcher.Core.Models
         public string ScreenMode { get; set; } = "Primary";
         /// <summary>Gap between the top of the work area and the island, in DIPs.</summary>
         public double TopOffsetDip { get; set; } = 6;
+        /// <summary>Use the Bloom Edge Notch style (top-edge flared contour) instead of a floating pill.</summary>
+        public bool UseEdgeNotchStyle { get; set; } = true;
+        /// <summary>Default expanded tab ("Media" or "Audio" / etc.).</summary>
+        public string DefaultExpandedTab { get; set; } = "Media";
+        /// <summary>Notch behavior mode: "fixed", "smart", or "peek".</summary>
+        public string NotchMode { get; set; } = "fixed";
+        /// <summary>Horizontal offset in DIPs from top-center (allows sliding the Island away from browser tabs).</summary>
+        public double HorizontalOffset { get; set; } = 0.0;
+        /// <summary>Music player layout mode: "classic" or "compact".</summary>
+        public string MediaLayout { get; set; } = "classic";
+        /// <summary>Show blurred album art ambient glow behind the notch when playing media.</summary>
+        public bool AmbienceGlowEnabled { get; set; } = true;
+        /// <summary>Start the monthly calendar grid on Monday instead of Sunday.</summary>
+        public bool CalendarMondayFirst { get; set; } = true;
+        /// <summary>Quick 1-line day notes stored on the Dynamic Island calendar, keyed by yyyy-MM-dd.</summary>
+        public Dictionary<string, string> CalendarNotes { get; set; } = [];
+        /// <summary>Pro Surface: dock a vertical Bloom Edge Notch along the left or right screen edge.</summary>
+        public bool SideEdgeNotchEnabled { get; set; } = false;
+        /// <summary>Which vertical screen edge the Side Edge Notch docks to ("Left" or "Right").</summary>
+        public string SideEdgePosition { get; set; } = "Left";
+        /// <summary>Pro Surface: show the floating Streamer Glass Audio HUD overlay.</summary>
+        public bool StreamerGlassHudEnabled { get; set; } = false;
+        /// <summary>Allow mouse clicks to pass through the Streamer Glass HUD overlay.</summary>
+        public bool StreamerHudClickThrough { get; set; } = false;
+        /// <summary>Custom saved position of the Streamer Glass HUD; null = default bottom-right corner.</summary>
+        public Point2D? StreamerHudPosition { get; set; } = null;
+        /// <summary>Whether the Streamer Glass HUD is collapsed to a compact single-row mini bar.</summary>
+        public bool StreamerHudCollapsed { get; set; } = false;
+        private double _streamerHudScale = 1.0;
+        /// <summary>Visual scale factor for the Streamer Glass HUD (0.75 - 1.40, default 1.0).</summary>
+        public double StreamerHudScale
+        {
+            get => _streamerHudScale;
+            set => _streamerHudScale = double.IsNaN(value) ? 1.0 : Math.Clamp(value, 0.75, 1.40);
+        }
+        /// <summary>Pro Surface: show the Taskbar Spectrum Dock visualizer.</summary>
+        public bool TaskbarSpectrumDockEnabled { get; set; } = false;
+        /// <summary>Pro Surface: overlay subtle rounded corners at the four screen corners.</summary>
+        public bool RoundedScreenCornersEnabled { get; set; } = false;
+        /// <summary>Open the expanded Dynamic Island panel automatically after hovering on the pill (160ms dwell).</summary>
+        public bool OpenOnHover { get; set; } = true;
+        /// <summary>Dynamic Island &amp; Pro Surfaces accent theme key ("ObsidianBlue", "AdaptiveAlbum", "CyberpunkNeon", "EmeraldMatrix", "SunsetGold").</summary>
+        public string AccentTheme { get; set; } = "ObsidianBlue";
     }
 
     public record Point2D(int X, int Y);
@@ -227,6 +300,15 @@ namespace QuickAudioSwitcher.Core.Models
 
         /// <summary>Pro: pause the playing media when the output device in use disappears (headphones unplugged, Bluetooth off).</summary>
         public bool PauseMediaOnOutputDisconnect { get; set; } = true;
+
+        /// <summary>Pro: automatically pause playing media when a microphone call begins.</summary>
+        public bool AutoPauseMusicOnCall { get; set; } = true;
+        /// <summary>Pro: automatically resume media after a call ends (only if paused by Call Autopilot).</summary>
+        public bool AutoResumeMusicAfterCall { get; set; } = true;
+        /// <summary>Pro: show a low-battery alert with quick fallback switch when the active Bluetooth headset drops below threshold.</summary>
+        public bool BluetoothLowBatteryAlertEnabled { get; set; } = true;
+        /// <summary>Battery percentage threshold (default 15%) for Bluetooth low-battery alerts.</summary>
+        public int BluetoothLowBatteryThresholdPercent { get; set; } = 15;
 
         /// <summary>Pro: keep the default microphone at <see cref="MicLockLevelPercent"/> (stops apps from auto-lowering it).</summary>
         public bool MicLockEnabled { get; set; } = false;
@@ -304,6 +386,7 @@ namespace QuickAudioSwitcher.Core.Models
         /// <summary>Pro: hold to show the radial wheel at the pointer, release to choose.</summary>
         public HotkeyBinding RadialWheel { get; set; } = new(["Ctrl", "Alt"], "R", true);
         /// <summary>Pro: switch to the next favourite playback device and announce it on the island.</summary>
+        public HotkeyBinding GameChatPriority { get; set; } = new(["Ctrl", "Alt"], "G", false);
         public HotkeyBinding IslandQuickSwitch { get; set; } = new(["Ctrl", "Alt"], "A", true);
         public PushToTalkSettings PushToTalk { get; set; } = new();
         public FocusedAppVolumeScrollSettings FocusedAppVolumeScroll { get; set; } = new();
@@ -372,6 +455,8 @@ namespace QuickAudioSwitcher.Core.Models
         public string Icon { get; set; } = "Speaker";
         public string RenderDeviceId { get; set; } = "";
         public string CaptureDeviceId { get; set; } = "";
+        public string FallbackRenderDeviceId { get; set; } = "";
+        public string FallbackCaptureDeviceId { get; set; } = "";
         public int DefaultOutputVolume { get; set; } = 70;
         public int DefaultMicVolume { get; set; } = 90;
         public bool ForceMicUnmute { get; set; } = true;
@@ -449,11 +534,13 @@ namespace QuickAudioSwitcher.Core.Models
         ForegroundFocus = 1,
         MicActive = 2,
         /// <summary>Active every day between Triggers.TimeStartHour and Triggers.TimeEndHour (may wrap midnight).</summary>
-        TimeOfDay = 3
+        TimeOfDay = 3,
+        GameMode = 4
     }
 
     public class AutoSwitchRule
     {
+        public bool IsGameMode { get; set; }
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public bool Enabled { get; set; } = true;
@@ -485,13 +572,14 @@ namespace QuickAudioSwitcher.Core.Models
         [JsonIgnore]
         public AutoSwitchTriggerType TriggerType
         {
-            get => Triggers.TriggerOnMicActive
+            get => IsGameMode ? AutoSwitchTriggerType.GameMode : Triggers.TriggerOnMicActive
                 ? AutoSwitchTriggerType.MicActive
                 : Triggers.UseTimeWindow
                     ? AutoSwitchTriggerType.TimeOfDay
                     : AutoSwitchTriggerType.ForegroundFocus;
             set
             {
+                IsGameMode = value == AutoSwitchTriggerType.GameMode;
                 Triggers.TriggerOnMicActive = (value == AutoSwitchTriggerType.MicActive);
                 Triggers.UseTimeWindow = (value == AutoSwitchTriggerType.TimeOfDay);
             }

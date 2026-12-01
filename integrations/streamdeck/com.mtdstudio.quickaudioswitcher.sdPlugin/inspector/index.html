@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Quick Audio Switcher Property Inspector</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #2d2d2d;
+            color: #d8d8d8;
+            font-size: 11px;
+            margin: 0;
+            padding: 10px 14px;
+        }
+        .sdpi-item {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .sdpi-item-label {
+            width: 90px;
+            font-weight: 500;
+            color: #9b9b9b;
+        }
+        .sdpi-item-value {
+            flex: 1;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 5px 8px;
+            background: #1e1e1e;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            color: #fff;
+            box-sizing: border-box;
+            font-size: 11px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0078d4;
+        }
+        .note {
+            font-size: 10px;
+            color: #777;
+            margin-top: 3px;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background: #3e3e3e;
+            margin: 12px 0;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: #0078d4;
+            color: #fff;
+            font-size: 10px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="badge" id="actionName">Quick Audio Switcher</div>
+
+    <!-- Common: Connection Settings -->
+    <div class="sdpi-item">
+        <div class="sdpi-item-label">API Token</div>
+        <div class="sdpi-item-value">
+            <input type="text" id="apiToken" placeholder="Leave empty for auto-detect" />
+            <div class="note">Auto-detected from settings.json if empty</div>
+        </div>
+    </div>
+    <div class="sdpi-item">
+        <div class="sdpi-item-label">Port</div>
+        <div class="sdpi-item-value">
+            <input type="number" id="apiPort" placeholder="49152" />
+        </div>
+    </div>
+
+    <hr />
+
+    <!-- Action-specific fields -->
+    <div id="fieldsDeviceToggle" style="display: none;">
+        <div class="sdpi-item">
+            <div class="sdpi-item-label">Data Flow</div>
+            <div class="sdpi-item-value">
+                <select id="dataFlow">
+                    <option value="render">Playback (Output)</option>
+                    <option value="capture">Recording (Mic)</option>
+                </select>
+            </div>
+        </div>
+        <div class="sdpi-item">
+            <div class="sdpi-item-label">Target</div>
+            <div class="sdpi-item-value">
+                <select id="targetDeviceId">
+                    <option value="cycle">Cycle Active Devices</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="fieldsMicMute" style="display: none;">
+        <div class="note">Toggles microphone mute with dynamic state indicator on the Stream Deck.</div>
+    </div>
+
+    <div id="fieldsAppVolume" style="display: none;">
+        <div class="sdpi-item">
+            <div class="sdpi-item-label">Target App</div>
+            <div class="sdpi-item-value">
+                <input type="text" id="processName" placeholder="master (or e.g. spotify.exe)" />
+                <div class="note">Enter "master" for default device, or app name</div>
+            </div>
+        </div>
+        <div class="sdpi-item">
+            <div class="sdpi-item-label">Step (%)</div>
+            <div class="sdpi-item-value">
+                <input type="number" id="stepPercent" value="5" min="1" max="25" />
+            </div>
+        </div>
+    </div>
+
+    <div id="fieldsChatMix" style="display: none;">
+        <div class="note">Stream Deck + Rotary Dial: Turn to adjust Game vs Chat balance. Press dial or touch strip to reset 50:50.</div>
+        <div class="sdpi-item" style="margin-top: 8px;">
+            <div class="sdpi-item-label">Nudge Step</div>
+            <div class="sdpi-item-value">
+                <input type="number" id="step" value="0.05" step="0.01" min="0.01" max="0.25" />
+            </div>
+        </div>
+    </div>
+
+    <div id="fieldsProfileSwitch" style="display: none;">
+        <div class="sdpi-item">
+            <div class="sdpi-item-label">Profile Name</div>
+            <div class="sdpi-item-value">
+                <input type="text" id="profileName" placeholder="e.g. Gaming or Meeting" />
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sdWebSocket = null;
+        let uuid = null;
+        let actionInfo = null;
+        let settings = {};
+
+        window.connectElgatoStreamDeckSocket = function(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+            uuid = inUUID;
+            actionInfo = JSON.parse(inActionInfo || "{}");
+            settings = (actionInfo.payload && actionInfo.payload.settings) || {};
+
+            const action = actionInfo.action;
+            setupUI(action, settings);
+
+            sdWebSocket = new WebSocket("ws://127.0.0.1:" + inPort);
+            sdWebSocket.onopen = function() {
+                sdWebSocket.send(JSON.stringify({
+                    event: inRegisterEvent,
+                    uuid: inUUID
+                }));
+            };
+
+            sdWebSocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                if (data.event === "didReceiveSettings") {
+                    settings = data.payload.settings || {};
+                    populateSettings(settings);
+                }
+            };
+        };
+
+        function setupUI(action, s) {
+            document.getElementById("actionName").innerText = action.split('.').pop().toUpperCase();
+
+            if (action.includes("device-toggle")) {
+                document.getElementById("fieldsDeviceToggle").style.display = "block";
+            } else if (action.includes("mic-mute")) {
+                document.getElementById("fieldsMicMute").style.display = "block";
+            } else if (action.includes("app-volume")) {
+                document.getElementById("fieldsAppVolume").style.display = "block";
+            } else if (action.includes("chatmix")) {
+                document.getElementById("fieldsChatMix").style.display = "block";
+            } else if (action.includes("profile-switch")) {
+                document.getElementById("fieldsProfileSwitch").style.display = "block";
+            }
+
+            populateSettings(s);
+            bindEvents();
+        }
+
+        function populateSettings(s) {
+            if (s.apiToken !== undefined) document.getElementById("apiToken").value = s.apiToken;
+            if (s.apiPort !== undefined) document.getElementById("apiPort").value = s.apiPort;
+            if (s.dataFlow !== undefined) document.getElementById("dataFlow").value = s.dataFlow;
+            if (s.targetDeviceId !== undefined) document.getElementById("targetDeviceId").value = s.targetDeviceId;
+            if (s.processName !== undefined) document.getElementById("processName").value = s.processName;
+            if (s.stepPercent !== undefined) document.getElementById("stepPercent").value = s.stepPercent;
+            if (s.step !== undefined) document.getElementById("step").value = s.step;
+            if (s.profileName !== undefined) document.getElementById("profileName").value = s.profileName;
+        }
+
+        function bindEvents() {
+            const inputs = document.querySelectorAll("input, select");
+            inputs.forEach(el => {
+                el.addEventListener("change", saveSettings);
+            });
+        }
+
+        function saveSettings() {
+            const newSettings = Object.assign({}, settings, {
+                apiToken: document.getElementById("apiToken").value.trim() || undefined,
+                apiPort: parseInt(document.getElementById("apiPort").value, 10) || undefined,
+                dataFlow: document.getElementById("dataFlow") ? document.getElementById("dataFlow").value : undefined,
+                targetDeviceId: document.getElementById("targetDeviceId") ? document.getElementById("targetDeviceId").value : undefined,
+                processName: document.getElementById("processName") ? document.getElementById("processName").value.trim() : undefined,
+                stepPercent: document.getElementById("stepPercent") ? parseInt(document.getElementById("stepPercent").value, 10) : undefined,
+                step: document.getElementById("step") ? parseFloat(document.getElementById("step").value) : undefined,
+                profileName: document.getElementById("profileName") ? document.getElementById("profileName").value.trim() : undefined
+            });
+
+            settings = newSettings;
+            if (sdWebSocket && sdWebSocket.readyState === WebSocket.OPEN) {
+                sdWebSocket.send(JSON.stringify({
+                    event: "setSettings",
+                    context: uuid,
+                    payload: newSettings
+                }));
+            }
+        }
+    </script>
+</body>
+</html>

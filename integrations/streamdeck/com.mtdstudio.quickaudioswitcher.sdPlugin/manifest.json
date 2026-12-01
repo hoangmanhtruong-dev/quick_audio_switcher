@@ -1,0 +1,139 @@
+{
+  "Author": "MTD Studio",
+  "CodePath": "index.html",
+  "Description": "Control Windows audio devices, app volumes, mic mute, and Chat-Mix from Elgato Stream Deck.",
+  "Name": "Quick Audio Switcher",
+  "Version": "1.0.0",
+  "Icon": "assets/plugin-icon",
+  "Category": "Audio",
+  "CategoryIcon": "assets/category-icon",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "Name": "Device Switch",
+      "UUID": "com.mtdstudio.quickaudioswitcher.device-toggle",
+      "Icon": "assets/actions/device-toggle",
+      "Tooltip": "Cycle or toggle default audio devices",
+      "PropertyInspectorPath": "inspector/index.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "assets/actions/device-toggle",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "Name": "Mic Mute",
+      "UUID": "com.mtdstudio.quickaudioswitcher.mic-mute",
+      "Icon": "assets/actions/mic-mute",
+      "Tooltip": "Toggle microphone mute with dynamic state icon",
+      "PropertyInspectorPath": "inspector/index.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "assets/actions/mic-unmuted",
+          "Title": "LIVE",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        },
+        {
+          "Image": "assets/actions/mic-muted",
+          "Title": "MUTED",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "Name": "App / Master Volume",
+      "UUID": "com.mtdstudio.quickaudioswitcher.app-volume",
+      "Icon": "assets/actions/app-volume",
+      "Tooltip": "Adjust master or app volume (Key + Encoder dial for Stream Deck +)",
+      "PropertyInspectorPath": "inspector/index.html",
+      "Controllers": [
+        "Keypad",
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$B1",
+        "StackColor": "#00d2ff",
+        "TriggerDescription": {
+          "Rotate": "Volume +/-",
+          "Push": "Toggle Mute",
+          "Touch": "Reset 100%"
+        }
+      },
+      "States": [
+        {
+          "Image": "assets/actions/app-volume",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "Name": "Chat-Mix Balance",
+      "UUID": "com.mtdstudio.quickaudioswitcher.chatmix",
+      "Icon": "assets/actions/chatmix",
+      "Tooltip": "Rotary dial for Stream Deck + to adjust Game vs Chat balance, press to reset 50:50",
+      "PropertyInspectorPath": "inspector/index.html",
+      "Controllers": [
+        "Encoder",
+        "Keypad"
+      ],
+      "Encoder": {
+        "layout": "$B1",
+        "StackColor": "#a855f7",
+        "TriggerDescription": {
+          "Rotate": "Game / Chat Balance",
+          "Push": "Reset 50:50",
+          "Touch": "Reset 50:50"
+        }
+      },
+      "States": [
+        {
+          "Image": "assets/actions/chatmix",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ],
+      "SupportedInMultiActions": true
+    },
+    {
+      "Name": "Profile Switch",
+      "UUID": "com.mtdstudio.quickaudioswitcher.profile-switch",
+      "Icon": "assets/actions/profile-switch",
+      "Tooltip": "Quick switch to an audio profile",
+      "PropertyInspectorPath": "inspector/index.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "assets/actions/profile-switch",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ],
+      "SupportedInMultiActions": true
+    }
+  ]
+}

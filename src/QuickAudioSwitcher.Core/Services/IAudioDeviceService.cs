@@ -24,6 +24,12 @@ namespace QuickAudioSwitcher.Core.Services
         /// <summary>Live endpoint peak level 0..1 (0 when unknown). Default keeps older implementations compiling.</summary>
         float GetDevicePeak(string deviceId) => 0f;
 
+        /// <summary>Stereo L/R balance in [-1..+1] (-1 = Full Left, 0 = Center, +1 = Full Right).</summary>
+        float GetStereoBalance(string deviceId) => 0f;
+
+        /// <summary>Sets stereo L/R balance in [-1..+1] (-1 = Full Left, 0 = Center, +1 = Full Right), preserving master volume.</summary>
+        void SetStereoBalance(string deviceId, float balance) { }
+
         /// <summary>When the app itself last asked Windows to change a default device (UTC); MinValue = never.</summary>
         DateTime LastDefaultSetByAppUtc => DateTime.MinValue;
 

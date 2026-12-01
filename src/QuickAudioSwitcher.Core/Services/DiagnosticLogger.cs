@@ -13,7 +13,7 @@ namespace QuickAudioSwitcher.Core.Services
 
     public class DiagnosticLogger : IDiagnosticLogger
     {
-        private static readonly Lazy<DiagnosticLogger> _instance = new(() => new DiagnosticLogger());
+        private static readonly Lazy<DiagnosticLogger> _instance = new(() => new DiagnosticLogger(Environment.GetEnvironmentVariable("QAS_TEST_LOG_PATH")));
         public static DiagnosticLogger Instance => _instance.Value;
 
         private readonly string _logFilePath;
